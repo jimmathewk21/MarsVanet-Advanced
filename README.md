@@ -1,9 +1,14 @@
-# MarsNet 3.0
+﻿# MarsNet 3.0
 
-MarsNet is a local SDN-VANET teaching simulator for the MarsVanet academic project
-by Jim Mathew K and Vignesh Ekambaram, Team 14, VIT Vellore. Its dashboard shows
-vehicle mobility, packet delivery, SDN rules, and three combined defenses:
-static filtering, mobility-aware rate detection, and safety-message reputation.
+MarsNet 3.0 is an independent research and software development
+project by Jim Mathew K, focused on adaptive security, intelligent
+trust management, and denial-of-service mitigation in Software-Defined
+Vehicular Ad Hoc Networks (SDN-VANETs).
+
+The project extends the original MarsVanet academic baseline into a
+standalone, modular simulation and research platform, incorporating
+advanced vehicle mobility, programmable SDN policies, adaptive regional
+trust, and future machine learning and semantic verification capabilities.
 
 The GUI uses software-modeled networking. Optional native SUMO supplies vehicle
 motion through TraCI. The original Ryu and Mininet-WiFi baselines and evidence
@@ -96,3 +101,4 @@ For Windows benchmark planning see the [benchmark guide](research/benchmarks/REA
 The native Ryu and Mininet-WiFi workflows require their separate Linux
 environment. See the [historical research overview](docs/research/ORIGINAL_REPOSITORY.md)
 and the [archived 90-run simulator study](research/archived_studies/study-v1/REPORT.md).
+
