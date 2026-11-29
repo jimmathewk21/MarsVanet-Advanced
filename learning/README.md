@@ -10,3 +10,11 @@ A future scheduled publisher can submit a complete, versioned JSON snapshot to
 publisher validates and atomically replaces profiles. The app reads the catalog
 at startup. Runtime databases belong in `data/`; governed input data and
 model artifacts need separate versioning and provenance.
+
+## Stage 2B reference fitting
+
+Use `prepare_observation` to adapt Stage 2A snapshots and `fit_offline` with
+an explicit training cutoff and reference version. Use read-only `transform`
+for the later evaluation partition. A frozen reference cannot accept updates
+or transform a window that overlaps its training cutoff. Keep evaluation
+labels outside the fitted features. See the [Stage 2B schema and method](../docs/methodologies/M2_BASELINE_PREPROCESSING.md).

@@ -21,6 +21,9 @@ dashboard integration at this checkpoint. Existing status and report payloads
 exclude collector state. The evidence schema and export will follow in Stage
 2C, after the baseline and preprocessing in Stage 2B.
 
+The [Stage 2B reference and preprocessing layer](M2_BASELINE_PREPROCESSING.md)
+consumes these observations as a separate opt-in component.
+
 ## Current detector audit
 
 - `backend/security/m2_traffic/detector.py` adapts the original

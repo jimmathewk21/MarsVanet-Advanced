@@ -23,6 +23,7 @@ from backend.network.vehicle import Vehicle, dist
 from backend.security.m1_static.rules import (
     NODE_IPS, PORTS, PRECEDENCE, analyze_rules, matches, packet_for, validate_packet, validate_rule,
 )
+from backend.security.m2_traffic.baseline import BaselineSettings, TrafficPreprocessing
 from backend.security.m2_traffic.detector import Med2Config, detector_config, md
 from backend.security.m2_traffic.features import TrafficFeatures
 from backend.security.m2_traffic.windows import WindowLengths
@@ -69,7 +70,8 @@ RULES_PRESET = [
 
 class SimEngine:
     def __init__(self, seed: int = 14, mobility_model: str = "lane_v2", trust_catalog=SYNTHETIC_CATALOG,
-                 *, traffic_windows: WindowLengths | None = None):
+                 *, traffic_windows: WindowLengths | None = None,
+                 baseline_settings: BaselineSettings | None = None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
         self.mobility_model = mobility_model
@@ -118,6 +120,12 @@ class SimEngine:
         self.traffic_features = (TrafficFeatures(self.vehicles, traffic_windows)
                                  if traffic_windows is not None else None)
         self._collect_traffic_motion()
+        if baseline_settings is not None and self.traffic_features is None:
+            raise ValueError("Traffic preprocessing requires traffic windows")
+        self.traffic_preprocessing = (
+            TrafficPreprocessing(self.traffic_features, baseline_settings)
+            if baseline_settings is not None else None
+        )
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
 
@@ -194,6 +202,13 @@ class SimEngine:
             if self.traffic_features is None:
                 return None
             return self.traffic_features.snapshot(vehicle_id, self.t)
+
+    def preprocessed_traffic(self, vehicle_id):
+        """Internal Stage 2B read interface. Does not update the reference."""
+        with self.lock:
+            if self.traffic_preprocessing is None:
+                return None
+            return deepcopy(self.traffic_preprocessing.latest.get(vehicle_id))
 
     def _collect_safety(self, source_id, result, *, adaptive=False, severity=None):
         if self.traffic_features is not None:
@@ -711,6 +726,8 @@ class SimEngine:
         if self.traffic_features is not None:
             self.traffic_features.observe_packet(self.t, self.totals['sent'], packet, link,
                                                  drop_reason is None)
+        if self.traffic_preprocessing is not None and drop_reason == 'M1_STATIC_DROP':
+            self.traffic_preprocessing.flag(self.t, src)
         self.last_decisions[src]=dict(scope='actual simulated packet',sequence=self.totals['sent'],time=round(self.t,6),
             packet=packet,policy_action=plan['action'],deciding_rule=determining_rule,
             reason=f'{determining_rule}: independent token budget exhausted.' if drop_reason=='RATE_LIMIT' else plan['reason'],
@@ -793,6 +810,14 @@ class SimEngine:
                                 and v.m2_stage != 'BLOCK')
                     self.traffic_features.observe_elevation(self.t, v.id,
                                                             v.rate_above if eligible else None)
+            if self.traffic_preprocessing is not None:
+                unsafe = {v.id for v in self.vehicles.values()
+                          if (v.m2_stage != 'NORMAL' or v.rate_above is not False or not v.rsu
+                              or self.config['m2_monitored_rsu'] not in ('*', v.rsu))}
+                self.traffic_preprocessing.tick(
+                    self.t, self.traffic_features, unsafe_sources=unsafe,
+                    defenses_available=all(self.config[name] for name in ('m1_enabled', 'm2_enabled', 'm3_enabled')),
+                )
             self._history_acc += dt
             if self._history_acc >= 1.0:
                 self._history_acc -= 1
@@ -943,7 +968,9 @@ class SimEngine:
             fresh = SimEngine(seed=self.seed, mobility_model=self.mobility_model,
                               trust_catalog=self.trust_catalog,
                               traffic_windows=(self.traffic_features.lengths
-                                               if self.traffic_features is not None else None))
+                                               if self.traffic_features is not None else None),
+                              baseline_settings=(self.traffic_preprocessing.settings
+                                                 if self.traffic_preprocessing is not None else None))
             fresh.set_config(cfg)
             fresh._associate(initial=True)
             fresh.rsu_tokens = {r["id"]: cfg["rsu_backhaul_mbps"] * 125000 * .25
@@ -953,7 +980,8 @@ class SimEngine:
                          "outcomes", "totals", "reasons", "_history_acc", "rng", "visual_rng",
                          "rsu_meter_buckets", "rsu_stats", "handover_times", "m2_config",
                          "event_sequence", "flow_stats", "last_decisions",
-                         "junction_claims", "merge_claims", "mobility_waits", "traffic_features"):
+                         "junction_claims", "merge_claims", "mobility_waits", "traffic_features",
+                         "traffic_preprocessing"):
                 setattr(self, attr, getattr(fresh, attr))
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = "builtin", None
@@ -994,7 +1022,9 @@ class SimEngine:
             fresh = SimEngine(seed=self.seed, mobility_model=self.mobility_model,
                               trust_catalog=self.trust_catalog,
                               traffic_windows=(self.traffic_features.lengths
-                                               if self.traffic_features is not None else None))
+                                               if self.traffic_features is not None else None),
+                              baseline_settings=(self.traffic_preprocessing.settings
+                                                 if self.traffic_preprocessing is not None else None))
             fresh.set_config(cfg)
             fresh._associate(initial=True)
             fresh.rsu_tokens = {r["id"]: cfg["rsu_backhaul_mbps"] * 125000 * .25
@@ -1004,7 +1034,8 @@ class SimEngine:
                          "outcomes", "totals", "reasons", "_history_acc", "rng", "visual_rng",
                          "rsu_meter_buckets", "rsu_stats", "handover_times", "m2_config",
                          "event_sequence", "flow_stats", "last_decisions",
-                         "junction_claims", "merge_claims", "mobility_waits", "traffic_features"):
+                         "junction_claims", "merge_claims", "mobility_waits", "traffic_features",
+                         "traffic_preprocessing"):
                 setattr(self, attr, getattr(fresh, attr))
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = mode, provider
