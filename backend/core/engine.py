@@ -24,6 +24,8 @@ from backend.security.m1_static.rules import (
     NODE_IPS, PORTS, PRECEDENCE, analyze_rules, matches, packet_for, validate_packet, validate_rule,
 )
 from backend.security.m2_traffic.detector import Med2Config, detector_config, md
+from backend.security.m2_traffic.features import TrafficFeatures
+from backend.security.m2_traffic.windows import WindowLengths
 from backend.security.m3_adaptive_trust.legacy import (
     check_motion, parse_safety_message, reputation_policy, update_reputation,
 )
@@ -66,7 +68,8 @@ RULES_PRESET = [
 
 
 class SimEngine:
-    def __init__(self, seed: int = 14, mobility_model: str = "lane_v2", trust_catalog=SYNTHETIC_CATALOG):
+    def __init__(self, seed: int = 14, mobility_model: str = "lane_v2", trust_catalog=SYNTHETIC_CATALOG,
+                 *, traffic_windows: WindowLengths | None = None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
         self.mobility_model = mobility_model
@@ -112,6 +115,9 @@ class SimEngine:
         self.visual_rng = random.Random(seed)
         self.handover_times = deque()
         self._initialize_vehicles()
+        self.traffic_features = (TrafficFeatures(self.vehicles, traffic_windows)
+                                 if traffic_windows is not None else None)
+        self._collect_traffic_motion()
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
 
@@ -170,6 +176,29 @@ class SimEngine:
                 else:
                     v.last_rsu, v.disconnected_at = next_rsu, None
                 v.rsu = next_rsu
+
+    def _collect_traffic_motion(self):
+        if self.traffic_features is None:
+            return
+        counts = Counter(v.rsu for v in self.vehicles.values() if v.rsu and v.mobility_active)
+        for v in self.vehicles.values():
+            zone = self.trust_catalog.lookup(v.x, v.y)[0].zone if v.mobility_active else None
+            self.traffic_features.observe_motion(
+                self.t, v.id, active=v.mobility_active, speed_mps=v.speed / 3.6, rsu=v.rsu,
+                zone=zone, associated_count=counts[v.rsu] if v.rsu else None, handovers=v.handovers,
+            )
+
+    def traffic_snapshot(self, vehicle_id):
+        """Read experimental rolling observations without modifying security state."""
+        with self.lock:
+            if self.traffic_features is None:
+                return None
+            return self.traffic_features.snapshot(vehicle_id, self.t)
+
+    def _collect_safety(self, source_id, result, *, adaptive=False, severity=None):
+        if self.traffic_features is not None:
+            self.traffic_features.observe_safety(self.t, source_id, result, adaptive=adaptive,
+                                                 severity=severity)
 
     def _threshold(self, v: Vehicle) -> int:
         return self._threshold_context(v)[0]
@@ -259,15 +288,18 @@ class SimEngine:
             try:
                 message = parse_safety_message(payload)
             except ValueError as error:
+                self._collect_safety(source_id, 'malformed')
                 self.totals['rejected_safety'] += 1
                 self._event('M3 · INPUT', str(error), 'warning')
                 return None
             v = self.vehicles.get(source_id)
             if v is None or message.vehicle_id != source_id:
+                self._collect_safety(source_id, 'identity_rejected')
                 self.totals['rejected_safety'] += 1
                 self._event('M3 · IDENTITY', 'Unknown or mismatched safety source', 'warning')
                 return None
             if not self.config['m3_enabled']:
+                self._collect_safety(source_id, 'unchecked')
                 return None
             if self.config.get('trust_mode') == 'adaptive':
                 return self._receive_adaptive(v, message)
@@ -279,6 +311,8 @@ class SimEngine:
                 v.last_report = dict(vars(message))
             self._observe_reputation(v, not result.consistent, result.reason, result.severity)
             self.totals['observed_safety'] += 1
+            self._collect_safety(source_id, 'consistent' if result.consistent else 'inconsistent',
+                                 severity=result.severity)
             return result
 
     @staticmethod
@@ -288,6 +322,7 @@ class SimEngine:
 
     def _receive_adaptive(self, v, message):
         if not v.mobility_active:
+            self._collect_safety(v.id, 'inactive', adaptive=True)
             self.totals['rejected_safety'] += 1
             return None
         # Select the zone using modeled mobility, independent of the claim.
@@ -295,9 +330,12 @@ class SimEngine:
         self._initialize_trust(v, profile)
         trust = v.adaptive_trust
         if message.timestamp <= trust.latest_timestamp:
+            self._collect_safety(v.id, 'duplicate' if message.timestamp == trust.latest_timestamp
+                                 else 'older_timestamp', adaptive=True)
             self.totals['duplicate_safety'] += 1
             return None
         if not 0 <= message.timestamp <= self.t + .000051:
+            self._collect_safety(v.id, 'future_timestamp', adaptive=True)
             self.totals['rejected_safety'] += 1
             return None
         result = check_motion(message, trust.previous_report, self.config)
@@ -309,6 +347,8 @@ class SimEngine:
                                  self.config.get('trust_recovery_rate', DEFAULT_RECOVERY_RATE),
                                  self.config.get('trust_confidence_gain', CONFIDENCE_INCREMENT))
         self.totals['observed_safety'] += 1
+        self._collect_safety(v.id, 'consistent' if result.consistent else 'inconsistent',
+                             adaptive=True, severity=result.severity)
         if not result.consistent:
             self.totals['invalid_safety'] += 1
         if not result.consistent or decision['delta'] or self._m3_policy(v) != before_policy:
@@ -668,6 +708,9 @@ class SimEngine:
                     self.rsu_tokens[gateway] -= size
         self._record_packet(src, dst, traffic, size, drop_reason is None, drop_reason or "FORWARDED",
                             path, link, meter)
+        if self.traffic_features is not None:
+            self.traffic_features.observe_packet(self.t, self.totals['sent'], packet, link,
+                                                 drop_reason is None)
         self.last_decisions[src]=dict(scope='actual simulated packet',sequence=self.totals['sent'],time=round(self.t,6),
             packet=packet,policy_action=plan['action'],deciding_rule=determining_rule,
             reason=f'{determining_rule}: independent token budget exhausted.' if drop_reason=='RATE_LIMIT' else plan['reason'],
@@ -726,6 +769,7 @@ class SimEngine:
                     bridge.close()
                 self._event('MOBILITY', f'SUMO connection lost; simulation paused: {exc}', 'warning')
                 return False
+            self._collect_traffic_motion()
             for v in self.vehicles.values():
                 while v.tx_times and v.tx_times[0] < self.t - self.config['m2_window_sec']:
                     v.tx_times.popleft()
@@ -742,6 +786,13 @@ class SimEngine:
                     attached = [v for v in self.vehicles.values() if v.rsu == r["id"]]
                     if attached:
                         self._send(r["id"], attached[0].id, "BEACON", 100)
+            if self.traffic_features is not None:
+                for v in self.vehicles.values():
+                    eligible = (self.config['m2_enabled'] and v.rsu
+                                and self.config['m2_monitored_rsu'] in ('*', v.rsu)
+                                and v.m2_stage != 'BLOCK')
+                    self.traffic_features.observe_elevation(self.t, v.id,
+                                                            v.rate_above if eligible else None)
             self._history_acc += dt
             if self._history_acc >= 1.0:
                 self._history_acc -= 1
@@ -890,7 +941,9 @@ class SimEngine:
             old_mode = self.mobility_mode
             if self.sumo_bridge: self.sumo_bridge.close()
             fresh = SimEngine(seed=self.seed, mobility_model=self.mobility_model,
-                              trust_catalog=self.trust_catalog)
+                              trust_catalog=self.trust_catalog,
+                              traffic_windows=(self.traffic_features.lengths
+                                               if self.traffic_features is not None else None))
             fresh.set_config(cfg)
             fresh._associate(initial=True)
             fresh.rsu_tokens = {r["id"]: cfg["rsu_backhaul_mbps"] * 125000 * .25
@@ -900,7 +953,7 @@ class SimEngine:
                          "outcomes", "totals", "reasons", "_history_acc", "rng", "visual_rng",
                          "rsu_meter_buckets", "rsu_stats", "handover_times", "m2_config",
                          "event_sequence", "flow_stats", "last_decisions",
-                         "junction_claims", "merge_claims", "mobility_waits"):
+                         "junction_claims", "merge_claims", "mobility_waits", "traffic_features"):
                 setattr(self, attr, getattr(fresh, attr))
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = "builtin", None
@@ -939,7 +992,9 @@ class SimEngine:
             # Reset counters on mobility-engine changes: mixing runs is misleading.
             cfg, rules, next_rule = deepcopy(self.config), deepcopy(self.rules), self.next_rule
             fresh = SimEngine(seed=self.seed, mobility_model=self.mobility_model,
-                              trust_catalog=self.trust_catalog)
+                              trust_catalog=self.trust_catalog,
+                              traffic_windows=(self.traffic_features.lengths
+                                               if self.traffic_features is not None else None))
             fresh.set_config(cfg)
             fresh._associate(initial=True)
             fresh.rsu_tokens = {r["id"]: cfg["rsu_backhaul_mbps"] * 125000 * .25
@@ -949,7 +1004,7 @@ class SimEngine:
                          "outcomes", "totals", "reasons", "_history_acc", "rng", "visual_rng",
                          "rsu_meter_buckets", "rsu_stats", "handover_times", "m2_config",
                          "event_sequence", "flow_stats", "last_decisions",
-                         "junction_claims", "merge_claims", "mobility_waits"):
+                         "junction_claims", "merge_claims", "mobility_waits", "traffic_features"):
                 setattr(self, attr, getattr(fresh, attr))
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = mode, provider
@@ -959,6 +1014,7 @@ class SimEngine:
                     v.adaptive_trust = None
                     v.rsu, v.last_rsu, v.disconnected_at = None, None, None
                 self._associate(initial=True)
+                self._collect_traffic_motion()
                 self._record_motion()
             self._event("MOBILITY", "Native SUMO TraCI mobility enabled; experiment reset" if mode == "sumo"
                         else "Built-in road mobility enabled; experiment reset", "success")

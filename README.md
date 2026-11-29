@@ -84,6 +84,9 @@ Built-in mobility is available immediately. To use native SUMO, make
 Future M2 features, Doubt Factor and M4 contracts are documented with
 adaptive trust. The [learning boundary](learning/README.md) is offline.
 
+The [Stage 2A traffic feature notes](docs/methodologies/M2_TRAFFIC_FEATURES.md)
+explain the optional rolling observations and their limitations.
+
 ## Tests and evidence
 
 ```powershell
@@ -101,4 +104,3 @@ For Windows benchmark planning see the [benchmark guide](research/benchmarks/REA
 The native Ryu and Mininet-WiFi workflows require their separate Linux
 environment. See the [historical research overview](docs/research/ORIGINAL_REPOSITORY.md)
 and the [archived 90-run simulator study](research/archived_studies/study-v1/REPORT.md).
-
