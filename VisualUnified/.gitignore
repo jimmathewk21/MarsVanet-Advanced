@@ -9,3 +9,4 @@ sumo/*.sumocfg
 *.log
 controller_settings.json
 controller_settings.json.tmp
+trust_profiles.sqlite3*

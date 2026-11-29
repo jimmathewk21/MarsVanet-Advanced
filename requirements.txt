@@ -6,7 +6,7 @@
 # progressive-mitigation decision state machine) and ALL of its unit tests use
 # only the Python standard library. There is nothing to pip install to run:
 #
-#     bash Methodology2/run_tests.sh
+#     bash research/baselines/Methodology2/run_tests.sh
 #
 # (The original code imported `sympy` for prime generation in
 # paillier_crypto.py; that dependency has been removed in favour of a

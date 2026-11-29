@@ -1,0 +1,283 @@
+"""Opt-in headless checks against installed SUMO; no archived inputs are changed.
+
+Run with RUN_NATIVE_SUMO=1 and the Python used by VisualUnified.
+"""
+import math
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
+
+from backend.core.engine import SimEngine
+from backend.mobility.sumo import build_sumo, find_program
+
+
+@unittest.skipUnless(os.environ.get('RUN_NATIVE_SUMO') == '1', 'native SUMO is opt-in')
+class NativeSumoIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not find_program('sumo') or not find_program('netconvert'):
+            raise unittest.SkipTest('SUMO or netconvert unavailable')
+        cls.folder = tempfile.TemporaryDirectory(prefix='marsnet-sumo-test-')
+        cls.cfg = build_sumo(Path(cls.folder.name))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.folder.cleanup()
+
+    def run_session(self, duration, seed):
+        sim = SimEngine(seed=seed)
+        with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg), \
+                patch('backend.core.engine.plan_vehicle', side_effect=AssertionError('built-in planner used')), \
+                patch('backend.core.engine.resolve_junctions', side_effect=AssertionError('built-in reservations used')), \
+                patch('backend.core.engine.resolve_merges', side_effect=AssertionError('built-in merge used')):
+            sim.set_mobility_mode('sumo')
+            conn = sim.sumo_bridge.connection
+            first, last, active_max = None, None, 0
+            checkpoints = {}
+            try:
+                for tick in range(1, duration * 10 + 1):
+                    sim.step(.1)
+                    self.assertLessEqual(abs(sim.t - conn.simulation.getTime()), .100001)
+                    ids = set(conn.vehicle.getIDList())
+                    active_max = max(active_max, len(ids))
+                    for vid, vehicle in sim.vehicles.items():
+                        self.assertEqual(vehicle.mobility_active, vid in ids)
+                        if vid not in ids:
+                            continue
+                        raw_x, raw_y = conn.vehicle.getPosition(vid)
+                        ox, oy = sim.sumo_bridge.net_offset
+                        self.assertAlmostEqual(vehicle.x, raw_x - ox, places=5)
+                        self.assertAlmostEqual(vehicle.y, 660 - (raw_y - oy), places=5)
+                        self.assertAlmostEqual(vehicle.speed, conn.vehicle.getSpeed(vid) * 3.6, places=5)
+                        self.assertAlmostEqual(vehicle.angle, (conn.vehicle.getAngle(vid) - 90) % 360, places=5)
+                        self.assertTrue(all(math.isfinite(v) for v in
+                                            (vehicle.x, vehicle.y, vehicle.speed, vehicle.angle)))
+                        self.assertGreaterEqual(vehicle.speed, 0)
+                    if 'V07' in ids:
+                        index = conn.vehicle.getRouteIndex('V07')
+                        if first is None:
+                            first = index
+                        last = index
+                    if tick % 600 == 0:
+                        checkpoints[tick // 10] = (round(sim.t, 3), sim.totals['handovers'],
+                                                  sim.totals['sent'], last)
+                self.assertEqual(round(sim.t), duration)
+                self.assertEqual(active_max, 12)
+                self.assertIsNotNone(first)
+                self.assertGreater(last, first)
+                self.assertGreater(sim.totals['handovers'], 0)
+                self.assertTrue(all(v.reputation == 1 and v.m2_stage == 'NORMAL'
+                                    for v in sim.vehicles.values()))
+                self.assertFalse(sim.junction_claims)
+                self.assertFalse(sim.merge_claims)
+                return checkpoints
+            finally:
+                sim.sumo_bridge.close()
+
+    def test_60_180_300_second_sessions_and_seed_replay(self):
+        results = {duration: self.run_session(duration, 14)
+                   for duration in (60, 180, 300)}
+        self.assertEqual(results[60], self.run_session(60, 14))
+        for duration, checkpoints in results.items():
+            self.assertEqual(checkpoints[duration][0], duration)
+
+    def test_late_departure_route_exhaustion_and_same_id_reappearance(self):
+        with tempfile.TemporaryDirectory(prefix='marsnet-sumo-short-route-') as folder:
+            cfg = build_sumo(Path(folder))
+            route_file = Path(folder) / 'city.rou.xml'
+            tree = ET.parse(route_file)
+            root = tree.getroot()
+            route = root.find("route[@id='route-V01']")
+            route.set('edges', route.get('edges').split()[0])
+            root.find("vehicle[@id='V01']").set('depart', '10')
+            tree.write(route_file, encoding='utf-8', xml_declaration=True)
+            sim = SimEngine(seed=14)
+            with patch('backend.mobility.sumo.build_sumo', return_value=cfg):
+                sim.set_mobility_mode('sumo')
+                vehicle = sim.vehicles['V01']
+                vehicle.reputation = .42
+                conn = sim.sumo_bridge.connection
+                seen, disappeared, reappeared = False, False, False
+                try:
+                    for tick in range(1, 1001):
+                        sim.t += .1
+                        sim._move(.1)  # Isolate identity and route lifecycle from packets.
+                        if tick < 100:
+                            self.assertFalse(vehicle.mobility_active)
+                        elif tick < 600:
+                            seen |= vehicle.mobility_active
+                            disappeared |= seen and not vehicle.mobility_active
+                        elif tick == 600:
+                            self.assertTrue(disappeared)
+                            conn.vehicle.add('V01', 'route-V01', typeID='car', depart='now')
+                        else:
+                            reappeared |= vehicle.mobility_active
+                    self.assertTrue(seen)
+                    self.assertTrue(disappeared)
+                    self.assertTrue(reappeared)
+                    self.assertIs(sim.vehicles['V01'], vehicle)
+                    self.assertEqual(vehicle.reputation, .42)
+                    self.assertAlmostEqual(sim.t, conn.simulation.getTime(), delta=.1)
+                finally:
+                    sim.sumo_bridge.close()
+
+    def test_native_disconnect_reconnect_keeps_paused_defense_state(self):
+        sim = SimEngine(seed=14)
+        with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg):
+            sim.set_mobility_mode('sumo')
+            try:
+                for _ in range(300):
+                    sim.step(.1)
+                vehicle = sim.vehicles['V07']
+                before = (sim.t, sim.tick_index, vehicle.x, vehicle.y,
+                          sim.totals['sent'], sim.totals['handovers'])
+                vehicle.reputation, vehicle.m2_stage = .37, 'METER'
+                sim.sumo_bridge.close()  # Mimic a transport closed at runtime.
+                sim.step(.1)
+                self.assertFalse(sim.running)
+                self.assertIsNone(sim.sumo_bridge)
+                self.assertEqual((sim.t, sim.tick_index), before[:2])
+                sim.set_mobility_mode('sumo')
+                self.assertIs(sim.vehicles['V07'], vehicle)
+                self.assertEqual((vehicle.reputation, vehicle.m2_stage), (.37, 'METER'))
+                self.assertAlmostEqual(vehicle.x, before[2], places=5)
+                self.assertAlmostEqual(vehicle.y, before[3], places=5)
+                self.assertEqual(sim.totals['sent'], before[4])
+                self.assertFalse(sim.running)
+            finally:
+                if sim.sumo_bridge:
+                    sim.sumo_bridge.close()
+
+    def test_native_handovers_do_not_reset_defense_state(self):
+        sim = SimEngine(seed=14)
+        with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg):
+            sim.set_mobility_mode('sumo')
+            rules = [dict(rule) for rule in sim.rules]
+            for vehicle in sim.vehicles.values():
+                vehicle.reputation, vehicle.m2_stage, vehicle.meter_expires = .37, 'METER', 999
+            try:
+                for _ in range(600):
+                    sim.t += .1
+                    sim._move(.1)
+                self.assertGreater(sim.totals['handovers'], 0)
+                self.assertTrue(all((v.reputation, v.m2_stage, v.meter_expires)
+                                    == (.37, 'METER', 999) for v in sim.vehicles.values()))
+                self.assertEqual(sim.rules, rules)
+            finally:
+                sim.sumo_bridge.close()
+
+    def test_process_termination_step_and_read_failures_reconnect_repeatedly(self):
+        sim = SimEngine(seed=41)
+        with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg):
+            sim.set_mobility_mode('sumo')
+            for _ in range(200):
+                sim.step(.1)
+            vehicle = sim.vehicles['V07']
+            vehicle.reputation, vehicle.m2_stage, vehicle.meter_expires = .37, 'METER', 999
+            rules = [dict(rule) for rule in sim.rules]
+            labels = set()
+            try:
+                for failure in ('step', 'read', 'process'):
+                    bridge = sim.sumo_bridge
+                    conn = bridge.connection
+                    labels.add(bridge.label)
+                    before = (sim.t, sim.tick_index, sim.totals.copy(),
+                              {vid: (v.x, v.y, v.mobility_active, v.rsu)
+                               for vid, v in sim.vehicles.items()})
+                    if failure == 'step':
+                        original = conn.simulationStep
+
+                        def fail_after_step(target):
+                            original(target)
+                            raise OSError('injected loss after SUMO step')
+
+                        with patch.object(conn, 'simulationStep', side_effect=fail_after_step):
+                            sim.step(.1)
+                    elif failure == 'read':
+                        original = conn.vehicle.getSpeed
+
+                        def fail_during_read(vid):
+                            if vid == 'V07':
+                                raise OSError('injected vehicle read loss')
+                            return original(vid)
+
+                        with patch.object(conn.vehicle, 'getSpeed', side_effect=fail_during_read):
+                            sim.step(.1)
+                    else:
+                        process = conn._process  # Only the SUMO child started by this test.
+                        self.assertIsNotNone(process)
+                        process.terminate()
+                        process.wait(timeout=5)
+                        sim.step(.1)
+                    self.assertFalse(sim.running, failure)
+                    self.assertIsNone(sim.sumo_bridge, failure)
+                    self.assertIsNone(bridge.connection, failure)
+                    conn._process.wait(timeout=5)
+                    self.assertIsNotNone(conn._process.poll(), failure)
+                    self.assertEqual((sim.t, sim.tick_index, sim.totals), before[:3], failure)
+                    self.assertEqual({vid: (v.x, v.y, v.mobility_active, v.rsu)
+                                      for vid, v in sim.vehicles.items()}, before[3], failure)
+                    self.assertEqual((vehicle.reputation, vehicle.m2_stage, vehicle.meter_expires),
+                                     (.37, 'METER', 999))
+                    sim.set_mobility_mode('sumo')
+                    self.assertFalse(sim.running)
+                    self.assertIs(sim.vehicles['V07'], vehicle)
+                    self.assertEqual(sim.rules, rules)
+                    self.assertEqual((vehicle.reputation, vehicle.m2_stage, vehicle.meter_expires),
+                                     (.37, 'METER', 999))
+                    self.assertEqual((sim.t, sim.tick_index), before[:2])
+                    self.assertEqual(sim.totals, before[2])
+                    labels.add(sim.sumo_bridge.label)
+                    sim.running = True
+                    sim.step(.1)
+                    self.assertTrue(sim.running)
+                self.assertEqual(len(labels), 4)
+            finally:
+                if sim.sumo_bridge:
+                    sim.sumo_bridge.close()
+
+    def test_alternate_edge_speed_network_configuration(self):
+        with tempfile.TemporaryDirectory(prefix='marsnet-sumo-alt-network-') as folder:
+            root = Path(folder)
+            cfg = build_sumo(root)
+            edge_file = root / 'city.edg.xml'
+            tree = ET.parse(edge_file)
+            for edge in tree.getroot().findall('edge'):
+                edge.set('speed', '16')
+            tree.write(edge_file, encoding='utf-8', xml_declaration=True)
+            result = subprocess.run([
+                find_program('netconvert'), '--node-files', str(root / 'city.nod.xml'),
+                '--edge-files', str(edge_file), '--output-file', str(root / 'city.net.xml'),
+                '--no-turnarounds', 'true'], capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stderr[-1000:])
+            sim = SimEngine(seed=27)
+            with patch('backend.mobility.sumo.build_sumo', return_value=cfg):
+                sim.set_mobility_mode('sumo')
+                maximum_speed, maximum_allowed, maximum_lane_limit, active = 0, 0, 0, set()
+                try:
+                    for _ in range(600):
+                        sim.step(.1)
+                        for vid in sim.sumo_bridge.connection.vehicle.getIDList():
+                            active.add(vid)
+                            maximum_speed = max(maximum_speed,
+                                                sim.sumo_bridge.connection.vehicle.getSpeed(vid))
+                            maximum_allowed = max(maximum_allowed,
+                                                  sim.sumo_bridge.connection.vehicle.getAllowedSpeed(vid))
+                            lane = sim.sumo_bridge.connection.vehicle.getLaneID(vid)
+                            maximum_lane_limit = max(maximum_lane_limit,
+                                sim.sumo_bridge.connection.lane.getMaxSpeed(lane))
+                    self.assertEqual(len(active), 12)
+                    self.assertLessEqual(maximum_lane_limit, 16.1)
+                    self.assertLessEqual(maximum_speed, maximum_allowed + .1)
+                    self.assertGreater(sim.totals['handovers'], 0)
+                    self.assertEqual(round(sim.t), 60)
+                finally:
+                    sim.sumo_bridge.close()
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,9 @@
+[project]
+name = "marsnet"
+version = "3.0.0"
+description = "Local SDN-VANET teaching simulator with optional native SUMO mobility"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,46 @@
+# Dashboard responsiveness audit — 2026-11-12
+
+The sidebar combined equal flexible panel sizing with hidden overflow; lower
+controls could be clipped when the available height was smaller than their
+content. Scenario and inspector panels now use natural height and page scrolling.
+Desktop content uses the available width with smaller gutters. Toolbars and demo
+steps wrap; narrow screens retain stacked layouts. Browser visual verification
+is pending because the browser automation host was unavailable.
+
+Two sources of unnecessary frontend work were confirmed by inspection:
+
+- Every event update rebuilt three lists, including both hidden timelines. At
+  full history this constructed 365 event rows (5 + 180 + 180). Overview now
+  constructs only five rows, and unchanged visible lists retain their DOM.
+  Changing tabs or event filters refreshes the appropriate list. Backend evidence
+  and the existing 180-event controller history are unchanged.
+- The traffic chart redrew on every map frame although its history changes much
+  less often. A dirty flag now requests a chart draw on history, tab or window
+  changes. A deterministic five-second Node harness runs 125 map frames and six
+  chart draws; the previous loop drew both canvases on all 125 frames. Hidden
+  documents skip rendering. This is a call-count result, not browser FPS evidence.
+
+Polling already schedules its next request only after the current request
+finishes, at a 450 ms delay. Initialization registers controls once; reset does
+not create another poll or animation loop. No accumulating timer or listener
+defect was found. Events, packet effects, motion traces and chart history already
+have bounded retention. The changes add only a three-entry event render cache
+and one history fingerprint.
+
+A seed-14 combined-attack backend check ran 180 simulated seconds at 0.1-second
+steps, calling status after every step. Mean step/status time in the first 100
+samples was 1.80/0.63 ms; in the last 100 it was 2.30/0.86 ms. The final window
+contained 3,929 outcomes, 180 events and five flow counters. This single run did
+not reproduce a severe backend stall and is not a controlled before/after
+benchmark. Backend mobility, packet accounting and defense logic were not changed.
+
+Validation: `node --test tests/frontend/test_dashboard_ui.js` covers event DOM retention,
+chart scheduling, hidden-document rendering and layout declarations, alongside
+the existing interaction tests. Run Python tests with
+`python -m unittest discover -s tests -q` from the repository root.
+
+Remaining: browser layout checks at desktop/laptop/mobile widths, sustained DOM
+and heap profiling, and interaction timing at 1x and higher speeds. No claim is
+made that these finite checks identify every cause of the reported slowdown.
+Estimated dashboard completion: 90%; approximately 2–4 engineering hours remain
+for visual verification and sustained browser profiling.

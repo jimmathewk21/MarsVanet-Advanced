@@ -4,6 +4,15 @@ __pycache__/
 venv/
 .env
 .DS_Store
+.pytest_cache/
+/config/controller_settings.json
+/config/controller_settings.json.tmp
+/data/trust_profiles.sqlite3*
+/simulation/sumo/city.nod.xml
+/simulation/sumo/city.edg.xml
+/simulation/sumo/city.net.xml
+/simulation/sumo/city.rou.xml
+/simulation/sumo/city.sumocfg
 __pycache__/
 *.py[cod]
 *.apconf
