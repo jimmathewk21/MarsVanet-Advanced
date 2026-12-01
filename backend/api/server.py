@@ -18,6 +18,7 @@ import time
 import webbrowser
 from urllib.parse import parse_qs, urlparse
 
+from backend.api import doubt_verification
 from backend.api.m2_traffic import parse_settings, settings_flags, settings_view, traffic_view
 from backend.core.engine import SimEngine
 from backend.paths import FRONTEND, PROFILE_DB, ROOT as BASE, SETTINGS_PATH
@@ -30,6 +31,7 @@ UI_FILES = {
     "/index.html": FRONTEND / "pages" / "index.html",
     "/app.js": FRONTEND / "scripts" / "app.js",
     "/m2-traffic.js": FRONTEND / "scripts" / "m2-traffic.js",
+    "/doubt-verification.js": FRONTEND / "scripts" / "doubt-verification.js",
     "/styles.css": FRONTEND / "styles" / "styles.css",
 }
 ENGINE = SimEngine()
@@ -66,6 +68,8 @@ def load_profile():
         if len({r['id'] for r in normalized})!=len(normalized):raise ValueError('Duplicate rule IDs in saved profile')
         traffic = (parse_settings(obj["m2_traffic"], ENGINE.traffic_settings())
                    if "m2_traffic" in obj else None)
+        verification = (doubt_verification.parse_settings(obj["doubt_verification"], ENGINE.verification_settings())
+                        if "doubt_verification" in obj else None)
         ENGINE.set_config(candidate.config)
         ENGINE.rules=normalized
         numbers = [int(r["id"].split("-")[-1]) for r in ENGINE.rules
@@ -74,6 +78,9 @@ def load_profile():
         if traffic is not None:
             ENGINE.configure_traffic_for_new_run(*traffic)
             ENGINE.next_traffic_settings = traffic
+        if verification is not None:
+            ENGINE.configure_verification_for_new_run(*verification)
+            ENGINE.next_verification_settings = verification
         print(f"Loaded {len(ENGINE.rules)} user-configured flow rules")
     except (ValueError, TypeError, KeyError, OSError) as exc:
         print(f"Warning: invalid controller_settings.json ({exc}); using defaults")
@@ -88,6 +95,8 @@ def save_profile():
     output = {"config": current["config"], "rules": current["rules"]}
     if ENGINE.next_traffic_settings is not None:
         output["m2_traffic"] = settings_flags(ENGINE.next_traffic_settings)
+    if ENGINE.next_verification_settings is not None:
+        output["doubt_verification"] = doubt_verification.settings_flags(ENGINE.next_verification_settings)
     SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     temp = SETTINGS.with_suffix(".json.tmp")
     temp.write_text(json.dumps(output, indent=2), encoding="utf-8")
@@ -166,18 +175,23 @@ class Handler(BaseHTTPRequestHandler):
         path = url.path
         if path == "/api/state":
             params = parse_qs(url.query, keep_blank_values=True)
-            if "m2_vehicle" in params:
-                selected = params["m2_vehicle"]
-                if len(selected) != 1 or not selected[0] or len(selected[0]) > 32:
-                    return self._json({"error": "Expected one selected M2 vehicle"}, 400)
-                with ENGINE.lock:
-                    snapshot = ENGINE.status()
+            for key, message in (("m2_vehicle", "Expected one selected M2 vehicle"),
+                                 ("dv_vehicle", "Expected one selected doubt vehicle")):
+                if key in params and (len(params[key]) != 1 or not 1 <= len(params[key][0]) <= 32):
+                    return self._json({"error": message}, 400)
+            with ENGINE.lock:
+                snapshot = ENGINE.status()
+                if "m2_vehicle" in params:
                     snapshot["m2_traffic"] = traffic_view(
-                        ENGINE, selected[0], params.get("m2_raw", [None])[0],
+                        ENGINE, params["m2_vehicle"][0], params.get("m2_raw", [None])[0],
                         params.get("m2_sample", [None])[0],
                     )
-                return self._json(snapshot)
-            return self._json(ENGINE.status())
+                capture = (doubt_verification.capture_dashboard(ENGINE, params["dv_vehicle"][0])
+                           if "dv_vehicle" in params else None)
+            if capture is not None:
+                snapshot["doubt_verification"] = doubt_verification.dashboard_view(
+                    capture, params.get("dv_doubt", [None])[0], params.get("dv_queue", [None])[0])
+            return self._json(snapshot)
         if path == "/api/report":
             return self._json(ENGINE.simulation_report(), attachment="marsvanet-simulation-report.json")
         if path == '/api/flows':
@@ -216,6 +230,13 @@ class Handler(BaseHTTPRequestHandler):
                 ENGINE.next_traffic_settings = settings
                 save_profile()
                 return self._json(settings_view(ENGINE))
+            if path == '/api/doubt/settings':
+                settings = doubt_verification.parse_settings(
+                    data, ENGINE.next_verification_settings or ENGINE.verification_settings())
+                backup = {"next_verification_settings": ENGINE.next_verification_settings}
+                ENGINE.next_verification_settings = settings
+                save_profile()
+                return self._json(doubt_verification.settings_view(ENGINE))
             if path.startswith('/api/rules') or path == '/api/config':
                 names=('config','rules','next_rule','vehicles','rsu_meter_buckets','events',
                        'event_sequence','flow_stats','last_decisions','m2_config','handover_times')

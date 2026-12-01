@@ -49,7 +49,7 @@ class HttpTests(unittest.TestCase):
         return status,body,ctype
 
     def test_static_assets(self):
-        for path in ['/','/styles.css','/app.js','/m2-traffic.js']:
+        for path in ['/','/styles.css','/app.js','/m2-traffic.js','/doubt-verification.js']:
             status,body,ctype=self.request('GET',path)
             self.assertEqual(status,200)
             self.assertGreater(len(body),100)
@@ -59,6 +59,63 @@ class HttpTests(unittest.TestCase):
         status, body, _ = self.request('GET', f'/api/state?{query}')
         self.assertEqual(status, 200)
         return json.loads(body)
+
+    def doubt_state(self, vehicle="V07", **tokens):
+        query = urlencode(dict(dv_vehicle=vehicle, **tokens))
+        status, body, _ = self.request('GET', f'/api/state?{query}')
+        self.assertEqual(status, 200)
+        return json.loads(body)
+
+    def test_doubt_projection_opt_in_default_contract_and_tokens(self):
+        default = json.loads(self.request('GET', '/api/state')[1])
+        selected = self.doubt_state()
+        stage3 = selected.pop('doubt_verification')
+        self.assertEqual(selected, default)
+        self.assertEqual(stage3['settings']['active'], {'observer': False, 'scheduler': False})
+        self.assertIsNone(stage3['doubt_token'])
+        self.assertIsNone(stage3['queue_token'])
+        self.assertEqual(stage3['parameters']['elevated_threshold'], .70)
+        self.assertEqual(self.request('GET', '/api/state?dv_vehicle=V07&dv_vehicle=V01')[0], 400)
+        self.assertEqual(self.request('GET', '/api/report')[1], self.request('GET', '/api/report?dv_vehicle=V07')[1])
+
+        self.request('POST', '/api/doubt/settings', {'observer': True, 'scheduler': True})
+        self.request('POST', '/api/reset', {})
+        current = self.doubt_state()['doubt_verification']
+        self.assertIsNone(current['doubt']['behavioral_doubt'])
+        self.assertEqual(current['queue']['pending'], [])
+        self.assertEqual(current['budget']['global_used'], 0)
+        tokens = dict(dv_doubt=current['doubt_token'], dv_queue=current['queue_token'])
+        self.assertNotIn('doubt', self.doubt_state(**tokens)['doubt_verification'])
+        self.assertNotIn('queue', self.doubt_state(**tokens)['doubt_verification'])
+        self.assertEqual(self.doubt_state('V01', **tokens)['doubt_verification']['doubt']['vehicle'], 'V01')
+        self.request('POST', '/api/reset', {})
+        fresh = self.doubt_state(**tokens)['doubt_verification']
+        self.assertGreater(fresh['generation'], current['generation'])
+        self.assertNotEqual(fresh['doubt_token'], current['doubt_token'])
+        self.assertNotEqual(fresh['queue_token'], current['queue_token'])
+
+    def test_doubt_settings_commit_at_new_run_and_rollback_on_save_failure(self):
+        on, off = {'observer': True, 'scheduler': True}, {'observer': False, 'scheduler': False}
+        status, body, _ = self.request('POST', '/api/doubt/settings', on)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), dict(active=off, next_run=on))
+        self.assertEqual(json.loads(run.SETTINGS.read_text())['doubt_verification'], on)
+        self.assertEqual(self.request('POST', '/api/doubt/settings', dict(on, observer=False))[0], 400)
+        with patch.object(run, 'save_profile', side_effect=OSError('simulated disk failure')):
+            self.assertEqual(self.request('POST', '/api/doubt/settings', off)[0], 500)
+        self.assertEqual(self.doubt_state()['doubt_verification']['settings']['next_run'], on)
+        self.request('POST', '/api/reset', {})
+        current = self.doubt_state()['doubt_verification']
+        self.assertEqual(current['settings']['active'], on)
+        self.assertEqual(current['prerequisites']['m2'],
+                         {'collection': False, 'preprocessing': False, 'evidence': False})
+        run.ENGINE = run.SimEngine()
+        run.load_profile()
+        self.assertEqual(self.doubt_state()['doubt_verification']['settings']['active'], on)
+        self.request('POST', '/api/doubt/settings', off)
+        self.assertEqual(self.doubt_state()['doubt_verification']['settings']['active'], on)
+        self.request('POST', '/api/reset', {})
+        self.assertEqual(self.doubt_state()['doubt_verification']['settings']['active'], off)
 
     def test_m2_projection_preserves_default_state_and_report(self):
         plain = json.loads(self.request('GET', '/api/state')[1])

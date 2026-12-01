@@ -95,7 +95,9 @@ The [Stage 3B behavioral doubt observer](docs/methodologies/BEHAVIORAL_DOUBT.md)
 reuses M2 and M3 evidence through an opt-in Python interface. The
 [Stage 3C verification scheduler](docs/methodologies/VERIFICATION_SCHEDULING.md)
 uses those results to queue bounded investigation advisories and authorized
-claim requests for an in-process consumer. See
+claim requests for an in-process consumer. The [Doubt & Verification dashboard](docs/methodologies/DOUBT_VERIFICATION_DASHBOARD.md)
+shows current evidence, queue state, and scheduler outcomes with next-run
+opt-in controls. See
 [MarsNet 3.0 progress](docs/progress/MARSNET_3_PROGRESS.md) for the current checkpoint.
 
 ## Tests and evidence

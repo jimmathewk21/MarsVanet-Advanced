@@ -89,6 +89,8 @@ Accounting covers admission, duplicate, expiry, capacity rejection, budget
 deferral, dispatch, invalidation, preemption, and explicit claim rejection.
 
 Scheduler evaluation follows Stage 3B publications outside the packet path.
+The [Stage 3D dashboard](DOUBT_VERIFICATION_DASHBOARD.md) observes the queue
+and recent decisions through its opt-in state projection.
 Admission, reconciliation, snapshots and dispatch use simulation time.
 Departure ends the episode and invalidates its candidates. At handover,
 a scoped claim must still apply. A traffic candidate must reference the

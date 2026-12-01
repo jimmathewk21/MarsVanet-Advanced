@@ -97,6 +97,7 @@ class SimEngine:
         self.tick_index = 0
         self.traffic_generation = 0
         self.next_traffic_settings = None
+        self.next_verification_settings = None
         self.config = deepcopy(DEFAULT_CONFIG)
         self.trust_catalog = trust_catalog
         self.m2_config = detector_config(self.config)
@@ -133,15 +134,27 @@ class SimEngine:
         self.handover_times = deque()
         self._initialize_vehicles()
         self.configure_traffic_for_new_run(traffic_windows, baseline_settings, evidence_settings)
-        self.doubt_observer = DoubtObserver(doubt_settings) if doubt_settings is not None else None
-        self.verification_scheduler = (
-            VerificationScheduler(verification_settings, seed=seed, physical_max_age=doubt_settings.physical_max_age)
-            if verification_settings is not None else None
-        )
-        if self.doubt_observer is not None:
-            self._sync_doubt_presence()
+        self.configure_verification_for_new_run(doubt_settings, verification_settings)
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
+
+    def configure_verification_for_new_run(self, doubt_settings, verification_settings):
+        """Initialize the optional Stage 3 components at a run boundary."""
+        if verification_settings is not None and doubt_settings is None:
+            raise ValueError("Verification scheduling requires the behavioral doubt observer")
+        self.doubt_observer = DoubtObserver(doubt_settings) if doubt_settings is not None else None
+        self.verification_scheduler = (
+            VerificationScheduler(verification_settings, seed=self.seed,
+                                  physical_max_age=doubt_settings.physical_max_age)
+            if verification_settings is not None else None
+        )
+        self._reset_verification_observations()
+
+    def verification_settings(self):
+        return (
+            self.doubt_observer.settings if self.doubt_observer is not None else None,
+            self.verification_scheduler.settings if self.verification_scheduler is not None else None,
+        )
 
     def configure_traffic_for_new_run(self, traffic_windows, baseline_settings, evidence_settings):
         """Initialize the observation pipeline during engine construction or server startup."""
@@ -303,6 +316,13 @@ class SimEngine:
             tuple(vehicle.id for vehicle in self.vehicles.values() if vehicle.mobility_active), self.t)
 
     def _begin_observation_run(self):
+        pending = self.next_verification_settings
+        if pending is not None and pending != self.verification_settings():
+            self.configure_verification_for_new_run(*pending)
+        else:
+            self._reset_verification_observations()
+
+    def _reset_verification_observations(self):
         if self.doubt_observer is not None:
             self.doubt_observer.begin_run(self.traffic_generation)
             self._sync_doubt_presence()
@@ -382,16 +402,24 @@ class SimEngine:
     def _threshold(self, v: Vehicle) -> int:
         return self._threshold_context(v)[0]
 
-    def _threshold_context(self, v):
+    def _prune_handover_window(self, cutoff):
+        while self.handover_times and self.handover_times[0] < cutoff:
+            self.handover_times.popleft()
+
+    def _threshold_context(self, v, *, prune=True):
         cfg = self.m2_config
         neighbors = [other for other in self.vehicles.values()
                      if v.rsu and other.rsu == v.rsu]
         sample = ({'time': self.t, 'vehicle_count': len(neighbors),
                    'average_speed': sum(other.speed / 3.6 for other in neighbors) / len(neighbors)}
                   if neighbors else None)
-        while self.handover_times and self.handover_times[0] < self.t - cfg.handover_window_seconds:
-            self.handover_times.popleft()
-        churn = len(self.handover_times) * 60 / cfg.handover_window_seconds
+        cutoff = self.t - cfg.handover_window_seconds
+        if prune:
+            self._prune_handover_window(cutoff)
+            count = len(self.handover_times)
+        else:
+            count = sum(time >= cutoff for time in self.handover_times)
+        churn = count * 60 / cfg.handover_window_seconds
         threshold, reason = md.select_threshold(cfg, sample, churn)
         return threshold, reason
 
@@ -976,6 +1004,8 @@ class SimEngine:
             if self.doubt_observer is not None:
                 self._sync_doubt_presence()
             self._collect_traffic_motion()
+            if not self.config["m2_enabled"]:
+                self._prune_handover_window(self.t - self.m2_config.handover_window_seconds)
             for v in self.vehicles.values():
                 while v.tx_times and v.tx_times[0] < self.t - self.config['m2_window_sec']:
                     v.tx_times.popleft()
@@ -1117,7 +1147,8 @@ class SimEngine:
             }
 
     def _vehicle_snapshot(self, v, now):
-        snapshot = v.snapshot(now, self._threshold(v), self.config['m3_enabled'])
+        threshold, _ = self._threshold_context(v, prune=False)
+        snapshot = v.snapshot(now, threshold, self.config['m3_enabled'])
         if self.config.get('trust_mode') == 'adaptive':
             trust = self._trust_snapshot(v)
             rate, state = self._m3_policy(v) if self.config['m3_enabled'] else (None, 'DISABLED')

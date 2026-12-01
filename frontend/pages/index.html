@@ -17,6 +17,7 @@
     <nav class="main-nav" aria-label="Main navigation">
       <button class="nav-item active" data-tab="overview">Live simulation</button>
       <button class="nav-item" data-tab="m2">M2 Traffic Intelligence</button>
+      <button class="nav-item" data-tab="doubt">Doubt &amp; Verification</button>
       <button class="nav-item" data-tab="policies">SDN Control Center</button>
       <button class="nav-item" data-tab="evidence">Evidence & logs</button>
     </nav>
@@ -81,6 +82,7 @@
             </details>
             <details class="decision-inspector"><summary>Defense decision inspector</summary><strong>Current victim-UDP preview</strong><p id="nodeDecisionPreview"></p><strong>Latest actual packet decision</strong><p id="nodeLastDecision"></p><small>A preview evaluates installed policies only. Actual decisions include packet observation, token budgets and modeled link outcomes.</small></details></div>
             <button class="btn btn-ghost small inspector-traffic-link" id="openM2Inspector" type="button">Inspect M2 traffic →</button>
+            <button class="btn btn-ghost small inspector-traffic-link" id="openDoubtInspector" type="button">Inspect doubt →</button>
             <div id="rsuInspector" class="rsu-inspector" hidden><p id="rsuCoverage"></p><p id="rsuVehicles"></p><p id="rsuTraffic"></p><p id="rsuBytes"></p><small>Path outcomes are simulated end-to-end decisions on paths containing this RSU, not measured radio or OpenFlow counters.</small></div>
           </article>
         </aside>
@@ -158,6 +160,89 @@
           </div>
         </article>
       </div>
+    </section>
+
+    <section class="tab-pane hidden" id="tab-doubt" aria-label="Doubt and verification">
+      <article class="panel m2-panel">
+        <div class="m2-heading">
+          <label>Vehicle <select id="dvVehicle"></select></label>
+          <p id="dvContext" class="m2-meta"></p>
+        </div>
+        <details class="m2-settings">
+          <summary>Observation settings <span id="dvSettingsState"></span></summary>
+          <p>Saved options apply on Reset, a mobility switch that starts a new run, or app restart.</p>
+          <form id="dvSettingsForm">
+            <label><input id="dvObserverSetting" type="checkbox"> Observe behavioral doubt</label>
+            <label><input id="dvSchedulerSetting" type="checkbox"> Schedule investigation candidates</label>
+            <button id="dvSaveSettings" type="submit" class="btn btn-ghost small" disabled>Save for next run</button>
+          </form>
+          <p>The scheduler requires the observer. M2 scoring requires collection, preprocessing and structured evidence. M3 scoring uses eligible physical checks from M3.</p>
+          <p id="dvPrerequisites" class="m2-meta"></p>
+          <p id="dvSettingsMessage" role="status"></p>
+          <details class="dv-parameters" id="dvParameters" hidden>
+            <summary>Experimental scheduler parameters</summary>
+            <dl class="m2-details" id="dvParameterValues"></dl>
+          </details>
+        </details>
+      </article>
+      <div class="m2-grid">
+        <article class="panel m2-panel">
+          <div class="panel-head"><h2>Behavioral doubt</h2></div>
+          <div class="m2-body">
+            <p id="dvDoubtStatus" class="m2-status" role="status">Waiting for simulation state.</p>
+            <div id="dvDoubtData" hidden>
+              <dl class="m2-rates" id="dvScores"></dl>
+              <p class="m2-meta">The evidence gap tracks unavailable families. The interval shows how missing inputs could change the diagnostic mean.</p>
+              <dl class="m2-details" id="dvFamilies"></dl>
+              <p class="m2-codes" id="dvM2Reasons"></p>
+              <p class="m2-codes" id="dvM3Reasons"></p>
+              <details class="dv-support" id="dvSupport">
+                <summary>Supporting observations</summary>
+                <p id="dvTrafficEvidence"></p>
+                <p id="dvTrafficVolume" class="m2-meta"></p>
+                <p id="dvPhysicalSummary"></p>
+                <ul id="dvPhysical"></ul>
+                <p id="dvDiagnostic" class="m2-meta"></p>
+              </details>
+            </div>
+          </div>
+        </article>
+        <article class="panel m2-panel">
+          <div class="panel-head"><h2>Verification scheduler</h2></div>
+          <div class="m2-body">
+            <p id="dvQueueStatus" class="m2-status" role="status">Waiting for simulation state.</p>
+            <div id="dvQueueData" hidden>
+              <p id="dvLanes"></p>
+              <p id="dvInterval" class="m2-meta"></p>
+              <dl class="m2-details" id="dvBudgets"></dl>
+              <h3 class="dv-subtitle">Cumulative outcomes this run</h3>
+              <dl class="m2-details" id="dvTotals"></dl>
+              <p class="m2-meta">Dispatch hands the candidate to an investigation consumer.</p>
+            </div>
+          </div>
+        </article>
+      </div>
+      <article class="panel m2-panel dv-queue-panel" id="dvPendingPanel" hidden>
+        <div class="panel-head"><h2>Pending candidates</h2></div>
+        <div class="m2-body">
+          <p id="dvPendingStatus" class="m2-status"></p>
+          <table class="dv-table" id="dvPendingTable" hidden aria-label="Pending verification candidates">
+            <thead><tr><th scope="col">Candidate</th><th scope="col">Route and lane</th><th scope="col">Doubt</th><th scope="col">Gap</th><th scope="col">Lifetime</th><th scope="col">Reasons</th></tr></thead>
+            <tbody id="dvPendingRows"></tbody>
+          </table>
+          <p id="dvCandidateStatus" class="m2-meta" role="status"></p>
+          <section class="dv-candidate" id="dvCandidateInspector" hidden aria-label="Selected candidate details">
+            <h3 id="dvCandidateTitle"></h3>
+            <p id="dvCandidateProvenance"></p>
+            <ul id="dvCandidateEvidence"></ul>
+          </section>
+          <details class="dv-support" id="dvRecent">
+            <summary>Recent scheduler decisions</summary>
+            <p id="dvRecentStatus" class="m2-meta"></p>
+            <ul id="dvRecentDecisions"></ul>
+          </details>
+        </div>
+      </article>
     </section>
 
     <section class="tab-pane hidden" id="tab-policies">
@@ -241,6 +326,7 @@
 </div>
 <div id="toast" class="toast" role="status"></div>
 <script src="/m2-traffic.js" defer></script>
+<script src="/doubt-verification.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

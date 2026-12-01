@@ -37,6 +37,8 @@ engine, HTTP service, and dashboard use the disabled default. To supply M2
 inputs, also enable the Stage 2 collector, preprocessing, and structured
 evidence through their existing constructor settings. A physical-only trial
 can keep Stage 2 disabled. The result then records the traffic evidence gap.
+The [Stage 3D dashboard](DOUBT_VERIFICATION_DASHBOARD.md) uses the same
+observer with next-run controls and a bounded evidence inspector.
 
 | Experimental setting | Default and rationale |
 | --- | --- |

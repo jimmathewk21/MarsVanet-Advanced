@@ -329,3 +329,11 @@ class VerificationScheduler:
         return SchedulerSnapshot(SNAPSHOT_SCHEMA, self.run_id, now, pending, tuple(sorted(self._totals.items())),
                                  tuple(self._recent), index, self._dispatched if same_interval else 0,
                                  self._audits if same_interval else 0)
+
+    def pending_vehicle_ids(self):
+        """Only these vehicles need doubt results to inspect the current queue."""
+        return tuple(dict.fromkeys(candidate.vehicle_id for candidate in self._pending.values()))
+
+    def vehicle_dispatches(self, vehicle_id, interval_index):
+        """Read a vehicle's usage in the snapshot's simulation-time interval."""
+        return self._dispatches.get(vehicle_id, 0) if interval_index == self._budget_index else 0

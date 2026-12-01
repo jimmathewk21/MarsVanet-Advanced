@@ -34,6 +34,10 @@
   simulation-time expiry and audit sampling. The engine provides opt-in Python
   methods for typed claim submission, snapshots, and consumer pull. See
   [verification scheduling](../methodologies/VERIFICATION_SCHEDULING.md).
+- `backend.api.doubt_verification` adapts the read-only Stage 3 snapshots for
+  the optional dashboard projection. `doubt-verification.js` shares the
+  dashboard's vehicle selection and existing state poll. See the
+  [Doubt & Verification dashboard](../methodologies/DOUBT_VERIFICATION_DASHBOARD.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,

@@ -39,7 +39,6 @@ const m2OptionInputs = {
 const m2Number = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 5});
 let m2View = null;
 let m2Epoch = 0;
-let m2MutationCount = 0;
 let m2Error = '';
 let m2SettingsKey = '';
 let m2Saving = false;
@@ -62,7 +61,7 @@ function m2Invalidate(message = '') {
 }
 
 function m2PollRequest() {
-  if (!m2Visible() || m2MutationCount) return null;
+  if (!m2Visible() || runMutationCount) return null;
   const params = new URLSearchParams({m2_vehicle: selectedVehicle});
   if (m2View?.raw) params.set('m2_raw', m2View.raw_token);
   if (m2View?.sample) params.set('m2_sample', m2View.sample_token);
@@ -70,7 +69,7 @@ function m2PollRequest() {
 }
 
 function m2Current(request) {
-  return request && m2Visible() && !m2MutationCount
+  return request && m2Visible() && !runMutationCount
     && request.epoch === m2Epoch && request.vehicle === selectedVehicle;
 }
 
@@ -276,9 +275,7 @@ function renderM2() {
 function initializeM2() {
   makeVehicleOptions($('m2Vehicle'));
   $('m2Vehicle').addEventListener('change', event => {
-    selectedVehicle = event.currentTarget.value;
-    selectedRsu = null;
-    vehicleInspected = true;
+    selectInspectionVehicle(event.currentTarget.value);
     m2Invalidate();
   });
   for (const id of ['m2Window', 'm2Direction', 'm2Feature']) $(id).addEventListener('change', renderM2);

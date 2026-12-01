@@ -50,3 +50,17 @@ for visual verification and sustained browser profiling.
 The M2 Traffic Intelligence tab uses the existing state polling loop and
 updates stable DOM cells. Chrome validation and payload measurements for the
 M2 view are recorded in the [Stage 2D integration guide](../methodologies/M2_DASHBOARD_INTEGRATION.md).
+
+## Stage 3D Doubt & Verification
+
+The tab uses the existing 450 ms serial state poll and only requests detail
+while visible. Chrome 158 on Windows showed no horizontal page overflow at
+320, 390, 1024, or 1440 px. The shared selection updated the view in 545 ms.
+During a 30-second run at 4× speed, Chrome recorded 61 state requests
+(2.03 Hz) and 61 panel renders totaling 13.0 ms, with a 0.60 ms maximum.
+The panel went from 187 to 182 elements. The page's post-collection JavaScript
+heap went from 1.51 to 1.65 MiB during this short sample. Browser FPS was
+unavailable. In the 12-vehicle backend benchmark, the projection added a
+median 3,182 bytes per opt-in response and took 0.386 ms at p95. Procedures
+and full measurements are in the
+[Stage 3D methodology](../methodologies/DOUBT_VERIFICATION_DASHBOARD.md).

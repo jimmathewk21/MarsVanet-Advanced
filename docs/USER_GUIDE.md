@@ -63,6 +63,24 @@ its transform, any comparable reference values, and available quality and
 anomaly codes. Use the observed duration and sample age to interpret each row.
 See the [M2 dashboard integration guide](methodologies/M2_DASHBOARD_INTEGRATION.md).
 
+### Doubt & Verification
+
+Open **Doubt & Verification** from the navigation or use **Inspect doubt**
+in the Node Inspector. The vehicle selection is shared with M2 Traffic
+Intelligence.
+
+Expand **Observation settings** to enable the observer and optionally the
+scheduler. Select **Save for next run**, then **Reset**. A fresh mobility run
+or an app restart also applies saved options. M2 evidence requires its three
+existing opt-ins. Physical evidence uses the existing M3 checks. The controls
+show those dependencies and leave their settings in their original panels.
+
+The selected vehicle's evidence and the fleet investigation queue appear
+side by side on wider screens. Choose a pending row to inspect its
+provenance. An empty queue is a valid state. Dispatch counters describe
+handoffs to an investigation consumer. See the
+[Stage 3D methodology](methodologies/DOUBT_VERIFICATION_DASHBOARD.md).
+
 ### Short guided demonstration
 
 On **Live simulation**, choose attacker and victim, then click **Start guided demo**. The dashboard resets simulation counters and vehicles while retaining saved policies and controller parameters. It shows five simulated seconds of normal traffic, starts a UDP flood, waits for observed M2 Stage 1 metering and Stage 2 blocking, stops the attack, then waits for the timed block to expire. The progress text explains each step; **Stop guided demo** stops the attack and cancels automation. Pause also pauses progression. A matching enabled M1 DROP rule is reported before the run because it prevents M2 from observing that flood. If Stage 2 is not observed within 45 simulated seconds, the guide stops the attack and reports that instead of claiming mitigation. Detection and recovery timing depend on mobility, coverage, and the selected rules. This is a software simulation, not OpenFlow packet evidence.
@@ -260,6 +278,7 @@ Runs bound to **127.0.0.1 only**. Requests use JSON (`Content-Type: application/
 ```text
 GET  /api/state       # live snapshot, vehicles, packets, rules and telemetry
 GET  /api/state?m2_vehicle=V07 # opt-in traffic projection for one vehicle
+GET  /api/state?dv_vehicle=V07 # opt-in selected doubt and bounded scheduler view
 GET  /api/report      # downloadable simulation evidence JSON
 GET  /api/flows       # logical flow rows and bounded rule warnings
 GET  /api/events      # newest 180 controller events
@@ -272,6 +291,7 @@ POST /api/reset       {}
 POST /api/mobility    {"mode":"builtin"} or {"mode":"sumo"}
 POST /api/config      {"base_pps":160,"m2_meter_kbps":300}
 POST /api/m2/settings {"collection":true,"preprocessing":true,"evidence":true}
+POST /api/doubt/settings {"observer":true,"scheduler":true}
 POST /api/rules       {"label":"Example","source":"V07","traffic":"UDP_FLOOD","rsu":"*","priority":900,"action":"DROP","enabled":true}
 POST /api/rules/{id}  # update existing rule with complete rule object
 POST /api/rules/{id}/toggle {}

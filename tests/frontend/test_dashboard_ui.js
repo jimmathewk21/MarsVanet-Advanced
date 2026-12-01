@@ -7,15 +7,20 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'app.js'), 'utf8');
 const m2Source = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'm2-traffic.js'), 'utf8');
+const doubtSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'doubt-verification.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'pages', 'index.html'), 'utf8');
 const nodes = new Map();
 const document = {
   addEventListener() {},
   createElement(tag){return {
-    tagName:tag,children:[],textContent:'',
+    tagName:tag,children:[],textContent:'',dataset:{},attributes:{},listeners:{},
     get firstElementChild(){return this.children[0];},
     get lastElementChild(){return this.children.at(-1);},
     append(...children){this.children.push(...children);},
+    replaceChildren(...children){this.children=children;},
+    addEventListener(name, listener){this.listeners[name]=listener;},
+    setAttribute(name, value){this.attributes[name]=value;},
+    getAttribute(name){return this.attributes[name];},
   };},
   getElementById(id) {
     if (!nodes.has(id)) nodes.set(id, {
@@ -29,8 +34,106 @@ const document = {
 };
 const context = vm.createContext({document, console, URLSearchParams});
 vm.runInContext(m2Source, context);
+vm.runInContext(doubtSource, context);
 vm.runInContext(source, context);
 const call = (expression) => vm.runInContext(expression, context);
+
+function doubtFixture() {
+  for (const id of ['dvScores','dvFamilies','dvBudgets','dvTotals','dvPendingRows','dvCandidateEvidence',
+    'dvRecentDecisions','dvPhysical','dvParameterValues']) nodes.set(id, document.createElement('div'));
+  document.hidden = false;
+  call("currentTab='doubt'; selectInspectionVehicle('V07'); dvInvalidate()");
+  const flags = {observer:true,scheduler:true};
+  const candidate = {
+    candidate_id:1, kind:'vehicle_advisory', vehicle_id:'V07', claim_id:null, claim_scope:null,
+    run_id:1, presence_episode:7, observed_at:3, evaluated_at:3, created_at:3, expires_at:8,
+    priority_basis:'m3', behavioral_doubt:.8, evidence_gap:.5, lane:'behavioral',
+    route:'elevated_doubt', reason_codes:['PERSISTENT_ELEVATED_DOUBT'], audit_interval_index:null,
+    evidence_refs:[{family:'m3', identity:'3/3', observed_from:3, observed_at:3, expires_at:8, reported_at:3}],
+  };
+  context.dvFixture = {
+    schema:'marsnet.doubt_verification.dashboard.v1', session:'test', generation:1,
+    time:5, running:true, active:true, vehicle:'V07', presence_episode:7, evaluated_at:5,
+    settings:{active:flags,next_run:flags}, parameters:{pending_capacity:24,budget_interval:5,
+      dispatch_budget:4,dispatch_per_vehicle:1,audit_budget:1,elevated_threshold:.70},
+    prerequisites:{m2:{collection:false,preprocessing:false,evidence:false},m3:true},
+    budget:{interval_index:1,global_used:1,vehicle_used:0,audits_used:0},
+    doubt_token:'doubt-v07', queue_token:'queue-1',
+    doubt:{schema:'marsnet.behavioral_doubt.v1',vehicle:'V07',episode:7,rsu:'RSU-2',region:'east',
+      behavioral_doubt:0,evidence_gap:.5,diagnostic_mean:0,sensitivity_interval:[0,.5],
+      m2:{score:null,reason_codes:['INSUFFICIENT_BASELINE']},m3:{score:0,reason_codes:['COMPARABLE_PHYSICAL_CHECKS']},
+      traffic:null,physical:[],physical_count:0,physical_diagnostic:null},
+    queue:{schema:'marsnet.verification_scheduler.v1',pending_count:2,lanes:{critical:1,behavioral:1},
+      pending:[{...candidate,candidate_id:2,kind:'claim_request',claim_id:'fixture',vehicle_id:'V01',
+        lane:'critical',route:'critical_claim',behavioral_doubt:null},candidate],
+      totals:{admitted:3,dispatched:1},recent:[]},
+  };
+}
+
+test('Doubt displays measured zero separately from missing mean and evidence support', () => {
+  doubtFixture();
+  call('acceptDoubtDashboard(dvPollRequest(), dvFixture)');
+  const values = id => nodes.get(id).children.map(row => row.lastElementChild.textContent);
+  assert.deepEqual(values('dvScores'), ['0','0.5','0','[0, 0.5]']);
+  assert.match(nodes.get('dvDoubtStatus').textContent,/partial/);
+  assert.match(values('dvFamilies')[0],/Insufficient reference support/);
+  call("acceptDoubtDashboard(dvPollRequest(), {...dvFixture,time:6,doubt_token:'stale',doubt:{...dvFixture.doubt,behavioral_doubt:null,diagnostic_mean:null,evidence_gap:1,sensitivity_interval:[0,1],m3:{score:null,reason_codes:['STALE_PHYSICAL_OBSERVATIONS']}}})");
+  assert.deepEqual(values('dvScores'), ['Unavailable','1','Unavailable','[0, 1]']);
+  assert.match(values('dvFamilies')[1],/Stale evidence/);
+});
+
+test('Scheduler shows distinct candidate types, remaining queue and interval versus cumulative counts', () => {
+  doubtFixture();
+  call('acceptDoubtDashboard(dvPollRequest(), dvFixture)');
+  const rows = nodes.get('dvPendingRows').children;
+  assert.equal(rows[0].children[0].lastElementChild.textContent, 'fixture');
+  assert.equal(rows[1].children[0].children.length, 1);
+  assert.match(rows[1].children[0].firstElementChild.textContent,/Vehicle advisory/);
+  assert.equal(rows[0].children[1].firstElementChild.textContent,'Critical');
+  assert.equal(rows[0].children[2].textContent,'Unavailable');
+  assert.match(nodes.get('dvQueueStatus').textContent,/2 of 24 pending/);
+  assert.equal(nodes.get('dvBudgets').children[0].lastElementChild.textContent, '1 / 4');
+  assert.equal(nodes.get('dvTotals').children[0].lastElementChild.textContent, '3');
+  rows[1].children[0].firstElementChild.listeners.click();
+  assert.match(nodes.get('dvCandidateEvidence').children[0].textContent,/M3 3\/3/);
+  call("acceptDoubtDashboard(dvPollRequest(), {...dvFixture,time:5.1,doubt:undefined,queue:undefined})");
+  assert.equal(nodes.get('dvPendingRows').children, rows);
+  assert.match(call('dvPollRequest().path'), /dv_doubt=doubt-v07.*dv_queue=queue-1/);
+  call("acceptDoubtDashboard(dvPollRequest(), {...dvFixture,time:8,queue_token:'empty',queue:{...dvFixture.queue,pending_count:0,pending:[],lanes:{},recent:[{candidate_id:1,outcome:'expired',reason:'CANDIDATE_EXPIRED'}]}})");
+  assert.equal(nodes.get('dvCandidateInspector').hidden,true);
+  assert.match(nodes.get('dvCandidateStatus').textContent,/expired/);
+  assert.match(nodes.get('dvPendingStatus').textContent,/No candidates/);
+});
+
+test('Doubt rejects stale requests across shared selection, run resets and presence episodes', () => {
+  doubtFixture();
+  call('globalThis.previousDoubtRequest=dvPollRequest(); acceptDoubtDashboard(previousDoubtRequest,dvFixture)');
+  call("selectInspectionVehicle('V01'); dvInvalidate(); acceptDoubtDashboard(previousDoubtRequest,dvFixture)");
+  assert.equal(nodes.get('dvDoubtData').hidden,true);
+  assert.match(call('dvPollRequest().path'),/dv_vehicle=V01/);
+  assert.match(call("currentTab='m2'; m2Invalidate(); m2PollRequest().path"),/m2_vehicle=V01/);
+  call("currentTab='doubt'; selectInspectionVehicle('V07'); dvInvalidate(); acceptDoubtDashboard(dvPollRequest(),dvFixture)");
+  call("acceptDoubtDashboard(dvPollRequest(), {...dvFixture,time:5.5,active:false,presence_episode:undefined,doubt_token:null,doubt:undefined})");
+  assert.match(nodes.get('dvDoubtStatus').textContent,/inactive/);
+  call("acceptDoubtDashboard(dvPollRequest(), {...dvFixture,time:6,presence_episode:12,doubt:undefined})");
+  assert.equal(nodes.get('dvDoubtData').hidden,true);
+  call("acceptDoubtDashboard(dvPollRequest(), {...dvFixture,time:0,generation:2,doubt_token:null,doubt:undefined}); acceptDoubtDashboard(dvPollRequest(),dvFixture)");
+  assert.equal(nodes.get('dvDoubtData').hidden,true);
+  assert.match(html,/id="openDoubtInspector"/);
+});
+
+test('Doubt settings and hidden views do not start extra state requests', () => {
+  doubtFixture();
+  call("acceptDoubtDashboard(dvPollRequest(),dvFixture); $('dvObserverSetting').checked=false; syncDoubtSettings()");
+  assert.equal(nodes.get('dvSchedulerSetting').disabled,true);
+  assert.equal(nodes.get('dvSchedulerSetting').checked,false);
+  document.hidden = true;
+  assert.equal(call('dvPollRequest()'),null);
+  document.hidden = false;
+  assert.equal(call("runMutationCount=1; dvPollRequest()"),null);
+  call("runMutationCount=0; currentTab='overview'; dvInvalidate()");
+  assert.equal(call('dvPollRequest()'),null);
+});
 
 function m2Fixture() {
   for (const id of ['m2RawMetrics','m2FeatureMetrics','m2ReferenceMetrics','m2Feature','m2Window','m2Direction']) {
@@ -119,8 +222,8 @@ test('M2 piggybacks on the visible state poll and disables dependent settings', 
   assert.equal(call("m2PollRequest()"), null);
   document.hidden = false;
   assert.equal(call("currentTab='policies'; m2PollRequest()"), null);
-  assert.equal(call("currentTab='m2'; m2MutationCount=1; m2PollRequest()"), null);
-  call("currentTab='overview'; m2MutationCount=0; m2Invalidate()");
+  assert.equal(call("currentTab='m2'; runMutationCount=1; m2PollRequest()"), null);
+  call("currentTab='overview'; runMutationCount=0; m2Invalidate()");
 });
 
 test('adaptive inspector distinguishes the current region and last evidence region', () => {
