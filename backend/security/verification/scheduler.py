@@ -342,6 +342,13 @@ class VerificationScheduler:
         """Only these vehicles need doubt results to inspect the current queue."""
         return tuple(dict.fromkeys(candidate.vehicle_id for candidate in self._pending.values()))
 
+    def pending_claim_ids(self, vehicle_id, episode, now, rsu, region):
+        """Current claim-linked queue identities for a selected-vehicle read."""
+        return tuple(candidate.claim_id for candidate in self._pending.values()
+                     if candidate.vehicle_id == vehicle_id and candidate.presence_episode == episode
+                     and candidate.claim_id is not None and candidate.expires_at > now
+                     and candidate.claim_scope.applies(rsu, region))
+
     def vehicle_dispatches(self, vehicle_id, interval_index):
         """Read a vehicle's usage in the snapshot's simulation-time interval."""
         return self._dispatches.get(vehicle_id, 0) if interval_index == self._budget_index else 0

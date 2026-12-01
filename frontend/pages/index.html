@@ -18,6 +18,7 @@
       <button class="nav-item active" data-tab="overview">Live simulation</button>
       <button class="nav-item" data-tab="m2">M2 Traffic Intelligence</button>
       <button class="nav-item" data-tab="doubt">Doubt &amp; Verification</button>
+      <button class="nav-item" data-tab="m4">M4 — Hybrid Verification</button>
       <button class="nav-item" data-tab="policies">SDN Control Center</button>
       <button class="nav-item" data-tab="evidence">Evidence & logs</button>
     </nav>
@@ -245,6 +246,75 @@
       </article>
     </section>
 
+    <section class="tab-pane hidden" id="tab-m4">
+      <article class="panel m2-panel">
+        <div class="m2-heading">
+          <label>Selected vehicle <select id="m4Vehicle"></select></label>
+          <p id="m4Status" class="m2-status" role="status">Waiting for simulation state.</p>
+          <p id="m4Dependencies" class="m2-meta"></p>
+        </div>
+        <details class="m2-settings">
+          <summary>Next-run settings <span id="m4SettingsState"></span></summary>
+          <form id="m4SettingsForm">
+            <label><input type="checkbox" id="m4Application"> Structured messages</label>
+            <label><input type="checkbox" id="m4Collection"> Evidence collection</label>
+            <label><input type="checkbox" id="m4Live"> Live verification</label>
+            <label>Method <select id="m4Method"></select></label>
+            <button class="btn accent" type="submit" id="m4Save" disabled>Save for next run</button>
+          </form>
+          <p class="m2-meta">Collection requires structured messages. Live verification also requires the Stage 3 observer and scheduler. Save, then reset or start a scenario.</p>
+        </details>
+        <details class="m2-settings" id="m4ScenarioSettings">
+          <summary>Synthetic scenarios</summary>
+          <form id="m4ScenarioForm">
+            <label>Scenario <select id="m4Scenario"></select></label>
+            <button class="btn accent" type="submit" id="m4Start" disabled>Start new run</button>
+          </form>
+          <p class="m2-meta">These fixtures use synthetic sensors. The audit fixture also requires all three M2 collection options. Set RSU backhaul to 0.25 Mbps for the capacity fixture.</p>
+          <p class="m2-meta" id="m4ScenarioStatus" role="status"></p>
+        </details>
+      </article>
+      <div class="m2-grid">
+        <article class="panel m2-panel">
+          <header class="panel-head"><h2>Current runtime</h2></header>
+          <div class="m2-body"><dl class="m2-details" id="m4Usage"></dl></div>
+        </article>
+        <article class="panel m2-panel">
+          <header class="panel-head"><h2>Cumulative run totals</h2></header>
+          <div class="m2-body"><dl class="m2-details" id="m4Totals"></dl></div>
+        </article>
+        <article class="panel m2-panel">
+          <header class="panel-head"><h2>Live sessions</h2></header>
+          <div class="m2-body"><p class="m2-status" id="m4SessionsEmpty"></p><div class="m4-list" id="m4Sessions"></div></div>
+        </article>
+        <article class="panel m2-panel">
+          <header class="panel-head"><h2>Claim inspector</h2></header>
+          <div class="m2-body">
+            <label>Claim <select id="m4Claim"></select></label>
+            <p class="m2-status" id="m4ClaimStatus"></p>
+            <dl class="m2-details" id="m4ClaimFields"></dl>
+          </div>
+        </article>
+        <article class="panel m2-panel m4-wide">
+          <header class="panel-head"><h2>Mathematical assessment</h2></header>
+          <div class="m2-body">
+            <p id="m4AssessmentStatus" class="m2-status"></p>
+            <dl class="m2-details" id="m4AssessmentFields"></dl>
+            <p class="m2-meta">Direction is a signed evidence score. Effective groups measure weight concentration. The leave-one-group-out range shows sensitivity to removing one group.</p>
+            <details id="m4GateDetails"><summary>Decision gates and exclusions</summary><ul id="m4Gates"></ul></details>
+            <details id="m4WitnessDetails"><summary>Witness evidence and grouping</summary><p class="m2-meta" id="m4WitnessCount"></p><div class="m4-list" id="m4Witnesses"></div><ul id="m4Groups"></ul></details>
+          </div>
+        </article>
+        <article class="panel m2-panel">
+          <header class="panel-head"><h2>Recent outcomes</h2></header>
+          <div class="m2-body"><p class="m2-status" id="m4HistoryEmpty"></p><div class="m4-list" id="m4History"></div></div>
+        </article>
+        <article class="panel m2-panel">
+          <header class="panel-head"><h2>Other scheduler handoffs</h2></header>
+          <div class="m2-body"><p class="m2-status" id="m4HandoffsEmpty"></p><div class="m4-list" id="m4Handoffs"></div></div>
+        </article>
+      </div>
+    </section>
     <section class="tab-pane hidden" id="tab-policies">
       <nav class="control-nav" aria-label="Control Center sections"><a href="#controlFlows">Simulated flows</a><a href="#ruleForm">Rule Studio</a><a href="#policyPreviewForm">Packet sandbox</a><a href="#controlEventList">Timeline</a></nav>
       <div class="studio-grid">
@@ -327,6 +397,7 @@
 <div id="toast" class="toast" role="status"></div>
 <script src="/m2-traffic.js" defer></script>
 <script src="/doubt-verification.js" defer></script>
+<script src="/m4-verification.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

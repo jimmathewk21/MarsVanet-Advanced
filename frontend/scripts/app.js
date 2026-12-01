@@ -56,12 +56,14 @@ function toast(message, error = false) {
   toastHandle = setTimeout(() => node.classList.remove('show'), 3100);
 }
 async function post(path, data) {
-  const newRun = path === '/api/reset' || path === '/api/mobility';
+  const newRun = path === '/api/reset' || path === '/api/mobility' || path === '/api/m4/scenario';
   if (newRun) {
     stateRunRevision++;
     runMutationCount++;
     m2Invalidate();
     dvInvalidate();
+    m4Invalidate();
+    m2Text('m4ScenarioStatus', '');
   }
   try {
     const json = await requestJSON(path,data);
@@ -74,6 +76,7 @@ async function post(path, data) {
       runMutationCount--;
       m2Invalidate();
       dvInvalidate();
+      m4Invalidate();
     }
   }
 }
@@ -91,13 +94,14 @@ function showTab(name) {
   const previousTab = currentTab;
   currentTab = name;
   trafficDirty = true;
-  $('networkKpis').classList.toggle('hidden', name === 'm2' || name === 'doubt');
+  $('networkKpis').classList.toggle('hidden', ['m2', 'doubt', 'm4'].includes(name));
   qa('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.tab === name));
   qa('.tab-pane').forEach(n => n.classList.toggle('hidden', n.id !== `tab-${name}`));
   const info = {
     overview: ['OVERVIEW', 'Network overview', 'A living view of vehicle-to-vehicle and vehicle-to-infrastructure communication.'],
     m2: ['M2 TRAFFIC', 'M2 Traffic Intelligence', 'Inspect rolling traffic, baseline comparisons, and the selected vehicle’s observation quality.'],
     doubt: ['DOUBT & VERIFICATION', 'Doubt & Verification', 'Inspect the selected vehicle’s evidence and the investigation queue.'],
+    m4: ['M4 VERIFICATION', 'M4 — Hybrid Verification', 'Inspect delivered claims, evidence groups, and experimental verification outcomes.'],
     policies: ['SDN CONTROL CENTER', 'SDN Control Center', 'Inspect simulated policy execution, configure rules, and test hypothetical packets.'],
     evidence: ['EXPERIMENT EVIDENCE', 'Controller evidence', 'Explore simulated throughput, forwarding decisions, and security events.'],
   }[name];
@@ -108,16 +112,20 @@ function showTab(name) {
   if (name === 'policies' && state) { renderRules(); renderRuntimeFlows(); renderControlCenter(); renderEvents(); }
   if (name === 'evidence' && state) { renderReasons(); renderEvents(); }
   if (name === 'overview' && state) { updateInspector(); renderEvents(); }
-  if ((previousTab === 'm2' || previousTab === 'doubt') && state) renderStats();
+  if (['m2', 'doubt', 'm4'].includes(previousTab) && state) renderStats();
   if (name === 'm2') $('m2Vehicle').value = selectedVehicle;
   if (name === 'doubt') $('dvVehicle').value = selectedVehicle;
+  if (name === 'm4') $('m4Vehicle').value = selectedVehicle;
   if (previousTab !== name && (name === 'm2' || previousTab === 'm2')) m2Invalidate();
   if (previousTab !== name && (name === 'doubt' || previousTab === 'doubt')) dvInvalidate();
+  if (previousTab !== name && (name === 'm4' || previousTab === 'm4')) m4Invalidate();
 }
 function selectInspectionVehicle(id) {
+  const changed = selectedVehicle !== id;
   selectedVehicle = id;
   selectedRsu = null;
   vehicleInspected = true;
+  if (changed && currentTab === 'm4') m4Invalidate();
 }
 function makeVehicleOptions(select, withAny = false) {
   if (withAny) { const option = el('option', '', 'Any source (*)'); option.value = '*'; select.append(option); }
@@ -136,6 +144,7 @@ function makeVehicleOptions(select, withAny = false) {
 function initializeControls() {
   initializeM2();
   initializeDoubtDashboard();
+  initializeM4();
   $('openM2Inspector').addEventListener('click', () => showTab('m2'));
   $('openDoubtInspector').addEventListener('click', () => showTab('doubt'));
   makeVehicleOptions($('attackerSelect'));
@@ -447,7 +456,7 @@ function updateState(newState) {
 }
 function renderStats() {
   const stats = state.stats;
-  if (currentTab !== 'm2' && currentTab !== 'doubt') {
+  if (!['m2', 'doubt', 'm4'].includes(currentTab)) {
     $('statSent').textContent = fmtNum(stats.sent);
     $('statPdr').textContent = `${stats.pdr.toFixed(1)}%`;
     $('statLegit').textContent = `${stats.legit_pdr.toFixed(1)}%`;
@@ -938,16 +947,17 @@ function frame(now) {
 }
 async function poll() {
   const revision = stateRunRevision;
-  const request = m2PollRequest() || dvPollRequest();
+  const request = m2PollRequest() || dvPollRequest() || m4PollRequest();
   try {
     const response=await fetch(request?.path || '/api/state',{cache:'no-store'});
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
     const snapshot = await response.json();
     if (revision !== stateRunRevision || runMutationCount) return;
     if (request) {
-      const {m2_traffic: traffic, doubt_verification: projection, ...stateSnapshot} = snapshot;
+      const {m2_traffic: traffic, doubt_verification: projection, m4_verification: hybrid, ...stateSnapshot} = snapshot;
       updateState(stateSnapshot);
       if (request.projection === 'doubt') acceptDoubtDashboard(request, projection);
+      else if (request.projection === 'm4') acceptM4(request, hybrid);
       else acceptM2(request, traffic);
     } else updateState(snapshot);
   } catch(e) {
@@ -955,6 +965,7 @@ async function poll() {
     $('connDot').classList.add('offline');$('connText').textContent='DISCONNECTED';
     if (m2Current(request)) m2Invalidate('Connection unavailable. Retrying traffic observations.');
     if (dvCurrent(request)) dvInvalidate('Connection unavailable. Retrying observation state.');
+    if (m4Current(request)) m4Invalidate('Connection unavailable. Retrying M4 state.');
   }
   finally { setTimeout(poll,450); }
 }

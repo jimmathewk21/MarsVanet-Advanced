@@ -81,6 +81,27 @@ provenance. An empty queue is a valid state. Dispatch counters describe
 handoffs to an investigation consumer. See the
 [Stage 3D methodology](methodologies/DOUBT_VERIFICATION_DASHBOARD.md).
 
+### M4 — Hybrid Verification
+
+To enable live M4, save both the observer and scheduler in **Doubt &
+Verification**. Open **M4 — Hybrid Verification**, expand **Next-run settings**,
+enable structured messages, evidence collection, and live verification, then
+select a mathematical method and save. **Reset** or a fresh mobility run
+applies those settings. The active badges track the current run.
+
+Select a vehicle, claim, live session, or recent outcome to inspect retained
+evidence. The inspector shows witness scope, timing, and provenance beside
+evidence groups and decision gates. Remaining time follows the simulation clock.
+The recent handoff list shows why some requests never became sessions.
+
+Expand **Synthetic scenarios**, choose a fixture, and select **Start new run**.
+This replaces the current simulation run. The audit fixture also requires
+all three Stage 2 options. The capacity fixture requires RSU backhaul of
+0.25 Mbps in Controller configuration. For a first run choose **Lane
+obstruction · active collection**, then inspect V01's `fixture-1` outcome
+and its passive and active witnesses. See the [M4 methodology](methodologies/M4_DASHBOARD_AND_SCENARIOS.md)
+for all fixtures, diagnostic definitions and limitations.
+
 ### Short guided demonstration
 
 On **Live simulation**, choose attacker and victim, then click **Start guided demo**. The dashboard resets simulation counters and vehicles while retaining saved policies and controller parameters. It shows five simulated seconds of normal traffic, starts a UDP flood, waits for observed M2 Stage 1 metering and Stage 2 blocking, stops the attack, then waits for the timed block to expire. The progress text explains each step; **Stop guided demo** stops the attack and cancels automation. Pause also pauses progression. A matching enabled M1 DROP rule is reported before the run because it prevents M2 from observing that flood. If Stage 2 is not observed within 45 simulated seconds, the guide stops the attack and reports that instead of claiming mitigation. Detection and recovery timing depend on mobility, coverage, and the selected rules. This is a software simulation, not OpenFlow packet evidence.
@@ -279,6 +300,8 @@ Runs bound to **127.0.0.1 only**. Requests use JSON (`Content-Type: application/
 GET  /api/state       # live snapshot, vehicles, packets, rules and telemetry
 GET  /api/state?m2_vehicle=V07 # opt-in traffic projection for one vehicle
 GET  /api/state?dv_vehicle=V07 # opt-in selected doubt and bounded scheduler view
+GET  /api/state?m4_vehicle=V07 # opt-in M4 view with optional m4_claim and m4_token
+GET  /api/m4/scenarios # static fixture catalogue
 GET  /api/report      # downloadable simulation evidence JSON
 GET  /api/flows       # logical flow rows and bounded rule warnings
 GET  /api/events      # newest 180 controller events
@@ -292,6 +315,8 @@ POST /api/mobility    {"mode":"builtin"} or {"mode":"sumo"}
 POST /api/config      {"base_pps":160,"m2_meter_kbps":300}
 POST /api/m2/settings {"collection":true,"preprocessing":true,"evidence":true}
 POST /api/doubt/settings {"observer":true,"scheduler":true}
+POST /api/m4/settings {"application":true,"collection":true,"live":true,"method":"grouped_quality_weighted"}
+POST /api/m4/scenario {"scenario":"active"}
 POST /api/rules       {"label":"Example","source":"V07","traffic":"UDP_FLOOD","rsu":"*","priority":900,"action":"DROP","enabled":true}
 POST /api/rules/{id}  # update existing rule with complete rule object
 POST /api/rules/{id}/toggle {}

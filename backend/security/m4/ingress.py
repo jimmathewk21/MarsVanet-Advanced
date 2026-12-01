@@ -144,6 +144,7 @@ class ApplicationIngress:
         if relayed:
             if sender == message.source_id or item is None or item.message != message:
                 return IngressResult("relay_rejected")
+            self.registry.record_relay(key, receipt)
             return IngressResult("duplicate", DeliveredMessage(item.message, item.claim.provenance, receipt), item.claim)
 
         digest = claim_digest(key, message.semantic_class.value, content)

@@ -133,6 +133,10 @@ new delivery. Same-provider SUMO reconnect preserves applicable records. Reset
 and mobility-provider changes clear the registry, deduplication, authorization
 quotas and M4 RNG for the new run.
 
+The [Stage 4F dashboard](M4_DASHBOARD_AND_SCENARIOS.md) also reads a bounded
+archive of expired, superseded and departed claim metadata and validated
+relay receipts. Archived entries are available for inspection only.
+
 ## Reproduce the boundary checks
 
 Run `python -m unittest tests.unit.test_m4_messages -v` from the repository

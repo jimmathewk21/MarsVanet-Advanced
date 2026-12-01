@@ -114,13 +114,18 @@ class LiveVerification:
                                     tuple(self._handoffs), tuple(self._outcomes), tuple(sorted(self._counts.items())),
                                     *self._window_usage(now))
 
+    def session_assessment(self, session_id):
+        session = self._sessions.get(session_id)
+        return session.assessment if session is not None else None
+
     def _view(self, session):
         return SessionView(SESSION_SCHEMA, self.run_id, session.session_id, session.claim.key,
                            session.candidate_id, session.route, session.lane, session.created_at,
                            session.deadline, session.state, self.settings.method, self.settings.version,
                            session.passive_roots, tuple(session.active_roots), tuple(session.queries.values()),
                            tuple(qid for qid in session.queries if qid in session.outstanding),
-                           session.assessment.evaluated_at if session.assessment else None, tuple(session.reasons))
+                           session.assessment.evaluated_at if session.assessment else None, tuple(session.reasons),
+                           session.assessment.disposition.value if session.assessment else None)
 
     def _handoff(self, candidate, now, disposition, claim_key=None, session_id=None):
         self._counts[f"handoff.{disposition}"] += 1

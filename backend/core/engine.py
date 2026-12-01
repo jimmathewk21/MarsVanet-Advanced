@@ -118,6 +118,7 @@ class SimEngine:
         self.traffic_generation = 0
         self.next_traffic_settings = None
         self.next_verification_settings = None
+        self.next_m4_settings = None
         self.config = deepcopy(DEFAULT_CONFIG)
         self.trust_catalog = trust_catalog
         self.m2_config = detector_config(self.config)
@@ -345,7 +346,10 @@ class SimEngine:
             self.configure_verification_for_new_run(*pending)
         else:
             self._reset_verification_observations()
-        self._begin_application_run()
+        if self.next_m4_settings is None:
+            self._begin_application_run()
+        else:
+            self.configure_m4_for_new_run(*self.next_m4_settings)
 
     def _reset_verification_observations(self):
         if self.doubt_observer is not None:
@@ -417,6 +421,17 @@ class SimEngine:
                 if self.live_verification_settings is not None and self.verification_scheduler is not None:
                     self.live_verification = LiveVerification(self.live_verification_settings, self.traffic_generation)
             self._sync_application_presence()
+
+    def m4_settings(self):
+        return self.application_settings, self.collection_settings, self.live_verification_settings
+
+    def configure_m4_for_new_run(self, application, collection, live):
+        if collection is not None and application is None:
+            raise ValueError("Evidence collection requires application ingress")
+        if live is not None and collection is None:
+            raise ValueError("Live M4 requires evidence collection")
+        self.application_settings, self.collection_settings, self.live_verification_settings = application, collection, live
+        self._begin_application_run()
 
     def _sync_application_presence(self):
         if self.application_ingress is not None:

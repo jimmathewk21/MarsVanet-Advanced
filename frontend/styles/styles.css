@@ -85,6 +85,15 @@ main{max-width:none;padding-left:clamp(12px,2vw,36px);padding-right:clamp(12px,2
 .dv-lane.critical{color:var(--orange)}
 .dv-lane.audit{color:#bfd2df}
 .dv-candidate{overflow-wrap:anywhere}
+.m4-wide{grid-column:1/-1;min-width:0}
+.m4-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.m4-entry{padding:9px 11px;border:1px solid var(--stroke);border-radius:7px;background:var(--panel2);min-width:0;overflow-wrap:anywhere}
+.m4-entry p{margin:4px 0;font-size:12px}
+.m4-entry button{max-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#tab-m4 select{max-width:100%;min-width:0}
+#tab-m4 details summary{cursor:pointer}
+#m4GateDetails,#m4WitnessDetails{margin-top:10px}
+#m4Witnesses{margin-top:8px}
 @media(max-width:1140px){
   .topbar{height:auto;min-height:74px;flex-wrap:wrap;padding:13px 16px;gap:10px}
   .main-nav{order:3;width:100%;height:auto;justify-content:center;flex-wrap:wrap}

@@ -95,3 +95,4 @@ class SessionView:
     outstanding: tuple[str, ...]
     last_assessed_at: float | None
     reasons: tuple[str, ...]
+    assessment_disposition: str | None = None

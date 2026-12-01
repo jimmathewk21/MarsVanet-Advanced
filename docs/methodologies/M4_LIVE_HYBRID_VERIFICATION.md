@@ -166,8 +166,9 @@ passive and active roots, per-query offers, delivery and timeout, plus the
 optional Stage 4D `Assessment` with grouping, direction, strength, conflict,
 effective groups, stability, coverage, gates and reasons. Unexamined claims
 have no factual outcome. M4 outcomes do not change reputation or mitigation.
-Stage 4F will own external visualization. Broader research calibration and
-evaluation remain later work.
+Stage 4F exposes these snapshots through the [M4 dashboard](M4_DASHBOARD_AND_SCENARIOS.md)
+and documents a repeated capacity test with dashboard polling. Broader research
+calibration and evaluation remain later work.
 
 ## Deterministic demonstrations
 

@@ -111,6 +111,10 @@ with three comparison methods, provenance grouping, and explainable decision
 gates. The assessor operates on delivered snapshots outside the live scheduler.
 Stage 4E adds [opt-in live hybrid verification](docs/methodologies/M4_LIVE_HYBRID_VERIFICATION.md)
 with Stage 3 handoffs, passive-first sessions and bounded internal outcomes.
+Stage 4F adds the [M4 Hybrid Verification dashboard and ten reproducible scenarios](docs/methodologies/M4_DASHBOARD_AND_SCENARIOS.md).
+The tab inspects delivered claims, witness provenance, mathematical assessments,
+and recent outcomes. Live verification is disabled by default. The methodology
+documents the experimental controls, safety contention, and false corroboration case.
 
 ## Tests and evidence
 

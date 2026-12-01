@@ -84,6 +84,9 @@ constrain any decision made using those two methods as well as Method C.
 
 ## Group diagnostics and decision gates
 
+The [M4 dashboard](M4_DASHBOARD_AND_SCENARIOS.md#reading-the-panel) displays
+these diagnostics for a selected retained assessment.
+
 The grouped diagnostics are available with any selected method. Split the
 nonnegative weights by sign to obtain `P = Σ W_g max(E_g, 0)` and
 `N = Σ W_g max(−E_g, 0)`. Then `T = P + N`, `S = (P − N) / T`, and

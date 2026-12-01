@@ -56,6 +56,11 @@
   passive-first lifecycle, bounded budgets and internal snapshots.
   `backend.core.m4_runtime` supplies narrow runtime metadata and Stage 3/4C
   operations. See [live hybrid verification](../methodologies/M4_LIVE_HYBRID_VERIFICATION.md).
+- `backend.api.m4_dashboard` projects bounded immutable M4 data into opt-in
+  state polls. `frontend/scripts/m4-verification.js` renders selected evidence
+  using the shared poll and vehicle selection. `research.synthetic_m4.scenarios`
+  drives explicit fixture runs through actual application ingress and the live
+  scheduler. See the [M4 dashboard and scenario methodology](../methodologies/M4_DASHBOARD_AND_SCENARIOS.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,

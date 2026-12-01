@@ -64,3 +64,19 @@ unavailable. In the 12-vehicle backend benchmark, the projection added a
 median 3,182 bytes per opt-in response and took 0.386 ms at p95. Procedures
 and full measurements are in the
 [Stage 3D methodology](../methodologies/DOUBT_VERIFICATION_DASHBOARD.md).
+
+## Stage 4F M4 Hybrid Verification
+
+M4 uses the same serial state poll, requests selected details only while
+visible and reuses unchanged content through a token. Chrome 158 on Windows
+showed no horizontal overflow at 320, 390, 1024 or 1440 CSS px. Shared
+selection responded in 530 ms. During a 30.003-second window at 4×, the
+simulation advanced 120.173 seconds across 62 state polls (2.066 Hz).
+The 62 panel renders totaled 3.2 ms with a 0.20 ms maximum. The panel
+remained at 289 DOM elements. Post-GC heap went from 1,549,040 to
+1,642,348 bytes over the short sample. FPS and long-duration heap behavior
+are unmeasured. A completed projection added 5,627 bytes, or 1,253 with a
+matching token. Its assembly and encoding p95 was 340.5 µs. The added
+capture under lock was 91.9 µs at p95. The
+[Stage 4F methodology](../methodologies/M4_DASHBOARD_AND_SCENARIOS.md#performance-and-regression)
+records the disabled, active and saturated cases.

@@ -160,6 +160,10 @@ and query bounds are independent of dashboard polling.
 
 ## Deterministic demonstrations and reproduction
 
+The [Stage 4F scenarios](M4_DASHBOARD_AND_SCENARIOS.md#deterministic-demonstrations)
+combine these capture and transport paths with Stage 3 scheduling and live
+verification outcomes.
+
 Run `python -m unittest tests.unit.test_m4_evidence_collection -v`.
 
 | Fixture | Collection result |

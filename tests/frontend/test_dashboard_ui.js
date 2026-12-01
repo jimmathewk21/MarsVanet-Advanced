@@ -8,6 +8,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'app.js'), 'utf8');
 const m2Source = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'm2-traffic.js'), 'utf8');
 const doubtSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'doubt-verification.js'), 'utf8');
+const m4Source = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'm4-verification.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'pages', 'index.html'), 'utf8');
 const nodes = new Map();
 const document = {
@@ -35,8 +36,79 @@ const document = {
 const context = vm.createContext({document, console, URLSearchParams});
 vm.runInContext(m2Source, context);
 vm.runInContext(doubtSource, context);
+vm.runInContext(m4Source, context);
 vm.runInContext(source, context);
 const call = (expression) => vm.runInContext(expression, context);
+
+function m4Fixture() {
+  for (const id of ['m4Usage','m4Totals','m4Claim','m4Method','m4ClaimFields','m4AssessmentFields',
+    'm4Gates','m4Witnesses','m4Groups','m4Sessions','m4History','m4Handoffs']) nodes.set(id, document.createElement('div'));
+  document.hidden = false;
+  call('currentTab="m4"; selectInspectionVehicle("V01"); m4Invalidate()');
+  const mode = {application:true,collection:true,live:true,method:'grouped_quality_weighted'};
+  const identity = '<img src=x onerror=alert(1)>';
+  const sample = {id:identity,target:'1:fixture',source:'V01',episode:1,semantic_class:'factual_claim',event:'obstruction',
+    scope:{road_id:'road-a',lane_id:'lane-a',bounds:[0,0,10,10]},observed:0,valid_from:0,expires:8,blocked:true,
+    urgency:false,criticality:null,supersedes:null,lifecycle:'current',state:'UNEXAMINED',relays:[]};
+  const session = {id:'live-1',claim_id:identity,source:'V01',target:'1:fixture',episode:1,method:mode.method,
+    route:'critical_claim',priority:'critical',state:'AWAITING_RESPONSES',start:1,deadline:6,passive:1,queries:[],
+    query_count:0,outstanding:0,disposition:null,reasons:[]};
+  context.m4Data = {schema:'marsnet.m4.dashboard.v1',session:'test',generation:1,time:2,vehicle:'V01',episode:1,
+    target:'1:fixture',token:'token-a',running:true,settings:{active:mode,next_run:mode,methods:[mode.method],
+    dependencies:{observer:true,scheduler:true,next_observer:true,next_scheduler:true}},
+    limits:{sessions:6,queries:12,accepted_bytes:49152,offered_bytes:58368,window:5},
+    usage:{sessions:1,outstanding:0,queries:0,accepted_bytes:0,offered_bytes:0},counters:{},body:{
+      sessions:[session],claims:[sample],outcomes:[],handoffs:[],assessment:{method:mode.method,time:1.5,
+        disposition:'INCONCLUSIVE_CONFLICT',direction:0,diagnostics:{conflict:1,effective_groups:2,strength:1.5,
+          positive_mass:.75,negative_mass:.75,leave_one_out:[-1,1],largest_weight_share:.5,full_coverage_groups:2},
+        unavailable:[],reasons:[],counts:{raw:2,eligible:2,distinct_roots:2,groups:2,unknown:0,excluded:0,exclusions:[]},
+        gates:[],evidence:[],groups:[]}}};
+}
+
+test('M4 renders untrusted identifiers as text and distinguishes zero from unavailable', () => {
+  m4Fixture();
+  call('acceptM4(m4PollRequest(), m4Data)');
+  const direction = nodes.get('m4AssessmentFields').children[1].lastElementChild;
+  assert.equal(direction.textContent,'0');
+  const title = nodes.get('m4Sessions').children[0].children[0];
+  assert.equal(title.tagName,'button');
+  assert.match(title.textContent,/<img src=x onerror=/);
+  assert.equal(title.children.length,0);
+  assert.equal(nodes.get('m4ClaimStatus').textContent,'Delivered · unexamined');
+  call('acceptM4(m4PollRequest(), {...m4Data,token:"missing",body:{...m4Data.body,assessment:{...m4Data.body.assessment,direction:null,unavailable:["ADAPTIVE_CONFIDENCE_UNAVAILABLE"]}}})');
+  assert.equal(nodes.get('m4AssessmentFields').children[1].lastElementChild.textContent,'Unavailable');
+  assert.match(nodes.get('m4AssessmentStatus').textContent,/ADAPTIVE_CONFIDENCE_UNAVAILABLE/);
+});
+
+test('M4 keeps DOM rows on token hits while the simulation countdown advances', () => {
+  m4Fixture();
+  call('acceptM4(m4PollRequest(), m4Data)');
+  const row = nodes.get('m4Sessions').children[0];
+  assert.match(row.lastElementChild.textContent,/4 s remaining/);
+  assert.match(call('m4PollRequest().path'), /m4_token=token-a/);
+  call('acceptM4(m4PollRequest(), {...m4Data,body:undefined,time:3})');
+  assert.equal(nodes.get('m4Sessions').children[0],row);
+  assert.match(row.lastElementChild.textContent,/3 s remaining/);
+});
+
+test('M4 rejects stale requests across selection, generation and hidden tabs', () => {
+  m4Fixture();
+  call('acceptM4(m4PollRequest(), m4Data); const staleM4 = m4PollRequest(); m4Invalidate("", "1:new");');
+  call('acceptM4(staleM4, m4Data)');
+  assert.equal(call('m4View'),null);
+  assert.match(call('m4PollRequest().path'), /m4_claim=1%3Anew/);
+  call('m4Invalidate(); acceptM4(m4PollRequest(),m4Data); acceptM4(m4PollRequest(),{...m4Data,generation:0})');
+  assert.equal(call('m4View.generation'),1);
+  call('selectInspectionVehicle("V02")');
+  assert.equal(call('m4View'),null);
+  assert.match(call('m4PollRequest().path'), /m4_vehicle=V02/);
+  document.hidden = true;
+  assert.equal(call('m4PollRequest()'),null);
+  document.hidden = false;
+  call('currentTab="overview"');
+  assert.equal(call('m4PollRequest()'),null);
+  assert.match(html,/data-tab="m4">M4 — Hybrid Verification/);
+});
 
 function doubtFixture() {
   for (const id of ['dvScores','dvFamilies','dvBudgets','dvTotals','dvPendingRows','dvCandidateEvidence',

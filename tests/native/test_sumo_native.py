@@ -14,12 +14,14 @@ import xml.etree.ElementTree as ET
 from backend.core.engine import SimEngine
 from backend.mobility.sumo import build_sumo, find_program
 from backend.security.m4.collection import CollectionSettings
+from backend.api.m4_dashboard import capture_dashboard, dashboard_view
 from backend.security.m4.ingress import ApplicationSettings
 from backend.security.m4.transport import encode_wire
 from tests.unit.test_m4_evidence_collection import AREA, OBSTRUCTION, issue_claim, make_sensor, query_for
 from tests.unit.test_m4_live_verification import capture_from, deliver_claim, grant, make_live
 from tests.unit.test_m4_messages import message, wire
 from research.synthetic_m4.environment import ObstructionEvent
+from research.synthetic_m4.scenarios import begin_scenario
 
 
 @unittest.skipUnless(os.environ.get('RUN_NATIVE_SUMO') == '1', 'native SUMO is opt-in')
@@ -34,6 +36,34 @@ class NativeSumoIntegrationTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.folder.cleanup()
+
+    def test_m4_dashboard_projects_native_scenario_and_clears_provider_generation(self):
+        sim = make_live()
+        with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg):
+            sim.set_mobility_mode('sumo')
+            try:
+                scenario = begin_scenario(sim, 'active')
+                for _ in range(120):
+                    sim.step(.1)
+                    scenario.advance(sim)
+                    if sim.live_verification_snapshot().recent_outcomes:
+                        break
+                outcome, = sim.live_verification_snapshot().recent_outcomes
+                self.assertEqual(outcome.disposition, 'CORROBORATED')
+                self.assertEqual(len(outcome.session.queries), 1)
+                source = outcome.session.claim_key.source_id
+                current = dashboard_view(capture_dashboard(sim, source))
+                self.assertEqual(current['body']['assessment']['counts']['eligible'], 2)
+                before = sim.live_verification_snapshot()
+                self.assertNotIn('body', dashboard_view(capture_dashboard(sim, source), current['token']))
+                self.assertEqual(sim.live_verification_snapshot(), before)
+                sim.set_mobility_mode('builtin')
+                cleared = dashboard_view(capture_dashboard(sim, source), current['token'])
+                self.assertGreater(cleared['generation'], current['generation'])
+                self.assertEqual(cleared['body']['outcomes'], [])
+            finally:
+                if sim.sumo_bridge:
+                    sim.sumo_bridge.close()
 
     def test_application_claims_follow_native_presence_and_reconnect(self):
         sim = SimEngine(application_settings=ApplicationSettings())

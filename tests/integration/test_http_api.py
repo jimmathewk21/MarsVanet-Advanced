@@ -19,12 +19,14 @@ from backend.api import server as run
 class HttpTests(unittest.TestCase):
     def setUp(self):
         self.old_engine, self.old_settings = run.ENGINE, run.SETTINGS
+        self.old_m4_demo, run.M4_DEMO = run.M4_DEMO, None
         self.settings_dir = tempfile.TemporaryDirectory()
         run.ENGINE = run.SimEngine()
         run.SETTINGS = Path(self.settings_dir.name) / 'controller_settings.json'
 
     def tearDown(self):
         run.ENGINE, run.SETTINGS = self.old_engine, self.old_settings
+        run.M4_DEMO = self.old_m4_demo
         self.settings_dir.cleanup()
 
     @classmethod
@@ -49,7 +51,7 @@ class HttpTests(unittest.TestCase):
         return status,body,ctype
 
     def test_static_assets(self):
-        for path in ['/','/styles.css','/app.js','/m2-traffic.js','/doubt-verification.js']:
+        for path in ['/','/styles.css','/app.js','/m2-traffic.js','/doubt-verification.js','/m4-verification.js']:
             status,body,ctype=self.request('GET',path)
             self.assertEqual(status,200)
             self.assertGreater(len(body),100)
@@ -65,6 +67,68 @@ class HttpTests(unittest.TestCase):
         status, body, _ = self.request('GET', f'/api/state?{query}')
         self.assertEqual(status, 200)
         return json.loads(body)
+
+    def test_m4_projection_is_opt_in_and_observational(self):
+        defaults = json.loads(self.request('GET', '/api/state')[1])
+        response = json.loads(self.request('GET', '/api/state?m4_vehicle=V01')[1])
+        view = response.pop('m4_verification')
+        self.assertEqual(response, defaults)
+        self.assertEqual(view['schema'], 'marsnet.m4.dashboard.v1')
+        self.assertFalse(view['settings']['active']['live'])
+        self.assertEqual(view['body']['sessions'], [])
+        self.assertEqual(self.request('GET', '/api/report')[1], self.request('GET', '/api/report?m4_vehicle=V01')[1])
+        token = view['token']
+        self.assertNotIn('body', json.loads(self.request('GET', f'/api/state?m4_vehicle=V01&m4_token={token}')[1])['m4_verification'])
+        self.assertEqual(self.request('GET', '/api/state?m4_vehicle=V01&m4_vehicle=V02')[0], 400)
+        self.assertEqual(self.request('GET', '/api/state?m4_vehicle=V01&m4_claim=a&m4_claim=b')[0], 400)
+
+    def test_m4_settings_dependencies_defer_apply_reload_and_rollback(self):
+        requested = {'application': True, 'collection': True, 'live': True, 'method': 'unweighted'}
+        self.assertEqual(self.request('POST', '/api/m4/settings', requested)[0], 400)
+        self.assertEqual(self.request('POST', '/api/doubt/settings', {'observer': True, 'scheduler': True})[0], 200)
+        self.assertEqual(self.request('POST', '/api/m4/settings', dict(requested, application=False))[0], 400)
+        self.assertEqual(self.request('POST', '/api/m4/settings', dict(requested, method='unknown'))[0], 400)
+        status, body, _ = self.request('POST', '/api/m4/settings', requested)
+        self.assertEqual(status, 200)
+        self.assertFalse(json.loads(body)['active']['live'])
+        self.assertEqual(json.loads(body)['next_run'], requested)
+        self.assertEqual(self.request('POST', '/api/doubt/settings', {'observer': False, 'scheduler': False})[0], 400)
+        saved = run.SETTINGS.read_bytes()
+        with patch.object(run, 'save_profile', side_effect=OSError('fixture rollback')):
+            self.assertEqual(self.request('POST', '/api/m4/settings', dict(requested, live=False))[0], 500)
+        self.assertEqual(run.SETTINGS.read_bytes(), saved)
+        self.request('POST', '/api/reset', {})
+        self.assertEqual(run.ENGINE.live_verification_settings.method.value, 'unweighted')
+        self.assertIsNone(run.ENGINE.traffic_evidence)
+        run.ENGINE = run.SimEngine()
+        run.load_profile()
+        self.assertIsNotNone(run.ENGINE.live_verification)
+        self.assertEqual(run.ENGINE.live_verification_settings.method.value, 'unweighted')
+
+    def test_m4_explicit_scenario_route_starts_fresh_run_only_with_prerequisites(self):
+        self.assertEqual(self.request('POST', '/api/m4/scenario', {'scenario': 'active'})[0], 400)
+        self.request('POST', '/api/doubt/settings', {'observer': True, 'scheduler': True})
+        self.request('POST', '/api/m4/settings', {'application': True, 'collection': True,
+                                                 'live': True, 'method': 'grouped_quality_weighted'})
+        self.assertEqual(self.request('GET', '/api/m4/scenarios')[0], 200)
+        generation = run.ENGINE.traffic_generation
+        for name in ('low_doubt', 'capacity', 'missing'):
+            self.assertEqual(self.request('POST', '/api/m4/scenario', {'scenario': name})[0], 400)
+            self.assertEqual(run.ENGINE.traffic_generation, generation)
+        status, body, _ = self.request('POST', '/api/m4/scenario', {'scenario': 'active'})
+        self.assertEqual(status, 200)
+        self.assertNotIn('m4_verification', json.loads(body))
+        self.assertGreater(run.ENGINE.traffic_generation, generation)
+        run.ENGINE.set_config({'loss_probability': 0})
+        for _ in range(6):
+            run.ENGINE.step(.1)
+            run.M4_DEMO.advance(run.ENGINE)
+        view = json.loads(self.request('GET', '/api/state?m4_vehicle=V01')[1])['m4_verification']
+        self.assertEqual(view['body']['outcomes'][0]['disposition'], 'CORROBORATED')
+        self.assertEqual(view['body']['outcomes'][0]['query_count'], 1)
+        self.request('POST', '/api/reset', {})
+        self.assertIsNone(run.M4_DEMO)
+        self.assertEqual(run.ENGINE.verification_scheduler.settings.claim_authorities, ())
 
     def test_doubt_projection_opt_in_default_contract_and_tokens(self):
         default = json.loads(self.request('GET', '/api/state')[1])

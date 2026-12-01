@@ -18,11 +18,12 @@ import time
 import webbrowser
 from urllib.parse import parse_qs, urlparse
 
-from backend.api import doubt_verification
+from backend.api import doubt_verification, m4_dashboard
 from backend.api.m2_traffic import parse_settings, settings_flags, settings_view, traffic_view
 from backend.core.engine import SimEngine
 from backend.paths import FRONTEND, PROFILE_DB, ROOT as BASE, SETTINGS_PATH
 from backend.storage.trust_profiles import load_local_catalog
+from research.synthetic_m4.scenarios import SCENARIOS as M4_SCENARIOS, begin_scenario
 
 SETTINGS = SETTINGS_PATH
 TRUST_DB = PROFILE_DB
@@ -32,9 +33,11 @@ UI_FILES = {
     "/app.js": FRONTEND / "scripts" / "app.js",
     "/m2-traffic.js": FRONTEND / "scripts" / "m2-traffic.js",
     "/doubt-verification.js": FRONTEND / "scripts" / "doubt-verification.js",
+    "/m4-verification.js": FRONTEND / "scripts" / "m4-verification.js",
     "/styles.css": FRONTEND / "styles" / "styles.css",
 }
 ENGINE = SimEngine()
+M4_DEMO = None
 
 
 class LocalHTTPServer(ThreadingHTTPServer):
@@ -70,6 +73,9 @@ def load_profile():
                    if "m2_traffic" in obj else None)
         verification = (doubt_verification.parse_settings(obj["doubt_verification"], ENGINE.verification_settings())
                         if "doubt_verification" in obj else None)
+        m4 = (m4_dashboard.parse_settings(obj["m4_verification"], ENGINE.m4_settings(),
+                                         verification or ENGINE.verification_settings())
+              if "m4_verification" in obj else None)
         ENGINE.set_config(candidate.config)
         ENGINE.rules=normalized
         numbers = [int(r["id"].split("-")[-1]) for r in ENGINE.rules
@@ -81,6 +87,9 @@ def load_profile():
         if verification is not None:
             ENGINE.configure_verification_for_new_run(*verification)
             ENGINE.next_verification_settings = verification
+        if m4 is not None:
+            ENGINE.configure_m4_for_new_run(*m4)
+            ENGINE.next_m4_settings = m4
         print(f"Loaded {len(ENGINE.rules)} user-configured flow rules")
     except (ValueError, TypeError, KeyError, OSError) as exc:
         print(f"Warning: invalid controller_settings.json ({exc}); using defaults")
@@ -97,6 +106,8 @@ def save_profile():
         output["m2_traffic"] = settings_flags(ENGINE.next_traffic_settings)
     if ENGINE.next_verification_settings is not None:
         output["doubt_verification"] = doubt_verification.settings_flags(ENGINE.next_verification_settings)
+    if ENGINE.next_m4_settings is not None:
+        output["m4_verification"] = m4_dashboard.settings_flags(ENGINE.next_m4_settings)
     SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     temp = SETTINGS.with_suffix(".json.tmp")
     temp.write_text(json.dumps(output, indent=2), encoding="utf-8")
@@ -112,6 +123,10 @@ def run_engine(stop_event=None):
         previous = current
         try:
             ENGINE.step(dt)
+            if M4_DEMO is not None:
+                with ENGINE.lock:
+                    if M4_DEMO is not None:
+                        M4_DEMO.advance(ENGINE)
         except Exception as exc:
             print(f"Simulation step error: {exc!r}", flush=True)
             with ENGINE.lock:
@@ -176,9 +191,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             params = parse_qs(url.query, keep_blank_values=True)
             for key, message in (("m2_vehicle", "Expected one selected M2 vehicle"),
-                                 ("dv_vehicle", "Expected one selected doubt vehicle")):
+                                 ("dv_vehicle", "Expected one selected doubt vehicle"),
+                                 ("m4_vehicle", "Expected one selected M4 vehicle")):
                 if key in params and (len(params[key]) != 1 or not 1 <= len(params[key][0]) <= 32):
                     return self._json({"error": message}, 400)
+            if "m4_claim" in params and (len(params["m4_claim"]) != 1 or not 1 <= len(params["m4_claim"][0]) <= 84):
+                return self._json({"error": "Expected one bounded M4 claim identity"}, 400)
             with ENGINE.lock:
                 snapshot = ENGINE.status()
                 if "m2_vehicle" in params:
@@ -188,10 +206,16 @@ class Handler(BaseHTTPRequestHandler):
                     )
                 capture = (doubt_verification.capture_dashboard(ENGINE, params["dv_vehicle"][0])
                            if "dv_vehicle" in params else None)
+                m4 = (m4_dashboard.capture_dashboard(ENGINE, params["m4_vehicle"][0], params.get("m4_claim", [None])[0])
+                      if "m4_vehicle" in params else None)
             if capture is not None:
                 snapshot["doubt_verification"] = doubt_verification.dashboard_view(
                     capture, params.get("dv_doubt", [None])[0], params.get("dv_queue", [None])[0])
+            if m4 is not None:
+                snapshot["m4_verification"] = m4_dashboard.dashboard_view(m4, params.get("m4_token", [None])[0])
             return self._json(snapshot)
+        if path == '/api/m4/scenarios':
+            return self._json({"scenarios": M4_SCENARIOS})
         if path == "/api/report":
             return self._json(ENGINE.simulation_report(), attachment="marsvanet-simulation-report.json")
         if path == '/api/flows':
@@ -216,6 +240,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._post_locked()
 
     def _post_locked(self):
+        global M4_DEMO
         path = urlparse(self.path).path
         backup=None
         try:
@@ -233,10 +258,19 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/doubt/settings':
                 settings = doubt_verification.parse_settings(
                     data, ENGINE.next_verification_settings or ENGINE.verification_settings())
+                if not all(settings) and (ENGINE.next_m4_settings or ENGINE.m4_settings())[2] is not None:
+                    raise ValueError("Turn off live M4 for the next run before disabling Stage 3")
                 backup = {"next_verification_settings": ENGINE.next_verification_settings}
                 ENGINE.next_verification_settings = settings
                 save_profile()
                 return self._json(doubt_verification.settings_view(ENGINE))
+            if path == '/api/m4/settings':
+                settings = m4_dashboard.parse_settings(data, ENGINE.next_m4_settings or ENGINE.m4_settings(),
+                                                      ENGINE.next_verification_settings or ENGINE.verification_settings())
+                backup = {"next_m4_settings": ENGINE.next_m4_settings}
+                ENGINE.next_m4_settings = settings
+                save_profile()
+                return self._json(m4_dashboard.settings_view(ENGINE))
             if path.startswith('/api/rules') or path == '/api/config':
                 names=('config','rules','next_rule','vehicles','rsu_meter_buckets','events',
                        'event_sequence','flow_stats','last_decisions','m2_config','handover_times')
@@ -250,8 +284,15 @@ class Handler(BaseHTTPRequestHandler):
                 result = ENGINE.set_speed(data.get("factor"))
             elif path == "/api/reset":
                 result = ENGINE.reset()
+                M4_DEMO = None
             elif path == "/api/mobility":
+                generation = ENGINE.traffic_generation
                 result = ENGINE.set_mobility_mode(data.get("mode", "builtin"))
+                if ENGINE.traffic_generation != generation:
+                    M4_DEMO = None
+            elif path == "/api/m4/scenario":
+                M4_DEMO = begin_scenario(ENGINE, data.get("scenario"))
+                result = ENGINE.status()
             elif path == "/api/config":
                 result = ENGINE.set_config(data)
             elif path == "/api/rules":
