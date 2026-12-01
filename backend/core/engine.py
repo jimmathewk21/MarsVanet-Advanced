@@ -37,6 +37,10 @@ from backend.security.m3_adaptive_trust.legacy import (
 from backend.security.m3_adaptive_trust.reputation import (
     AdaptiveTrust, CONFIDENCE_INCREMENT, DEFAULT_RECOVERY_RATE, DEFAULT_RECOVERY_SECONDS,
 )
+from backend.security.verification.models import (
+    ClaimObservation, SchedulerDecision, SchedulerSnapshot, VerificationCandidate, VerificationSettings,
+)
+from backend.security.verification.scheduler import VerificationScheduler
 from backend.storage.trust_profiles import SYNTHETIC_CATALOG, bounded
 
 DEFAULT_CONFIG = {
@@ -77,9 +81,12 @@ class SimEngine:
                  *, traffic_windows: WindowLengths | None = None,
                  baseline_settings: BaselineSettings | None = None,
                  evidence_settings: EvidenceSettings | None = None,
-                 doubt_settings: DoubtSettings | None = None):
+                 doubt_settings: DoubtSettings | None = None,
+                 verification_settings: VerificationSettings | None = None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
+        if verification_settings is not None and doubt_settings is None:
+            raise ValueError("Verification scheduling requires the behavioral doubt observer")
         self.mobility_model = mobility_model
         self.lock = threading.RLock()
         self.seed = seed
@@ -127,6 +134,10 @@ class SimEngine:
         self._initialize_vehicles()
         self.configure_traffic_for_new_run(traffic_windows, baseline_settings, evidence_settings)
         self.doubt_observer = DoubtObserver(doubt_settings) if doubt_settings is not None else None
+        self.verification_scheduler = (
+            VerificationScheduler(verification_settings, seed=seed, physical_max_age=doubt_settings.physical_max_age)
+            if verification_settings is not None else None
+        )
         if self.doubt_observer is not None:
             self._sync_doubt_presence()
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
@@ -291,10 +302,12 @@ class SimEngine:
         self.doubt_observer.sync_presence(
             tuple(vehicle.id for vehicle in self.vehicles.values() if vehicle.mobility_active), self.t)
 
-    def _begin_doubt_run(self):
+    def _begin_observation_run(self):
         if self.doubt_observer is not None:
             self.doubt_observer.begin_run(self.traffic_generation)
             self._sync_doubt_presence()
+        if self.verification_scheduler is not None:
+            self.verification_scheduler.begin_run(self.traffic_generation)
 
     def _evaluate_doubt(self, vehicle, *, publish=False):
         zone = self.trust_catalog.lookup(vehicle.x, vehicle.y)[0].zone
@@ -321,6 +334,32 @@ class SimEngine:
             if self.doubt_observer is None or vehicle is None or not vehicle.mobility_active:
                 return None
             return self.doubt_observer.cached(vehicle_id, self.t) or self._evaluate_doubt(vehicle)
+
+    def _verification_results(self):
+        return tuple(self.doubt_observer.cached(vehicle.id, self.t) or self._evaluate_doubt(vehicle)
+                     for vehicle in self.vehicles.values() if vehicle.mobility_active)
+
+    def submit_verification_claim(self, claim: ClaimObservation, *, authority: str) -> SchedulerDecision | None:
+        """Accept an explicit claim observation from a trusted in-process adapter."""
+        with self.lock:
+            if self.verification_scheduler is None:
+                return None
+            return self.verification_scheduler.submit_claim(
+                self.t, claim, authority=authority, results=self._verification_results())
+
+    def verification_snapshot(self) -> SchedulerSnapshot | None:
+        """Read current pending candidates and bounded scheduler accounting."""
+        with self.lock:
+            if self.verification_scheduler is None:
+                return None
+            return self.verification_scheduler.snapshot(self.t, self._verification_results())
+
+    def dispatch_verification_candidates(self) -> tuple[VerificationCandidate, ...]:
+        """Hand the next budgeted candidates to an in-process consumer."""
+        with self.lock:
+            if self.verification_scheduler is None or not self.running:
+                return ()
+            return self.verification_scheduler.dispatch(self.t, self._verification_results())
 
     def freeze_traffic_reference(self):
         """Pin the current reference and stop further fitting for this run."""
@@ -979,6 +1018,8 @@ class SimEngine:
                     for vehicle in self.vehicles.values():
                         if vehicle.mobility_active:
                             self._evaluate_doubt(vehicle, publish=True)
+                    if self.verification_scheduler is not None:
+                        self.verification_scheduler.observe(self.t, self._verification_results())
             self._history_acc += dt
             if self._history_acc >= 1.0:
                 self._history_acc -= 1
@@ -1142,7 +1183,7 @@ class SimEngine:
             self._reset_traffic_evidence(fresh)
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = "builtin", None
-            self._begin_doubt_run()
+            self._begin_observation_run()
             if old_mode == "sumo":
                 # Retain safe fallback if SUMO is unavailable on restart.
                 try: self.set_mobility_mode("sumo")
@@ -1169,6 +1210,8 @@ class SimEngine:
                 if self.doubt_observer is not None:
                     self._sync_doubt_presence()
                     self.doubt_observer.reconnect(self.t)
+                if self.verification_scheduler is not None:
+                    self.verification_scheduler.reconcile(self.t, self._verification_results())
                 self._event('MOBILITY', 'SUMO reconnected at paused simulation time', 'success')
                 return self.status()
             if self.mobility_mode == mode: return self.status()
@@ -1204,7 +1247,7 @@ class SimEngine:
                 self._associate(initial=True)
                 self._collect_traffic_motion()
                 self._record_motion()
-            self._begin_doubt_run()
+            self._begin_observation_run()
             self._event("MOBILITY", "Native SUMO TraCI mobility enabled; experiment reset" if mode == "sumo"
                         else "Built-in road mobility enabled; experiment reset", "success")
             return self.status()

@@ -92,7 +92,10 @@ The [Stage 2C evidence](docs/methodologies/M2_STRUCTURED_EVIDENCE.md) and
 opt-in research interface, schemas and validation.
 
 The [Stage 3B behavioral doubt observer](docs/methodologies/BEHAVIORAL_DOUBT.md)
-reuses M2 and M3 evidence through an opt-in Python interface. See
+reuses M2 and M3 evidence through an opt-in Python interface. The
+[Stage 3C verification scheduler](docs/methodologies/VERIFICATION_SCHEDULING.md)
+uses those results to queue bounded investigation advisories and authorized
+claim requests for an in-process consumer. See
 [MarsNet 3.0 progress](docs/progress/MARSNET_3_PROGRESS.md) for the current checkpoint.
 
 ## Tests and evidence

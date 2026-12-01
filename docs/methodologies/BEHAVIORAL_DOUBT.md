@@ -4,8 +4,9 @@
 
 Behavioral doubt reports the strength of the strongest usable observation
 family. `D` ranges from zero to one and is null when both families are
-unavailable. These are experimental calculations. Production calibration and
-verification priority are later research decisions.
+unavailable. These are experimental calculations. The
+[Stage 3C scheduler](VERIFICATION_SCHEDULING.md) handles experimental
+verification eligibility and priority using this evidence.
 
 - **M2 traffic `A`.** Take `max(0, d_pps, d_Bps)` from the existing robust
   deviations for offered outgoing packet and byte rates. They share one family.
@@ -90,8 +91,8 @@ M3 mode, enablement or checker bounds clears the observer's physical evidence.
 
 The observer reads measurements and policy context through existing engine
 hooks. Forwarding, mitigation, reputation, and confidence continue to consume
-their original inputs. Claim-level priority, scheduling, and M4 belong to the
-later integration boundary. The scoring inputs are runtime observations, with
+their original inputs. Stage 3C handles claim priority and scheduling through a
+separate consumer. The scoring inputs are runtime observations, with
 offline experiment labels kept in the research export workflows.
 
 ## Reproduce the example

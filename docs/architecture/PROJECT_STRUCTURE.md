@@ -29,6 +29,11 @@
   M3 outcomes and reads guarded Stage 2C samples after preprocessing publishes.
   Python consumers opt in with `DoubtSettings` and read `SimEngine.latest_doubt`.
   See [behavioral doubt](../methodologies/BEHAVIORAL_DOUBT.md).
+- `backend.security.verification` consumes immutable doubt results after
+  publication. It handles eligibility, pending capacity, dispatch budgets,
+  simulation-time expiry and audit sampling. The engine provides opt-in Python
+  methods for typed claim submission, snapshots, and consumer pull. See
+  [verification scheduling](../methodologies/VERIFICATION_SCHEDULING.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,
