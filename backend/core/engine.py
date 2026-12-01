@@ -20,6 +20,8 @@ from backend.mobility.layout import (
     position_on_route, route_length,
 )
 from backend.network.vehicle import Vehicle, dist
+from backend.security.doubt.models import DoubtResult, DoubtSettings
+from backend.security.doubt.observer import DoubtObserver
 from backend.security.m1_static.rules import (
     NODE_IPS, PORTS, PRECEDENCE, analyze_rules, matches, packet_for, validate_packet, validate_rule,
 )
@@ -27,6 +29,7 @@ from backend.security.m2_traffic.baseline import BaselineSettings, TrafficPrepro
 from backend.security.m2_traffic.detector import Med2Config, detector_config, md
 from backend.security.m2_traffic.evidence import EvidenceSettings, EvidenceStore
 from backend.security.m2_traffic.features import TrafficFeatures
+from backend.security.m2_traffic.preprocessing import TIME_EPSILON, motion_context
 from backend.security.m2_traffic.windows import WindowLengths
 from backend.security.m3_adaptive_trust.legacy import (
     check_motion, parse_safety_message, reputation_policy, update_reputation,
@@ -73,7 +76,8 @@ class SimEngine:
     def __init__(self, seed: int = 14, mobility_model: str = "lane_v2", trust_catalog=SYNTHETIC_CATALOG,
                  *, traffic_windows: WindowLengths | None = None,
                  baseline_settings: BaselineSettings | None = None,
-                 evidence_settings: EvidenceSettings | None = None):
+                 evidence_settings: EvidenceSettings | None = None,
+                 doubt_settings: DoubtSettings | None = None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
         self.mobility_model = mobility_model
@@ -122,6 +126,9 @@ class SimEngine:
         self.handover_times = deque()
         self._initialize_vehicles()
         self.configure_traffic_for_new_run(traffic_windows, baseline_settings, evidence_settings)
+        self.doubt_observer = DoubtObserver(doubt_settings) if doubt_settings is not None else None
+        if self.doubt_observer is not None:
+            self._sync_doubt_presence()
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
 
@@ -255,6 +262,66 @@ class SimEngine:
                         return entry
             return None
 
+    def _current_traffic_sample(self, vehicle, region):
+        """Share the Stage 2D medium-sample guards under the engine lock."""
+        if self.traffic_features is None:
+            return "collection_disabled", None, None
+        record = self.traffic_features.vehicles[vehicle.id]
+        if record.since is None:
+            return "awaiting_observation", None, None
+        preprocessing = self.traffic_preprocessing
+        if preprocessing is None:
+            return "preprocessing_disabled", None, None
+        reading = preprocessing.latest.get(vehicle.id)
+        if reading is None or reading["time"] < record.since:
+            return "awaiting_observation", None, None
+        if (reading["context"].region != region or reading["context"].rsu != vehicle.rsu
+                or motion_context(record.motion).rsu != vehicle.rsu
+                or preprocessing.context_changed_since(vehicle.id, reading["time"])):
+            return "context_transition", None, None
+        age = self.t - reading["time"]
+        if age < 0 or age > reading["window_seconds"] + TIME_EPSILON:
+            return "stale_evidence", None, None
+        entry = self.latest_traffic_evidence(vehicle.id)
+        if self.traffic_evidence is not None and (entry is None or entry.time != reading["time"]):
+            return "awaiting_observation", None, None
+        return "available", reading, entry
+
+    def _sync_doubt_presence(self):
+        self.doubt_observer.sync_presence(
+            tuple(vehicle.id for vehicle in self.vehicles.values() if vehicle.mobility_active), self.t)
+
+    def _begin_doubt_run(self):
+        if self.doubt_observer is not None:
+            self.doubt_observer.begin_run(self.traffic_generation)
+            self._sync_doubt_presence()
+
+    def _evaluate_doubt(self, vehicle, *, publish=False):
+        zone = self.trust_catalog.lookup(vehicle.x, vehicle.y)[0].zone
+        region = None if zone == "fallback" else zone
+        preprocessing = self.traffic_preprocessing
+        reference_max_age = None
+        if self.traffic_evidence is not None:
+            status, _, traffic = self._current_traffic_sample(vehicle, region)
+            reference_max_age = (preprocessing.frozen or preprocessing.settings).max_age
+        else:
+            traffic = None
+            status = ("collection_disabled" if self.traffic_features is None else
+                      "preprocessing_disabled" if preprocessing is None else "structured_evidence_disabled")
+        return self.doubt_observer.evaluate(
+            vehicle.id, self.t, traffic=traffic, traffic_status=status, reference_max_age=reference_max_age,
+            rsu=vehicle.rsu, region=region, trust_mode=self.config.get("trust_mode", "legacy"),
+            m3_enabled=self.config["m3_enabled"], publish=publish,
+        )
+
+    def latest_doubt(self, vehicle_id: str) -> DoubtResult | None:
+        """Read current evidence without advancing the simulation or changing observations."""
+        with self.lock:
+            vehicle = self.vehicles.get(vehicle_id)
+            if self.doubt_observer is None or vehicle is None or not vehicle.mobility_active:
+                return None
+            return self.doubt_observer.cached(vehicle_id, self.t) or self._evaluate_doubt(vehicle)
+
     def freeze_traffic_reference(self):
         """Pin the current reference and stop further fitting for this run."""
         with self.lock:
@@ -266,6 +333,12 @@ class SimEngine:
         if self.traffic_features is not None:
             self.traffic_features.observe_safety(self.t, source_id, result, adaptive=adaptive,
                                                  severity=severity)
+
+    def _capture_physical_check(self, vehicle, message, previous, result):
+        self.doubt_observer.capture_check(
+            vehicle.id, self.t, message.timestamp, previous.timestamp if previous is not None else None,
+            consistent=result.consistent, reason=result.reason, severity=result.severity,
+        )
 
     def _threshold(self, v: Vehicle) -> int:
         return self._threshold_context(v)[0]
@@ -356,12 +429,17 @@ class SimEngine:
                 message = parse_safety_message(payload)
             except ValueError as error:
                 self._collect_safety(source_id, 'malformed')
+                if self.doubt_observer is not None:
+                    kind = "INVALID_TIMESTAMP" if str(error).startswith("timestamp ") else "MALFORMED_REPORT"
+                    self.doubt_observer.capture_diagnostic(source_id, self.t, kind)
                 self.totals['rejected_safety'] += 1
                 self._event('M3 · INPUT', str(error), 'warning')
                 return None
             v = self.vehicles.get(source_id)
             if v is None or message.vehicle_id != source_id:
                 self._collect_safety(source_id, 'identity_rejected')
+                if self.doubt_observer is not None:
+                    self.doubt_observer.capture_diagnostic(source_id, self.t, "IDENTITY_REJECTED")
                 self.totals['rejected_safety'] += 1
                 self._event('M3 · IDENTITY', 'Unknown or mismatched safety source', 'warning')
                 return None
@@ -380,6 +458,8 @@ class SimEngine:
             self.totals['observed_safety'] += 1
             self._collect_safety(source_id, 'consistent' if result.consistent else 'inconsistent',
                                  severity=result.severity)
+            if self.doubt_observer is not None:
+                self._capture_physical_check(v, message, previous, result)
             return result
 
     @staticmethod
@@ -400,12 +480,18 @@ class SimEngine:
             self._collect_safety(v.id, 'duplicate' if message.timestamp == trust.latest_timestamp
                                  else 'older_timestamp', adaptive=True)
             self.totals['duplicate_safety'] += 1
+            if self.doubt_observer is not None:
+                kind = "DUPLICATE_REPORT" if message.timestamp == trust.latest_timestamp else "OLDER_REPORT"
+                self.doubt_observer.capture_diagnostic(v.id, self.t, kind, message.timestamp)
             return None
         if not 0 <= message.timestamp <= self.t + .000051:
             self._collect_safety(v.id, 'future_timestamp', adaptive=True)
             self.totals['rejected_safety'] += 1
+            if self.doubt_observer is not None:
+                self.doubt_observer.capture_diagnostic(v.id, self.t, "INVALID_TIMESTAMP", message.timestamp)
             return None
-        result = check_motion(message, trust.previous_report, self.config)
+        previous = trust.previous_report
+        result = check_motion(message, previous, self.config)
         if result.consistent:
             trust.previous_report = message
         before_policy = self._m3_policy(v)
@@ -421,6 +507,8 @@ class SimEngine:
         if not result.consistent or decision['delta'] or self._m3_policy(v) != before_policy:
             self._event('M3 · ADAPTIVE', f'{v.id}: {decision["explanation"]} ({trust.score:.3f})',
                         'info' if result.consistent else 'warning', vehicle=v.id, details=decision)
+        if self.doubt_observer is not None:
+            self._capture_physical_check(v, message, previous, result)
         return result
 
     def _m3_policy(self, v):
@@ -450,6 +538,14 @@ class SimEngine:
         observed = v.rsu and self._send(v.id, v.rsu, "SAFETY", 220)
         if observed:
             self.receive_safety_message(v.id, json.dumps(report).encode('utf-8'))
+        elif self.doubt_observer is not None:
+            decision = self.last_decisions.get(v.id, {})
+            outcome = decision.get("outcome", "NO_DELIVERY_RECORD") if v.rsu else "NO_ASSOCIATION"
+            policy_censored = outcome in ("M1_STATIC_DROP", "M2_TEMP_BLOCK", "RATE_LIMIT")
+            self.doubt_observer.capture_diagnostic(
+                v.id, self.t, "POLICY_CENSORED" if policy_censored else "SAFETY_NOT_DELIVERED",
+                source_reason=outcome,
+            )
         closest = min((other for other in self.vehicles.values()
                        if other.id != v.id and dist(vars(v), vars(other)) <= self.config["radio_range"]),
                       key=lambda other: dist(vars(v), vars(other)), default=None)
@@ -838,6 +934,8 @@ class SimEngine:
                     bridge.close()
                 self._event('MOBILITY', f'SUMO connection lost; simulation paused: {exc}', 'warning')
                 return False
+            if self.doubt_observer is not None:
+                self._sync_doubt_presence()
             self._collect_traffic_motion()
             for v in self.vehicles.values():
                 while v.tx_times and v.tx_times[0] < self.t - self.config['m2_window_sec']:
@@ -862,6 +960,7 @@ class SimEngine:
                                 and v.m2_stage != 'BLOCK')
                     self.traffic_features.observe_elevation(self.t, v.id,
                                                             v.rate_above if eligible else None)
+            sampled = False
             if self.traffic_preprocessing is not None:
                 unsafe = {v.id for v in self.vehicles.values()
                           if (v.m2_stage != 'NORMAL' or v.rate_above is not False or not v.rsu
@@ -875,6 +974,11 @@ class SimEngine:
                         self.traffic_features, self.traffic_preprocessing, self.vehicles,
                         sampled=sampled, m2_enabled=self.config['m2_enabled'],
                     )
+            if self.doubt_observer is not None:
+                if self.doubt_observer.due(self.t) or (sampled and self.traffic_evidence is not None):
+                    for vehicle in self.vehicles.values():
+                        if vehicle.mobility_active:
+                            self._evaluate_doubt(vehicle, publish=True)
             self._history_acc += dt
             if self._history_acc >= 1.0:
                 self._history_acc -= 1
@@ -1038,6 +1142,7 @@ class SimEngine:
             self._reset_traffic_evidence(fresh)
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = "builtin", None
+            self._begin_doubt_run()
             if old_mode == "sumo":
                 # Retain safe fallback if SUMO is unavailable on restart.
                 try: self.set_mobility_mode("sumo")
@@ -1061,6 +1166,9 @@ class SimEngine:
                     self.sumo_bridge = None
                     provider.close()
                     raise ValueError(f'SUMO reconnect failed: {exc}') from None
+                if self.doubt_observer is not None:
+                    self._sync_doubt_presence()
+                    self.doubt_observer.reconnect(self.t)
                 self._event('MOBILITY', 'SUMO reconnected at paused simulation time', 'success')
                 return self.status()
             if self.mobility_mode == mode: return self.status()
@@ -1096,6 +1204,7 @@ class SimEngine:
                 self._associate(initial=True)
                 self._collect_traffic_motion()
                 self._record_motion()
+            self._begin_doubt_run()
             self._event("MOBILITY", "Native SUMO TraCI mobility enabled; experiment reset" if mode == "sumo"
                         else "Built-in road mobility enabled; experiment reset", "success")
             return self.status()
@@ -1144,6 +1253,10 @@ class SimEngine:
             mode_changed = proposed.get('trust_mode', 'legacy') != self.config.get('trust_mode', 'legacy')
             recovery_changed = any(proposed.get(key) != self.config.get(key) for key in
                                    ('trust_recovery_seconds', 'trust_recovery_rate', 'm3_enabled'))
+            physical_keys = ("m3_enabled", "max_reported_speed_kmh", "max_acceleration_mps2", "position_tolerance_m")
+            if self.doubt_observer is not None and (mode_changed or any(
+                    proposed[key] != self.config[key] for key in physical_keys)):
+                self.doubt_observer.clear_physical()
             self.config.update(validated)
             self.m2_config = detector_config(self.config)
             for v in self.vehicles.values():

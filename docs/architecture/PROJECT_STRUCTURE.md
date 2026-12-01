@@ -24,6 +24,11 @@
   `m2-traffic.js` uses the existing state poll. `research.experiments.export_features` and
   `validate_dataset` run or validate offline datasets, with separately joined
   scenario labels and ignored output under `data/traffic_datasets/`.
+- `backend.security.doubt` contains the Stage 3B immutable evidence contracts,
+  pure calculations and bounded observation state. The engine captures existing
+  M3 outcomes and reads guarded Stage 2C samples after preprocessing publishes.
+  Python consumers opt in with `DoubtSettings` and read `SimEngine.latest_doubt`.
+  See [behavioral doubt](../methodologies/BEHAVIORAL_DOUBT.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,

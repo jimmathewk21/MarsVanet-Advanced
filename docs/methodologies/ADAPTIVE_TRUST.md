@@ -111,14 +111,15 @@ a higher version for modified existing zones, and replaces the catalog in one
 SQLite transaction. Zones omitted from the publish are removed. Invalid data or
 failed writes leave the previous snapshot intact.
 
-## Future integration contracts
+## Integration contracts
 
-These are versioned interface proposals for later stages:
+Stages 2 and 3B have implemented evidence interfaces. The M4 and offline
+profile-generation rows describe research integration boundaries.
 
 | Interface | Input | Output |
 | --- | --- | --- |
-| M2 feature extraction v1 | Vehicle ID, receipt time, current UDP rate, effective threshold, fresh associated peer count, speed in m/s, handovers/min, RSU and sample freshness | Nonnegative rate/threshold ratio plus bounded features with explicit scaling, validity flags and units. Missing data is null with a reason. Retain raw fields and threshold provenance. |
-| Doubt Factor v1 | Identity-bound consistency result and severity, normalized M2 features, evidence freshness and confidence | Doubt in [0,1] or null, with reason codes, input references and model version. Geography or missing data alone supplies no attack evidence. |
+| [M2 structured evidence](M2_STRUCTURED_EVIDENCE.md) | Timestamped rolling observations and prior context reference | Raw, transformed and bounded comparison values with coverage, reasons, and provenance. |
+| [Stage 3B behavioral doubt](BEHAVIORAL_DOUBT.md) | Qualified M2 offered-volume deviations and existing physical-check results | Behavioral doubt in [0,1] or null, diagnostic mean, missing-input sensitivity interval, and evidence gap with family reasons. |
 | M4 event verification v1 | Event ID/type/time/position, authenticated reporter references when available, deduplicated independent observations, and modeled event window | UNVERIFIED, CORROBORATED or CONTRADICTED, with reasons, distinct source count and decision time. Keep event verification separate from personal trust until an approved policy connects them. |
 | Offline profile generation v1 | Versioned, authorized dataset and modeled zone definitions | Validated complete profile snapshot using the SQLite contract, provenance and freshness above. Publish offline and reload at server startup. |
 

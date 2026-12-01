@@ -81,8 +81,7 @@ the server. See the [trust specification](docs/methodologies/ADAPTIVE_TRUST.md).
 Built-in mobility is available immediately. To use native SUMO, make
 `sumo` and `netconvert` available on PATH or via `SUMO_HOME`, then choose
 **Native SUMO** in the dashboard. See [native reliability](docs/progress/SUMO_RELIABILITY.md).
-Future M2 features, Doubt Factor and M4 contracts are documented with
-adaptive trust. The [learning boundary](learning/README.md) is offline.
+The [learning boundary](learning/README.md) is offline.
 
 The [Stage 2A traffic feature notes](docs/methodologies/M2_TRAFFIC_FEATURES.md)
 explain the optional rolling observations and their limitations. Open **M2 Traffic
@@ -91,6 +90,10 @@ Collection is off by default. See the [dashboard integration guide](docs/methodo
 The [Stage 2C evidence](docs/methodologies/M2_STRUCTURED_EVIDENCE.md) and
 [offline dataset workflow](docs/research/M2_DATASET_EXPORT.md) cover the
 opt-in research interface, schemas and validation.
+
+The [Stage 3B behavioral doubt observer](docs/methodologies/BEHAVIORAL_DOUBT.md)
+reuses M2 and M3 evidence through an opt-in Python interface. See
+[MarsNet 3.0 progress](docs/progress/MARSNET_3_PROGRESS.md) for the current checkpoint.
 
 ## Tests and evidence
 

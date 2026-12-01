@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from backend.security.m2_traffic.baseline import BaselineSettings
 from backend.security.m2_traffic.evidence import EvidenceSettings
-from backend.security.m2_traffic.preprocessing import FEATURES, TIME_EPSILON, motion_context
+from backend.security.m2_traffic.preprocessing import FEATURES
 from backend.security.m2_traffic.windows import WindowLengths
 
 
@@ -117,29 +117,11 @@ def traffic_view(engine, vehicle_id, known_raw, known_sample):
             ) for name, window in snapshot["windows"].items()},
         )
 
-    preprocessing = engine.traffic_preprocessing
-    if preprocessing is None:
-        view["sample_status"] = "preprocessing_disabled"
-        return view
-    reading = preprocessing.latest.get(vehicle_id)
-    if reading is None or reading["time"] < record.since:
-        view["sample_status"] = "awaiting_observation"
-        return view
-    context = motion_context(record.motion)
-    if (reading["context"].region != view["context"]["region"]
-            or reading["context"].rsu != vehicle.rsu
-            or context.rsu != vehicle.rsu
-            or preprocessing.context_changed_since(vehicle_id, reading["time"])):
-        view["sample_status"] = "context_transition"
+    status, reading, entry = engine._current_traffic_sample(vehicle, view["context"]["region"])
+    if status != "available":
+        view["sample_status"] = status
         return view
     age = engine.t - reading["time"]
-    if age < 0 or age > reading["window_seconds"] + TIME_EPSILON:
-        view["sample_status"] = "stale_evidence"
-        return view
-    entry = engine.latest_traffic_evidence(vehicle_id)
-    if engine.traffic_evidence is not None and (entry is None or entry.time != reading["time"]):
-        view["sample_status"] = "awaiting_observation"
-        return view
     token = repr((DASHBOARD_SESSION, engine.traffic_generation, vehicle_id, reading["time"]))
     view.update(sample_status="available", sample_token=token, sample_age_seconds=age)
     if token != known_sample:

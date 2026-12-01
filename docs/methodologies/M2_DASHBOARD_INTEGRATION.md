@@ -133,6 +133,7 @@ Collection and preprocessing keep their Stage 2A and 2B settings and costs.
 The UI switches components on or off for the next run. Custom window lengths,
 baseline settings and evidence thresholds remain programmatic configuration.
 
-Stage 3 can consider the versioned Stage 2C evidence contract separately.
+The [Stage 3B observer](BEHAVIORAL_DOUBT.md) reads the versioned Stage 2C
+evidence contract in process and uses the same context and sample-age guards.
 Stage 2D reads the observational pipeline and leaves detection, enforcement,
 trust and research label semantics with their existing implementations.
