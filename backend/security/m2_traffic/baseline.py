@@ -1,6 +1,6 @@
 """Bounded context references and conservative runtime admission."""
 from collections import Counter, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isfinite, sqrt
 from statistics import fmean, median, pvariance
 
@@ -241,6 +241,7 @@ class TrafficPreprocessing:
     def __init__(self, collector, settings=BaselineSettings()):
         self.settings = settings
         self.references = ReferenceBank(settings)
+        self.frozen = None
         self.seconds = collector.lengths.medium
         self._next_sample = self.seconds
         if len(collector.vehicles) > MAX_VEHICLES:
@@ -251,6 +252,12 @@ class TrafficPreprocessing:
             for vehicle, record in collector.vehicles.items()
         }
         self.latest = {}
+
+    def freeze_reference(self, now):
+        if self.frozen is not None:
+            raise ValueError("Traffic reference is already frozen")
+        self.frozen = replace(self.references.freeze(now), version="runtime-v1:frozen")
+        return self.frozen
 
     def flag(self, now, vehicle):
         state = self._states.get(vehicle)
@@ -269,17 +276,19 @@ class TrafficPreprocessing:
             elif not defenses_available or vehicle in unsafe_sources:
                 self.flag(now, vehicle)
         if now + TIME_EPSILON < self._next_sample:
-            return
+            return False
         self._next_sample = now + self.seconds
         candidates = []
         for vehicle, record in collector.vehicles.items():
             if record.since is None:
                 continue
-            sample = prepare_observation(vehicle, collector.snapshot(vehicle, now))
+            snapshot = collector.snapshot(vehicle, now)
+            sample = prepare_observation(vehicle, snapshot)
             state = self._states[vehicle]
-            reading = transform(sample, self.references,
+            reading = transform(sample, self.frozen or self.references,
                                 context_stable=state.motion_since <= sample.start + TIME_EPSILON)
-            reason = self._screen(sample, state)
+            reading["observed_seconds"] = snapshot["windows"]["medium"]["observed_seconds"]
+            reason = "frozen_evaluation" if self.frozen is not None else self._screen(sample, state)
             reading["admission"] = reason
             self.latest[vehicle] = reading
             if reason == "eligible":
@@ -288,6 +297,7 @@ class TrafficPreprocessing:
         for sample in candidates:
             stored = self.references.admit(sample)
             self.latest[sample.vehicle]["admission"] = "admitted" if stored else "contribution_limit"
+        return True
 
     def _screen(self, sample, state):
         if state.last_window is not None:

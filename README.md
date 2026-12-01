@@ -85,7 +85,10 @@ Future M2 features, Doubt Factor and M4 contracts are documented with
 adaptive trust. The [learning boundary](learning/README.md) is offline.
 
 The [Stage 2A traffic feature notes](docs/methodologies/M2_TRAFFIC_FEATURES.md)
-explain the optional rolling observations and their limitations.
+explain the optional rolling observations and their limitations. The
+[Stage 2C evidence](docs/methodologies/M2_STRUCTURED_EVIDENCE.md) and
+[offline dataset workflow](docs/research/M2_DATASET_EXPORT.md) cover the
+opt-in research interface, schemas and validation.
 
 ## Tests and evidence
 

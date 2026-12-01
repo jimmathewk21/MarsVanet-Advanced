@@ -18,3 +18,12 @@ an explicit training cutoff and reference version. Use read-only `transform`
 for the later evaluation partition. A frozen reference cannot accept updates
 or transform a window that overlaps its training cutoff. Keep evaluation
 labels outside the fitted features. See the [Stage 2B schema and method](../docs/methodologies/M2_BASELINE_PREPROCESSING.md).
+
+## Stage 2C research exports
+
+Use the [dataset exporter and validator](../docs/research/M2_DATASET_EXPORT.md)
+for standard-library CSV and JSONL exports. Read predictive columns from the
+manifest allowlist, join labels separately and split by independent runs or
+seeds. Keep held-out windows outside fitting, including windows crossing a
+training cutoff. Generated simulator datasets belong in the ignored
+`data/traffic_datasets/` directory. No model training runs in the simulator.

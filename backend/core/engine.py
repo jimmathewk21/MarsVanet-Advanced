@@ -25,6 +25,7 @@ from backend.security.m1_static.rules import (
 )
 from backend.security.m2_traffic.baseline import BaselineSettings, TrafficPreprocessing
 from backend.security.m2_traffic.detector import Med2Config, detector_config, md
+from backend.security.m2_traffic.evidence import EvidenceSettings, EvidenceStore
 from backend.security.m2_traffic.features import TrafficFeatures
 from backend.security.m2_traffic.windows import WindowLengths
 from backend.security.m3_adaptive_trust.legacy import (
@@ -71,7 +72,8 @@ RULES_PRESET = [
 class SimEngine:
     def __init__(self, seed: int = 14, mobility_model: str = "lane_v2", trust_catalog=SYNTHETIC_CATALOG,
                  *, traffic_windows: WindowLengths | None = None,
-                 baseline_settings: BaselineSettings | None = None):
+                 baseline_settings: BaselineSettings | None = None,
+                 evidence_settings: EvidenceSettings | None = None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
         self.mobility_model = mobility_model
@@ -126,6 +128,9 @@ class SimEngine:
             TrafficPreprocessing(self.traffic_features, baseline_settings)
             if baseline_settings is not None else None
         )
+        if evidence_settings is not None and self.traffic_preprocessing is None:
+            raise ValueError("Traffic evidence requires traffic preprocessing")
+        self.traffic_evidence = EvidenceStore(evidence_settings) if evidence_settings is not None else None
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
 
@@ -209,6 +214,25 @@ class SimEngine:
             if self.traffic_preprocessing is None:
                 return None
             return deepcopy(self.traffic_preprocessing.latest.get(vehicle_id))
+
+    def latest_traffic_evidence(self, vehicle_id, window="medium"):
+        """Internal immutable Stage 2C result. None means no usable cached observation."""
+        with self.lock:
+            if self.traffic_evidence is not None:
+                entry = self.traffic_evidence.latest(vehicle_id, window, self.t)
+                vehicle = self.vehicles.get(vehicle_id)
+                if entry and vehicle and vehicle.mobility_active and vehicle.rsu == entry.context.rsu:
+                    zone = self.trust_catalog.lookup(vehicle.x, vehicle.y)[0].zone
+                    if (zone if zone != "fallback" else None) == entry.context.region:
+                        return entry
+            return None
+
+    def freeze_traffic_reference(self):
+        """Pin the current reference and stop further fitting for this run."""
+        with self.lock:
+            if self.traffic_preprocessing is None:
+                raise ValueError("Traffic preprocessing is disabled")
+            return self.traffic_preprocessing.freeze_reference(self.t)
 
     def _collect_safety(self, source_id, result, *, adaptive=False, severity=None):
         if self.traffic_features is not None:
@@ -814,10 +838,15 @@ class SimEngine:
                 unsafe = {v.id for v in self.vehicles.values()
                           if (v.m2_stage != 'NORMAL' or v.rate_above is not False or not v.rsu
                               or self.config['m2_monitored_rsu'] not in ('*', v.rsu))}
-                self.traffic_preprocessing.tick(
+                sampled = self.traffic_preprocessing.tick(
                     self.t, self.traffic_features, unsafe_sources=unsafe,
                     defenses_available=all(self.config[name] for name in ('m1_enabled', 'm2_enabled', 'm3_enabled')),
                 )
+                if self.traffic_evidence is not None:
+                    self.traffic_evidence.tick(
+                        self.traffic_features, self.traffic_preprocessing, self.vehicles,
+                        sampled=sampled, m2_enabled=self.config['m2_enabled'],
+                    )
             self._history_acc += dt
             if self._history_acc >= 1.0:
                 self._history_acc -= 1
@@ -983,6 +1012,8 @@ class SimEngine:
                          "junction_claims", "merge_claims", "mobility_waits", "traffic_features",
                          "traffic_preprocessing"):
                 setattr(self, attr, getattr(fresh, attr))
+            if self.traffic_evidence is not None:
+                self.traffic_evidence.clear()
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = "builtin", None
             if old_mode == "sumo":
@@ -1037,6 +1068,8 @@ class SimEngine:
                          "junction_claims", "merge_claims", "mobility_waits", "traffic_features",
                          "traffic_preprocessing"):
                 setattr(self, attr, getattr(fresh, attr))
+            if self.traffic_evidence is not None:
+                self.traffic_evidence.clear()
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = mode, provider
             if provider:

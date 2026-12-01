@@ -18,8 +18,8 @@ The 1, 5 and 30 second windows are experimental defaults. Choose increasing
 lengths between 0.1 and 120 seconds. Without `traffic_windows`, collection is
 disabled and `traffic_snapshot` returns `None`. The collector has no HTTP or
 dashboard integration at this checkpoint. Existing status and report payloads
-exclude collector state. The evidence schema and export will follow in Stage
-2C, after the baseline and preprocessing in Stage 2B.
+exclude collector state. [Stage 2C structured evidence](M2_STRUCTURED_EVIDENCE.md)
+and [offline exports](../research/M2_DATASET_EXPORT.md) build on those observations.
 
 The [Stage 2B reference and preprocessing layer](M2_BASELINE_PREPROCESSING.md)
 consumes these observations as a separate opt-in component.

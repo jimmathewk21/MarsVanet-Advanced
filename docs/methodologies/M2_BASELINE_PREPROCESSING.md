@@ -207,5 +207,6 @@ A separate native SUMO 1.27.1 smoke run with both components enabled collected
 12 active results and observed 11 handovers in 40 simulated seconds. Browser,
 larger fleet and live Linux validation were outside this checkpoint.
 
-Stage 2B implementation is complete. Stages 2C and 2D are estimated at
-8-14 engineering hours, subject to approval.
+Stage 2B implementation is complete. [Stage 2C structured evidence](M2_STRUCTURED_EVIDENCE.md)
+and the [offline dataset workflow](../research/M2_DATASET_EXPORT.md) build on
+this checkpoint and can serialize a frozen training reference.
