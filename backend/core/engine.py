@@ -31,6 +31,8 @@ from backend.security.m2_traffic.evidence import EvidenceSettings, EvidenceStore
 from backend.security.m2_traffic.features import TrafficFeatures
 from backend.security.m2_traffic.preprocessing import TIME_EPSILON, motion_context
 from backend.security.m2_traffic.windows import WindowLengths
+from backend.security.m4.ingress import ApplicationIngress, ApplicationSettings, IngressResult
+from backend.security.m4.messages import APPLICATION_PORT, APPLICATION_TRAFFIC, MAX_MESSAGE_BYTES
 from backend.security.m3_adaptive_trust.legacy import (
     check_motion, parse_safety_message, reputation_policy, update_reputation,
 )
@@ -82,7 +84,8 @@ class SimEngine:
                  baseline_settings: BaselineSettings | None = None,
                  evidence_settings: EvidenceSettings | None = None,
                  doubt_settings: DoubtSettings | None = None,
-                 verification_settings: VerificationSettings | None = None):
+                 verification_settings: VerificationSettings | None = None,
+                 application_settings: ApplicationSettings | None = None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
         if verification_settings is not None and doubt_settings is None:
@@ -135,6 +138,8 @@ class SimEngine:
         self._initialize_vehicles()
         self.configure_traffic_for_new_run(traffic_windows, baseline_settings, evidence_settings)
         self.configure_verification_for_new_run(doubt_settings, verification_settings)
+        self.application_settings = application_settings
+        self._begin_application_run()
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
 
@@ -321,6 +326,7 @@ class SimEngine:
             self.configure_verification_for_new_run(*pending)
         else:
             self._reset_verification_observations()
+        self._begin_application_run()
 
     def _reset_verification_observations(self):
         if self.doubt_observer is not None:
@@ -380,6 +386,66 @@ class SimEngine:
             if self.verification_scheduler is None or not self.running:
                 return ()
             return self.verification_scheduler.dispatch(self.t, self._verification_results())
+
+    def _begin_application_run(self):
+        self.application_ingress = None
+        if self.application_settings is not None:
+            self.application_ingress = ApplicationIngress(self.application_settings, self.seed, self.traffic_generation)
+            self._sync_application_presence()
+
+    def _sync_application_presence(self):
+        if self.application_ingress is not None:
+            self.application_ingress.sync_presence(
+                tuple(v.id for v in self.vehicles.values() if v.mobility_active), self.t)
+
+    def send_application_message(self, source, destination, wire, *, relayed=False):
+        """Offer one bounded application datagram from a simulator-owned endpoint."""
+        with self.lock:
+            ingress = self.application_ingress
+            if ingress is None:
+                return IngressResult("disabled")
+            if not self.running:
+                return IngressResult("paused")
+            if not ingress.reserve_offer(self.tick_index):
+                return IngressResult("tick_capacity")
+            if type(wire) is not bytes or not 1 <= len(wire) <= MAX_MESSAGE_BYTES:
+                return IngressResult("invalid_payload")
+            if type(relayed) is not bool or ingress.episode(source) is None or destination not in self.rsu_tokens:
+                return IngressResult("invalid_endpoint")
+            if not self._send(source, destination, APPLICATION_TRAFFIC, len(wire)):
+                return IngressResult("not_delivered")
+            return ingress.receive_delivered(wire, sender=source, rsu=destination, now=self.t, relayed=relayed)
+
+    def application_episode(self, source):
+        with self.lock:
+            return self.application_ingress.episode(source) if self.application_ingress is not None else None
+
+    def application_claim(self, key):
+        with self.lock:
+            return self.application_ingress.claim(key, self.t) if self.application_ingress is not None else None
+
+    def application_claims_for_source(self, source, episode):
+        with self.lock:
+            return (self.application_ingress.claims_for_source(source, episode, self.t)
+                    if self.application_ingress is not None else ())
+
+    def grant_application_criticality(self, key, *, issuer, expires_at):
+        """Explicit in-process action by an issuer configured for this run."""
+        with self.lock:
+            if self.application_ingress is None or not self.running:
+                return None
+            origin = self.vehicles.get(key.source_id)
+            return self.application_ingress.grant_criticality(
+                key, issuer=issuer, current_rsu=origin.rsu if origin else None, now=self.t, expires_at=expires_at)
+
+    def application_critical_handoff(self, key):
+        """Read the future Stage 3 input. No scheduler submission occurs here."""
+        with self.lock:
+            if self.application_ingress is None:
+                return None
+            origin = self.vehicles.get(key.source_id)
+            return self.application_ingress.critical_handoff(
+                key, current_rsu=origin.rsu if origin else None, now=self.t)
 
     def freeze_traffic_reference(self):
         """Pin the current reference and stop further fitting for this run."""
@@ -864,7 +930,7 @@ class SimEngine:
                 counters['path_delivered' if delivered else 'path_dropped'] += 1
                 if delivered: counters['delivered_bytes'] += size
         visual_chance = 0.45 if traffic != "UDP_FLOOD" else .028
-        if route and self.visual_rng.random() < visual_chance:
+        if traffic != APPLICATION_TRAFFIC and route and self.visual_rng.random() < visual_chance:
             self.pulses.append({"id": f"{self.tick_index}-{self.totals['sent']}", "t": round(self.t, 3),
                                 "src": src, "dst": dst, "traffic": traffic, "ok": delivered,
                                 "link": link, "reason": reason, "route": route, "meter": meter})
@@ -872,11 +938,14 @@ class SimEngine:
     def _send(self, src: str, dst: str, traffic: str, size: int):
         # Draw once per offered packet so defenses cannot change the future
         # channel-loss sequence in matched seeded simulation comparisons.
-        radio_lost = self.rng.random() < self.config["loss_probability"]
+        application = traffic == APPLICATION_TRAFFIC
+        rng = self.application_ingress.radio_rng if application else self.rng
+        radio_lost = rng.random() < self.config["loss_probability"]
         source = self.vehicles.get(src)
         path, link = self._route(src, dst)
         source_rsu = source.rsu if source else src
-        packet = packet_for(src,dst,traffic,size,source_rsu)
+        packet = packet_for(src,dst,traffic,size,source_rsu,
+                            destination_port=APPLICATION_PORT if application else None)
         rule = self._matching_static_rule(src, traffic, source_rsu,packet)
         monitored = self._m2_matches(source, dst, traffic)
         if monitored and not (rule and rule['action'] == 'DROP'):
@@ -1003,6 +1072,7 @@ class SimEngine:
                 return False
             if self.doubt_observer is not None:
                 self._sync_doubt_presence()
+            self._sync_application_presence()
             self._collect_traffic_motion()
             if not self.config["m2_enabled"]:
                 self._prune_handover_window(self.t - self.m2_config.handover_window_seconds)
@@ -1241,6 +1311,7 @@ class SimEngine:
                 if self.doubt_observer is not None:
                     self._sync_doubt_presence()
                     self.doubt_observer.reconnect(self.t)
+                self._sync_application_presence()
                 if self.verification_scheduler is not None:
                     self.verification_scheduler.reconcile(self.t, self._verification_results())
                 self._event('MOBILITY', 'SUMO reconnected at paused simulation time', 'success')

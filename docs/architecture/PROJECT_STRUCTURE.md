@@ -38,6 +38,10 @@
   the optional dashboard projection. `doubt-verification.js` shares the
   dashboard's vehicle selection and existing state poll. See the
   [Doubt & Verification dashboard](../methodologies/DOUBT_VERIFICATION_DASHBOARD.md).
+- `backend.security.m4` owns Stage 4B's immutable message and claim contracts,
+  post-delivery ingress, bounded claim registry, and typed criticality adapter.
+  Opt-in callers use `SimEngine.send_application_message`. See the
+  [structured message contract](../methodologies/M4_STRUCTURED_MESSAGES.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,

@@ -19,4 +19,13 @@ research integration milestones.
 Stage 3 is complete for its approved scope. Stage 3D reproduces the Stage 3C
 replay fingerprints and compares polled and unpolled runs with identical
 consumer actions. Validation passed 411 Python tests and 27 JavaScript tests,
-including native SUMO cases. Stage 4 awaits project-owner approval.
+including native SUMO cases.
+
+| Stage | Checkpoint |
+| --- | --- |
+| 4A | The [hybrid architecture](../methodologies/HYBRID_VERIFICATION_ARCHITECTURE.md) defines passive-first evidence collection and ground-truth separation. |
+| 4B | The [structured message and claim infrastructure](../methodologies/M4_STRUCTURED_MESSAGES.md) adds opt-in post-delivery ingress, a bounded registry and a typed authority adapter at checkpoint `fa64759`. |
+
+Stage 4B validation passed 425 Python tests and 27 JavaScript tests, with zero
+failures or skips. The four default security replay hashes match `fa64759`.
+Stage 4C awaits project-owner approval.

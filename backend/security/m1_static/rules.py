@@ -62,11 +62,11 @@ def validate_rule(data, rule_id):
     return result
 
 
-def packet_for(source,destination,traffic,size,rsu):
+def packet_for(source,destination,traffic,size,rsu,*,destination_port=None):
     return dict(source=source,destination=destination,traffic=traffic,rsu=rsu,
                 source_ip=NODE_IPS.get(source),destination_ip=NODE_IPS.get(destination),
                 protocol='UDP',src_port=40000+int(source[1:]) if source.startswith('V') else 9001,
-                dst_port=PORTS[traffic],size=size)
+                dst_port=PORTS[traffic] if destination_port is None else destination_port,size=size)
 
 
 def validate_packet(data, vehicles):

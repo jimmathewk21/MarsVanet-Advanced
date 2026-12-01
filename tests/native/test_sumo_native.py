@@ -13,6 +13,8 @@ import xml.etree.ElementTree as ET
 
 from backend.core.engine import SimEngine
 from backend.mobility.sumo import build_sumo, find_program
+from backend.security.m4.ingress import ApplicationSettings
+from tests.unit.test_m4_messages import message, wire
 
 
 @unittest.skipUnless(os.environ.get('RUN_NATIVE_SUMO') == '1', 'native SUMO is opt-in')
@@ -27,6 +29,39 @@ class NativeSumoIntegrationTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.folder.cleanup()
+
+    def test_application_claims_follow_native_presence_and_reconnect(self):
+        sim = SimEngine(application_settings=ApplicationSettings())
+        sim.set_config({"loss_probability": 0})
+        with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg):
+            sim.set_mobility_mode('sumo')
+            try:
+                self.assertIsNone(sim.application_episode('V01'))
+                for _ in range(240):
+                    sim.step(.1)
+                    source = next((v for v in sim.vehicles.values() if v.mobility_active and v.rsu), None)
+                    if source is not None:
+                        break
+                self.assertIsNotNone(source)
+                value = message(sim, source=source.id)
+                claim = sim.send_application_message(source.id, source.rsu, wire(value)).claim
+                self.assertIsNotNone(claim)
+                paused_at = sim.t
+                sim.sumo_bridge.close()
+                sim.step(.1)
+                self.assertFalse(sim.running)
+                self.assertEqual(sim.t, paused_at)
+                self.assertEqual(sim.send_application_message(source.id, source.rsu, wire(value)).status, 'paused')
+                sim.set_mobility_mode('sumo')
+                self.assertEqual(sim.application_episode(source.id), claim.key.episode)
+                self.assertIs(sim.application_claim(claim.key), claim)
+                sim.set_mobility_mode('builtin')
+                self.assertIsNone(sim.application_claim(claim.key))
+                self.assertEqual(sim.send_application_message(source.id, sim.vehicles[source.id].rsu,
+                                                              wire(value)).status, 'wrong_run')
+            finally:
+                if sim.sumo_bridge:
+                    sim.sumo_bridge.close()
 
     def run_session(self, duration, seed):
         sim = SimEngine(seed=seed)

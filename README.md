@@ -100,6 +100,10 @@ shows current evidence, queue state, and scheduler outcomes with next-run
 opt-in controls. See
 [MarsNet 3.0 progress](docs/progress/MARSNET_3_PROGRESS.md) for the current checkpoint.
 
+Stage 4B adds [opt-in structured M4 messages and a bounded claim registry](docs/methodologies/M4_STRUCTURED_MESSAGES.md)
+for in-process simulation experiments. The delivery and authority interfaces
+prepare claims for the [passive-first design](docs/methodologies/HYBRID_VERIFICATION_ARCHITECTURE.md).
+
 ## Tests and evidence
 
 ```powershell
