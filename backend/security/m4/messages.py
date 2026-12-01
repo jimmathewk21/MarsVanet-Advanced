@@ -61,13 +61,17 @@ def _unique_fields(pairs):
     return result
 
 
-def parse_message(wire):
-    if type(wire) is not bytes or not 1 <= len(wire) <= MAX_MESSAGE_BYTES:
+def decode_wire(wire, limit):
+    if type(wire) is not bytes or not 1 <= len(wire) <= limit:
         raise ValueError("Application message outside payload byte limit")
     try:
-        value = json.loads(wire.decode("utf-8"), object_pairs_hook=_unique_fields)
+        return json.loads(wire.decode("utf-8"), object_pairs_hook=_unique_fields)
     except (UnicodeError, RecursionError) as error:
         raise ValueError("Malformed application message") from error
+
+
+def parse_message(wire):
+    value = decode_wire(wire, MAX_MESSAGE_BYTES)
     fields(value, ("schema", "message_id", "semantic_class", "transport_class", "run_id",
                    "source_id", "episode", "created_at", "payload"))
     if value["schema"] != MESSAGE_SCHEMA:

@@ -37,7 +37,8 @@ Drops leave no claim. For future witness traffic, use a non-safety I2V channel
 for an RSU's query and V2I application data for the vehicle's response. Apply
 existing M1, applicable M3 and RSU budgets, with separate request and response
 limits. Review transport and victim-path M2 coverage before enabling any V2V
-witness offers. Stage 4B has only an in-process ingress.
+witness offers. Stage 4B has only an in-process ingress. Stage 4C implements
+the [I2V/V2I evidence transport](M4_HYBRID_EVIDENCE_COLLECTION.md).
 
 ## Wire contracts
 

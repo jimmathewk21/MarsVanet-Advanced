@@ -86,8 +86,11 @@ class ApplicationIngress:
         self.registry.prune(active, now)
 
     def episode(self, source):
-        presence = self._active.get(source)
+        presence = self.presence(source)
         return presence[0] if presence else None
+
+    def presence(self, source):
+        return self._active.get(source)
 
     def reserve_offer(self, tick):
         if tick != self._offer_tick:

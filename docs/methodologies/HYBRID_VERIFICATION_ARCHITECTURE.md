@@ -49,7 +49,7 @@ malicious intent or triggers an M3 penalty.
 ## Implementation sequence
 
 1. Stage 4B delivers [structured messages and a bounded claim registry](M4_STRUCTURED_MESSAGES.md).
-2. Stage 4C proposes sensors, passive observations and the witness transport primitives.
+2. Stage 4C delivers [synthetic sensors, passive observations and witness transport primitives](M4_HYBRID_EVIDENCE_COLLECTION.md).
 3. Stage 4D proposes corroboration and provenance-based independence safeguards.
 4. Stage 4E proposes session lifecycle, Stage 3 handoff integration and outcomes.
 5. Stage 4F proposes dashboard integration, controlled scenarios and evaluation.

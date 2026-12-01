@@ -13,8 +13,12 @@ import xml.etree.ElementTree as ET
 
 from backend.core.engine import SimEngine
 from backend.mobility.sumo import build_sumo, find_program
+from backend.security.m4.collection import CollectionSettings
 from backend.security.m4.ingress import ApplicationSettings
+from backend.security.m4.transport import encode_wire
+from tests.unit.test_m4_evidence_collection import AREA, OBSTRUCTION, issue_claim, make_sensor, query_for
 from tests.unit.test_m4_messages import message, wire
+from research.synthetic_m4.environment import ObstructionEvent
 
 
 @unittest.skipUnless(os.environ.get('RUN_NATIVE_SUMO') == '1', 'native SUMO is opt-in')
@@ -59,6 +63,48 @@ class NativeSumoIntegrationTests(unittest.TestCase):
                 self.assertIsNone(sim.application_claim(claim.key))
                 self.assertEqual(sim.send_application_message(source.id, sim.vehicles[source.id].rsu,
                                                               wire(value)).status, 'wrong_run')
+            finally:
+                if sim.sumo_bridge:
+                    sim.sumo_bridge.close()
+
+    def test_hybrid_evidence_query_and_reply_survive_native_reconnect(self):
+        sim = SimEngine(application_settings=ApplicationSettings(), collection_settings=CollectionSettings())
+        sim.set_config({"loss_probability": 0})
+        with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg):
+            sim.set_mobility_mode('sumo')
+            try:
+                self.assertIsNone(sim.sensor_pose('V01'))
+                for _ in range(350):
+                    sim.step(.1)
+                    available = [v for v in sim.vehicles.values() if v.mobility_active and v.rsu]
+                    if len(available) >= 2:
+                        break
+                self.assertGreaterEqual(len(available), 2)
+                claimant, witness = available[:2]
+                sensor = make_sensor((ObstructionEvent('native-truth', OBSTRUCTION, sim.t, sim.t + 2),))
+                capture = sensor.sample(sim.sensor_pose(witness.id), AREA)
+                self.assertEqual(sim.retain_sensor_capture(capture), 'accepted')
+                claim = issue_claim(sim, claimant.id)
+                query = query_for(sim, claim, witness.id)
+                self.assertEqual(sim.send_witness_query(witness.rsu, claim.key, encode_wire(query)).status, 'delivered')
+                sim.sumo_bridge.close()
+                before = sim.t
+                sim.step(.1)
+                self.assertFalse(sim.running)
+                self.assertAlmostEqual(sim.t, before, places=9)
+                self.assertIsNone(sim.build_witness_reply(witness.id, query.query_id))
+                sim.set_mobility_mode('sumo')
+                self.assertEqual(sim.application_episode(witness.id), query.episode)
+                self.assertEqual(sim.evidence_collection.query_state(query.query_id), 'outstanding')
+                sim.set_running(True)
+                reply = sim.build_witness_reply(witness.id, query.query_id)
+                self.assertEqual(reply.observations, (capture,))
+                self.assertEqual(sim.send_witness_reply(witness.id, witness.rsu, encode_wire(reply)).observations,
+                                 ('accepted',))
+                self.assertEqual(sim.passive_evidence(claim.key).usable[0].capture, capture)
+                sim.set_mobility_mode('builtin')
+                self.assertIsNone(sim.passive_evidence(claim.key))
+                self.assertIsNone(sim.evidence_collection.query_state(query.query_id))
             finally:
                 if sim.sumo_bridge:
                     sim.sumo_bridge.close()

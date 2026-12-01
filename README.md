@@ -103,6 +103,9 @@ opt-in controls. See
 Stage 4B adds [opt-in structured M4 messages and a bounded claim registry](docs/methodologies/M4_STRUCTURED_MESSAGES.md)
 for in-process simulation experiments. The delivery and authority interfaces
 prepare claims for the [passive-first design](docs/methodologies/HYBRID_VERIFICATION_ARCHITECTURE.md).
+Stage 4C adds [synthetic sensors and passive/active evidence collection](docs/methodologies/M4_HYBRID_EVIDENCE_COLLECTION.md).
+Research callers can inspect delivered observations and explicitly query
+witnesses through the modeled network.
 
 ## Tests and evidence
 

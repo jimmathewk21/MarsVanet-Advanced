@@ -42,6 +42,11 @@
   post-delivery ingress, bounded claim registry, and typed criticality adapter.
   Opt-in callers use `SimEngine.send_application_message`. See the
   [structured message contract](../methodologies/M4_STRUCTURED_MESSAGES.md).
+- Stage 4C's `backend.security.m4.collection` binds delivered observations,
+  the repository, witness discovery and explicit queries. Synthetic event
+  truth and sensor simulation live under `research.synthetic_m4` and are
+  absent from runtime evidence inputs. See the
+  [hybrid collection methodology](../methodologies/M4_HYBRID_EVIDENCE_COLLECTION.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,

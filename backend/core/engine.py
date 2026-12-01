@@ -31,8 +31,13 @@ from backend.security.m2_traffic.evidence import EvidenceSettings, EvidenceStore
 from backend.security.m2_traffic.features import TrafficFeatures
 from backend.security.m2_traffic.preprocessing import TIME_EPSILON, motion_context
 from backend.security.m2_traffic.windows import WindowLengths
+from backend.security.m4.claims import Provenance
+from backend.security.m4.collection import CollectionResult, CollectionSettings, EvidenceCollection
 from backend.security.m4.ingress import ApplicationIngress, ApplicationSettings, IngressResult
 from backend.security.m4.messages import APPLICATION_PORT, APPLICATION_TRAFFIC, MAX_MESSAGE_BYTES
+from backend.security.m4.observations import Capture, SensorPose
+from backend.security.m4.transport import MAX_OBSERVATION_BYTES, MAX_REPLY_BYTES, decode_query
+from backend.security.m4.witnesses import WitnessEndpoint
 from backend.security.m3_adaptive_trust.legacy import (
     check_motion, parse_safety_message, reputation_policy, update_reputation,
 )
@@ -85,11 +90,14 @@ class SimEngine:
                  evidence_settings: EvidenceSettings | None = None,
                  doubt_settings: DoubtSettings | None = None,
                  verification_settings: VerificationSettings | None = None,
-                 application_settings: ApplicationSettings | None = None):
+                 application_settings: ApplicationSettings | None = None,
+                 collection_settings: CollectionSettings | None = None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
         if verification_settings is not None and doubt_settings is None:
             raise ValueError("Verification scheduling requires the behavioral doubt observer")
+        if collection_settings is not None and application_settings is None:
+            raise ValueError("Evidence collection requires application ingress")
         self.mobility_model = mobility_model
         self.lock = threading.RLock()
         self.seed = seed
@@ -139,6 +147,7 @@ class SimEngine:
         self.configure_traffic_for_new_run(traffic_windows, baseline_settings, evidence_settings)
         self.configure_verification_for_new_run(doubt_settings, verification_settings)
         self.application_settings = application_settings
+        self.collection_settings = collection_settings
         self._begin_application_run()
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
@@ -389,14 +398,118 @@ class SimEngine:
 
     def _begin_application_run(self):
         self.application_ingress = None
+        self.evidence_collection = None
         if self.application_settings is not None:
             self.application_ingress = ApplicationIngress(self.application_settings, self.seed, self.traffic_generation)
+            if self.collection_settings is not None:
+                self.evidence_collection = EvidenceCollection(self.collection_settings, self.seed, self.traffic_generation)
             self._sync_application_presence()
 
     def _sync_application_presence(self):
         if self.application_ingress is not None:
             self.application_ingress.sync_presence(
                 tuple(v.id for v in self.vehicles.values() if v.mobility_active), self.t)
+            if self.evidence_collection is not None:
+                self.evidence_collection.prune(self.t, self._witness_endpoints())
+
+    def _witness_endpoints(self):
+        return {v.id: WitnessEndpoint(v.id, self.application_ingress.episode(v.id), v.rsu)
+                for v in self.vehicles.values() if v.mobility_active}
+
+    def sensor_pose(self, source):
+        """Pose metadata for an external sensor harness. No event state is supplied."""
+        with self.lock:
+            if self.evidence_collection is None or not self.running:
+                return None
+            vehicle = self.vehicles.get(source)
+            episode = self.application_ingress.episode(source)
+            if vehicle is None or episode is None:
+                return None
+            return SensorPose(self.traffic_generation, source, episode, self.t, (vehicle.x, vehicle.y, vehicle.angle % 360))
+
+    def retain_sensor_capture(self, capture):
+        """Supply a local capture from a trusted in-process research sensor."""
+        with self.lock:
+            status = self._reserve_collection(capture=True)
+            if status or type(capture) is not Capture:
+                return status or "invalid_capture"
+            presence = self.application_ingress.presence(capture.key.source_id)
+            return self.evidence_collection.retain_capture(capture, presence, self.t)
+
+    def passive_evidence(self, claim_key):
+        with self.lock:
+            claim = self.application_claim(claim_key)
+            return (self.evidence_collection.store.find(claim, self.t)
+                    if self.evidence_collection is not None and claim is not None else None)
+
+    def potential_witnesses(self, claim_key):
+        with self.lock:
+            claim = self.application_claim(claim_key)
+            return (self.evidence_collection.discover(claim, self._witness_endpoints(), self.t)
+                    if self.evidence_collection is not None and claim is not None else ())
+
+    def _reserve_collection(self, *, capture=False):
+        if self.evidence_collection is None:
+            return "disabled"
+        if not self.running:
+            return "paused"
+        if not self.evidence_collection.reserve(self.tick_index, capture=capture):
+            return "tick_capacity"
+        return None
+
+    def send_witness_query(self, rsu, claim_key, wire):
+        """Explicit I2V query offer. Only successful delivery creates an outstanding query."""
+        with self.lock:
+            status = self._reserve_collection()
+            if status:
+                return CollectionResult(status)
+            try:
+                query = decode_query(wire)
+            except (TypeError, ValueError):
+                return CollectionResult("invalid_payload")
+            claim = self.application_claim(claim_key)
+            if claim is None or rsu not in self.rsu_tokens:
+                return CollectionResult("invalid_query_context")
+            collector = self.evidence_collection
+            status = collector.prepare_query(query, claim, self._witness_endpoints(), self.t)
+            if status != "prepared":
+                return CollectionResult(status)
+            if not self._send(rsu, query.witness_id, APPLICATION_TRAFFIC, len(wire), radio_rng=collector.radio_rng):
+                return CollectionResult("not_delivered")
+            collector.delivered_query(query, self.t)
+            return CollectionResult("delivered")
+
+    def build_witness_reply(self, witness, query_id):
+        with self.lock:
+            if self.evidence_collection is None or not self.running:
+                return None
+            return self.evidence_collection.build_reply(
+                query_id, witness, self.application_ingress.episode(witness), self.t)
+
+    def send_witness_reply(self, source, rsu, wire):
+        return self._send_evidence(source, rsu, wire, reply=True)
+
+    def send_observation(self, source, rsu, wire, *, relay=False):
+        return self._send_evidence(source, rsu, wire, relay=relay)
+
+    def _send_evidence(self, source, rsu, wire, *, reply=False, relay=False):
+        with self.lock:
+            status = self._reserve_collection()
+            if status:
+                return CollectionResult(status)
+            limit = MAX_REPLY_BYTES if reply else MAX_OBSERVATION_BYTES
+            if type(wire) is not bytes or not 1 <= len(wire) <= limit:
+                return CollectionResult("invalid_payload")
+            episode = self.application_ingress.episode(source)
+            if episode is None or rsu not in self.rsu_tokens or type(relay) is not bool:
+                return CollectionResult("invalid_endpoint")
+            collector = self.evidence_collection
+            if not self._send(source, rsu, APPLICATION_TRAFFIC, len(wire), radio_rng=collector.radio_rng):
+                return CollectionResult("not_delivered")
+            receipt = Provenance(source, episode, rsu, self.t)
+            if reply:
+                return collector.receive_reply(wire, receipt, self.t)
+            return collector.receive_observation(wire, receipt, self.t, relay=relay)
 
     def send_application_message(self, source, destination, wire, *, relayed=False):
         """Offer one bounded application datagram from a simulator-owned endpoint."""
@@ -935,11 +1048,11 @@ class SimEngine:
                                 "src": src, "dst": dst, "traffic": traffic, "ok": delivered,
                                 "link": link, "reason": reason, "route": route, "meter": meter})
 
-    def _send(self, src: str, dst: str, traffic: str, size: int):
+    def _send(self, src: str, dst: str, traffic: str, size: int, *, radio_rng=None):
         # Draw once per offered packet so defenses cannot change the future
         # channel-loss sequence in matched seeded simulation comparisons.
         application = traffic == APPLICATION_TRAFFIC
-        rng = self.application_ingress.radio_rng if application else self.rng
+        rng = radio_rng or (self.application_ingress.radio_rng if application else self.rng)
         radio_lost = rng.random() < self.config["loss_probability"]
         source = self.vehicles.get(src)
         path, link = self._route(src, dst)

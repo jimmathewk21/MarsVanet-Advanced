@@ -100,6 +100,18 @@ class Claim:
     criticality: Criticality | None = None
 
 
+def parse_scope(scoped):
+    fields(scoped, ("coordinate_frame", "road_id", "lane_id", "bounds"))
+    box = scoped["bounds"]
+    if scoped["coordinate_frame"] != "marsnet_map_m" or type(box) is not list or len(box) != 4:
+        raise ValueError("Invalid frame or extent")
+    bounds = tuple(number(v, -1e5, 1e5) for v in box)
+    if not (bounds[0] < bounds[2] and bounds[1] < bounds[3]):
+        raise ValueError("Expected nonempty ordered bounds")
+    return LaneScope(scoped["coordinate_frame"], identifier(scoped["road_id"]),
+                     identifier(scoped["lane_id"]), bounds)
+
+
 def parse_claim(value, *, accusation=False):
     fields(value, ("schema", "claim_id", "event_type", "scope", "observed_at", "valid_from",
                    "expires_at", "predicate", "values", "requested_urgency"),
@@ -110,16 +122,7 @@ def parse_claim(value, *, accusation=False):
     supersedes = identifier(value["supersedes"]) if "supersedes" in value else None
     if supersedes == claim_id:
         raise ValueError("A correction requires a new claim ID")
-    scoped = value["scope"]
-    fields(scoped, ("coordinate_frame", "road_id", "lane_id", "bounds"))
-    box = scoped["bounds"]
-    if scoped["coordinate_frame"] != "marsnet_map_m" or type(box) is not list or len(box) != 4:
-        raise ValueError("Invalid claim frame or extent")
-    bounds = tuple(number(v, -1e5, 1e5) for v in box)
-    if not (bounds[0] < bounds[2] and bounds[1] < bounds[3]):
-        raise ValueError("Expected nonempty ordered bounds")
-    scope = LaneScope(scoped["coordinate_frame"], identifier(scoped["road_id"]),
-                      identifier(scoped["lane_id"]), bounds)
+    scope = parse_scope(value["scope"])
 
     observed, start, end = (number(value[k], 0, 1e9) for k in ("observed_at", "valid_from", "expires_at"))
     uncertainty = number(value.get("time_uncertainty", 0), 0, 5)
