@@ -6,7 +6,8 @@ and an explicit simulation time. Optional behavioral trust and trusted lineage
 are narrow immutable records. No input references the environment, engine,
 scenario labels, ground truth or scheduler. The function does not publish
 assessments, request observations, consume handoffs, or update reputation.
-Stage 4E can read the failed gates to decide whether more collection is useful.
+The [Stage 4E manager](M4_LIVE_HYBRID_VERIFICATION.md) reads failed gates and
+decides whether more collection is useful.
 
 The immutable `marsnet.corroboration_assessment.v1` carries `claim_key`
 (including run and original episode), `evaluated_at`, method and

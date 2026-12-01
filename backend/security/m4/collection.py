@@ -157,6 +157,13 @@ class EvidenceCollection:
     def query_state(self, query_id):
         return self._queries.get(query_id)
 
+    def has_query_capacity(self):
+        return len(self._queries) < self.settings.query_ids and len(self._outstanding) < self.settings.outstanding
+
+    def close_query(self, query_id):
+        if self._outstanding.pop(query_id, None) is not None:
+            self._queries[query_id] = "cancelled"
+
     def build_reply(self, query_id, witness, episode, now):
         pending = self._outstanding.get(query_id)
         if pending is None:

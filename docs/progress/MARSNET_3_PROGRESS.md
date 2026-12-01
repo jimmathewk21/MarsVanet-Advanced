@@ -27,6 +27,7 @@ including native SUMO cases.
 | 4B | The [structured message and claim infrastructure](../methodologies/M4_STRUCTURED_MESSAGES.md) adds opt-in post-delivery ingress, a bounded registry and a typed authority adapter at checkpoint `fa64759`. |
 | 4C | The [hybrid evidence collection infrastructure](../methodologies/M4_HYBRID_EVIDENCE_COLLECTION.md) adds opt-in synthetic capture, bounded passive evidence, historical witness discovery and explicit query/reply transport starting from `c201aad`. |
 | 4D | The [mathematical assessor](../methodologies/M4_MATHEMATICAL_CORROBORATION.md) adds three pure comparison methods, provenance grouping, diagnostics and experimental decision gates starting from `3846aa7`. |
+| 4E | [Live hybrid verification](../methodologies/M4_LIVE_HYBRID_VERIFICATION.md) consumes Stage 3 handoffs with bounded passive-first sessions and internal outcomes starting from `16588af`. |
 
 Stage 4B validation passed 425 Python tests and 27 JavaScript tests, with zero
 failures or skips. The four default security replay hashes match `fa64759`.
@@ -34,4 +35,6 @@ Stage 4C validation passed 441 Python tests and 27 JavaScript tests, with zero
 failures or skips. The four default replay hashes match `c201aad`.
 Stage 4D validation passed 458 Python tests and 27 JavaScript tests, with zero
 failures or skips. The four default replay hashes match `3846aa7`.
-Stage 4E awaits project-owner approval.
+Stage 4E validation passed 479 Python tests and 27 JavaScript tests, with zero
+failures or skips. The four default replay hashes match `16588af`.
+Stage 4F awaits project-owner approval.

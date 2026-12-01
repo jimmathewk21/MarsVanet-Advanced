@@ -49,8 +49,13 @@
   [hybrid collection methodology](../methodologies/M4_HYBRID_EVIDENCE_COLLECTION.md).
 - Stage 4D uses `backend.security.m4.corroboration` for pure assessment,
   `independence` for dependency grouping and `assessment` for typed settings
-  and outputs. The engine and scheduler do not call these modules. See the
+  and outputs. The optional Stage 4E engine adapter invokes the pure assessment
+  outside the engine lock. See the
   [corroboration methodology](../methodologies/M4_MATHEMATICAL_CORROBORATION.md).
+- `backend.security.m4.manager`, `sessions` and `outcomes` own the live
+  passive-first lifecycle, bounded budgets and internal snapshots.
+  `backend.core.m4_runtime` supplies narrow runtime metadata and Stage 3/4C
+  operations. See [live hybrid verification](../methodologies/M4_LIVE_HYBRID_VERIFICATION.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,

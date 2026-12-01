@@ -31,12 +31,16 @@ from backend.security.m2_traffic.evidence import EvidenceSettings, EvidenceStore
 from backend.security.m2_traffic.features import TrafficFeatures
 from backend.security.m2_traffic.preprocessing import TIME_EPSILON, motion_context
 from backend.security.m2_traffic.windows import WindowLengths
+from backend.core.m4_runtime import LiveRuntime
 from backend.security.m4.claims import Provenance
 from backend.security.m4.collection import CollectionResult, CollectionSettings, EvidenceCollection
+from backend.security.m4.corroboration import assess_claim
 from backend.security.m4.ingress import ApplicationIngress, ApplicationSettings, IngressResult
+from backend.security.m4.manager import LiveVerification
 from backend.security.m4.messages import APPLICATION_PORT, APPLICATION_TRAFFIC, MAX_MESSAGE_BYTES
 from backend.security.m4.observations import Capture, SensorPose
-from backend.security.m4.transport import MAX_OBSERVATION_BYTES, MAX_REPLY_BYTES, decode_query
+from backend.security.m4.sessions import LiveVerificationSettings
+from backend.security.m4.transport import MAX_OBSERVATION_BYTES, MAX_REPLY_BYTES, decode_query, decode_reply
 from backend.security.m4.witnesses import WitnessEndpoint
 from backend.security.m3_adaptive_trust.legacy import (
     check_motion, parse_safety_message, reputation_policy, update_reputation,
@@ -91,13 +95,18 @@ class SimEngine:
                  doubt_settings: DoubtSettings | None = None,
                  verification_settings: VerificationSettings | None = None,
                  application_settings: ApplicationSettings | None = None,
-                 collection_settings: CollectionSettings | None = None):
+                 collection_settings: CollectionSettings | None = None,
+                 live_verification_settings: LiveVerificationSettings | None = None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
         if verification_settings is not None and doubt_settings is None:
             raise ValueError("Verification scheduling requires the behavioral doubt observer")
         if collection_settings is not None and application_settings is None:
             raise ValueError("Evidence collection requires application ingress")
+        if live_verification_settings is not None and (
+                type(live_verification_settings) is not LiveVerificationSettings
+                or collection_settings is None or verification_settings is None):
+            raise ValueError("Live M4 requires explicit Stage 3 scheduling and Stage 4B/4C settings")
         self.mobility_model = mobility_model
         self.lock = threading.RLock()
         self.seed = seed
@@ -148,6 +157,7 @@ class SimEngine:
         self.configure_verification_for_new_run(doubt_settings, verification_settings)
         self.application_settings = application_settings
         self.collection_settings = collection_settings
+        self.live_verification_settings = live_verification_settings
         self._begin_application_run()
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
@@ -399,10 +409,13 @@ class SimEngine:
     def _begin_application_run(self):
         self.application_ingress = None
         self.evidence_collection = None
+        self.live_verification = None
         if self.application_settings is not None:
             self.application_ingress = ApplicationIngress(self.application_settings, self.seed, self.traffic_generation)
             if self.collection_settings is not None:
                 self.evidence_collection = EvidenceCollection(self.collection_settings, self.seed, self.traffic_generation)
+                if self.live_verification_settings is not None and self.verification_scheduler is not None:
+                    self.live_verification = LiveVerification(self.live_verification_settings, self.traffic_generation)
             self._sync_application_presence()
 
     def _sync_application_presence(self):
@@ -487,7 +500,23 @@ class SimEngine:
                 query_id, witness, self.application_ingress.episode(witness), self.t)
 
     def send_witness_reply(self, source, rsu, wire):
-        return self._send_evidence(source, rsu, wire, reply=True)
+        with self.lock:
+            live = self.live_verification
+            if live is None or not self.running:
+                return self._send_evidence(source, rsu, wire, reply=True)
+            try:
+                reply = decode_reply(wire)
+            except (TypeError, ValueError):
+                return CollectionResult("invalid_payload")
+            if not live.manages_reply(reply.query_id):
+                return self._send_evidence(source, rsu, wire, reply=True)
+            status = live.check_reply_offer(reply, source, self.application_ingress.episode(source), len(wire),
+                                            LiveRuntime(self))
+            if status:
+                return CollectionResult(status)
+            result = self._send_evidence(source, rsu, wire, reply=True)
+            live.record_reply(reply, len(wire), result, self.t)
+            return result
 
     def send_observation(self, source, rsu, wire, *, relay=False):
         return self._send_evidence(source, rsu, wire, relay=relay)
@@ -548,8 +577,28 @@ class SimEngine:
             if self.application_ingress is None or not self.running:
                 return None
             origin = self.vehicles.get(key.source_id)
-            return self.application_ingress.grant_criticality(
+            claim = self.application_ingress.grant_criticality(
                 key, issuer=issuer, current_rsu=origin.rsu if origin else None, now=self.t, expires_at=expires_at)
+            if claim is not None and self.live_verification is not None:
+                handoff = self.application_critical_handoff(key)
+                decision = self.submit_verification_claim(handoff.observation, authority=handoff.authority)
+                self.live_verification.critical_admission(decision.outcome)
+            return claim
+
+    def live_verification_snapshot(self):
+        """Return an immutable read-only internal view for tests and future projections."""
+        with self.lock:
+            return self.live_verification.snapshot(self.t) if self.live_verification is not None else None
+
+    def annotate_live_verification_lineage(self, link):
+        """Optional trusted in-process annotation on a previously delivered observation root."""
+        with self.lock:
+            live = self.live_verification
+            if live is None:
+                return "disabled"
+            if not self.running:
+                return "paused"
+            return live.annotate_lineage(link, LiveRuntime(self))
 
     def application_critical_handoff(self, key):
         """Read the future Stage 3 input. No scheduler submission occurs here."""
@@ -1163,6 +1212,22 @@ class SimEngine:
                 if self._step(substep) is False:
                     break
                 remaining -= substep
+            live = self.live_verification
+            batch = live.prepare(LiveRuntime(self)) if live is not None and self.running else None
+        if batch is not None:
+            try:
+                assessments = tuple(assess_claim(job.claim, job.matches, batch.now, method=live.settings.method,
+                                                 settings=live.settings.assessment, trust=job.trust, lineage=job.lineage)
+                                    for job in batch.jobs)
+                with self.lock:
+                    if self.live_verification is live:
+                        if self.running:
+                            live.commit(batch, assessments, LiveRuntime(self))
+                        else:
+                            live.discard(batch)
+            finally:
+                with self.lock:
+                    live.busy = False
 
     def _step(self, dt):
         with self.lock:
@@ -1178,6 +1243,8 @@ class SimEngine:
                 self.t -= dt
                 self.tick_index -= 1
                 self.running = False
+                if self.live_verification is not None:
+                    self.live_verification.interrupt()
                 bridge, self.sumo_bridge = self.sumo_bridge, None
                 if bridge:
                     bridge.close()
@@ -1366,6 +1433,8 @@ class SimEngine:
 
     def set_running(self, running: bool):
         with self.lock:
+            if self.live_verification is not None and self.running != bool(running):
+                self.live_verification.interrupt()
             self.running = bool(running)
             self._event("SYSTEM", "Simulation resumed" if running else "Simulation paused")
             return self.status()
@@ -1425,6 +1494,8 @@ class SimEngine:
                     self._sync_doubt_presence()
                     self.doubt_observer.reconnect(self.t)
                 self._sync_application_presence()
+                if self.live_verification is not None:
+                    self.live_verification.interrupt()
                 if self.verification_scheduler is not None:
                     self.verification_scheduler.reconcile(self.t, self._verification_results())
                 self._event('MOBILITY', 'SUMO reconnected at paused simulation time', 'success')

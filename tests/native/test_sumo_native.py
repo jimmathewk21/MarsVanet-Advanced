@@ -17,6 +17,7 @@ from backend.security.m4.collection import CollectionSettings
 from backend.security.m4.ingress import ApplicationSettings
 from backend.security.m4.transport import encode_wire
 from tests.unit.test_m4_evidence_collection import AREA, OBSTRUCTION, issue_claim, make_sensor, query_for
+from tests.unit.test_m4_live_verification import capture_from, deliver_claim, grant, make_live
 from tests.unit.test_m4_messages import message, wire
 from research.synthetic_m4.environment import ObstructionEvent
 
@@ -105,6 +106,45 @@ class NativeSumoIntegrationTests(unittest.TestCase):
                 sim.set_mobility_mode('builtin')
                 self.assertIsNone(sim.passive_evidence(claim.key))
                 self.assertIsNone(sim.evidence_collection.query_state(query.query_id))
+            finally:
+                if sim.sumo_bridge:
+                    sim.sumo_bridge.close()
+
+    def test_live_m4_session_survives_native_reconnect_and_resets_on_provider_change(self):
+        sim = make_live()
+        with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg):
+            sim.set_mobility_mode('sumo')
+            try:
+                for _ in range(350):
+                    sim.step(.1)
+                    connected = [v for v in sim.vehicles.values() if v.mobility_active and v.rsu]
+                    if len(connected) >= 3:
+                        break
+                self.assertGreaterEqual(len(connected), 3)
+                claimant, first, second = connected[:3]
+                sensor = make_sensor((ObstructionEvent('native-live', OBSTRUCTION, sim.t, sim.t+2),))
+                capture_from(sim, sensor, first.id)
+                capture_from(sim, sensor, second.id, publish=False)
+                claim = deliver_claim(sim, source=claimant.id)
+                self.assertIsNotNone(grant(sim, claim))
+                sim.step(.1)
+                before = sim.live_verification_snapshot()
+                self.assertEqual((before.live_session_count, before.outstanding_queries), (1, 1))
+                sim.sumo_bridge.close()
+                sim.step(.1)
+                self.assertFalse(sim.running)
+                self.assertAlmostEqual(before.now, sim.t, places=9)
+                self.assertEqual(sim.live_verification_snapshot().sessions, before.sessions)
+                sim.set_mobility_mode('sumo')
+                self.assertEqual(sim.live_verification_snapshot().sessions, before.sessions)
+                sim.set_running(True)
+                sim.step(.1)
+                outcome, = sim.live_verification_snapshot().recent_outcomes
+                self.assertEqual(outcome.disposition, 'CORROBORATED')
+                self.assertEqual(outcome.session.claim_key, claim.key)
+                sim.set_mobility_mode('builtin')
+                self.assertEqual(sim.live_verification_snapshot().recent_outcomes, ())
+                self.assertNotEqual(sim.live_verification_snapshot().run_id, claim.key.run_id)
             finally:
                 if sim.sumo_bridge:
                     sim.sumo_bridge.close()

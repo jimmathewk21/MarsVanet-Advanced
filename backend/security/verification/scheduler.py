@@ -288,7 +288,13 @@ class VerificationScheduler:
             self._consider_elevated(now, result, signals[vehicle], state)
             self._consider_audit(now, result, signals[vehicle], state)
 
-    def dispatch(self, now, results: tuple[DoubtResult, ...]) -> tuple[VerificationCandidate, ...]:
+    def dispatch(self, now, results: tuple[DoubtResult, ...], *, limit: int | None = None
+                 ) -> tuple[VerificationCandidate, ...]:
+        """Pull handoffs in existing priority order, up to the consumer's available capacity."""
+        if limit is not None and (type(limit) is not int or limit < 0):
+            raise ValueError("Dispatch limit must be a nonnegative integer")
+        if limit == 0:
+            return ()
         self.reconcile(now, results)
         index = _interval(now, self.settings.budget_interval)
         if index != self._budget_index:
@@ -298,6 +304,8 @@ class VerificationScheduler:
             self._deferred.clear()
         selected = []
         for candidate in sorted(self._pending.values(), key=_priority):
+            if limit is not None and len(selected) >= limit:
+                break
             audit = candidate.route == EligibilityRoute.LOW_DOUBT_AUDIT
             vehicle = candidate.vehicle_id
             reason = None

@@ -25,6 +25,7 @@ class ObservationStore:
         self._source_index = {}
         self._sizes = {}
         self._retained_bytes = 0
+        self.revision = 0
 
     @property
     def retained_bytes(self):
@@ -89,6 +90,7 @@ class ObservationStore:
         self._roots.add(key)
         self._source_index.setdefault(key.source_id, {})[key] = None
         self._lane_index.setdefault(_lane(capture.coverage.scope), {})[key] = None
+        self.revision += 1
         return "accepted"
 
     def relay(self, capture, receipt, now):
@@ -99,6 +101,7 @@ class ObservationStore:
         if ((receipt.sender_id, receipt.sender_episode) not in seen_senders
                 and len(original.relays) < self.limits.relay_receipts):
             self._records[capture.key] = replace(original, relays=(*original.relays, receipt))
+            self.revision += 1
         return "duplicate"
 
     def prune(self, now):
@@ -106,6 +109,7 @@ class ObservationStore:
             if now < record.capture.expires_at:
                 continue
             del self._records[key]
+            self.revision += 1
             self._retained_bytes -= self._sizes.pop(key)
             for index, label in ((self._source_index, key.source_id),
                                  (self._lane_index, _lane(record.capture.coverage.scope))):

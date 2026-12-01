@@ -109,6 +109,8 @@ witnesses through the modeled network.
 Stage 4D adds [pure experimental corroboration](docs/methodologies/M4_MATHEMATICAL_CORROBORATION.md)
 with three comparison methods, provenance grouping, and explainable decision
 gates. The assessor operates on delivered snapshots outside the live scheduler.
+Stage 4E adds [opt-in live hybrid verification](docs/methodologies/M4_LIVE_HYBRID_VERIFICATION.md)
+with Stage 3 handoffs, passive-first sessions and bounded internal outcomes.
 
 ## Tests and evidence
 
