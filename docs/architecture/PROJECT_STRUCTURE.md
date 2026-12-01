@@ -19,7 +19,9 @@
   snapshot. Runtime state is local and ignored in Git. Learning code can
   publish a validated profile snapshot without importing the simulator.
 - `backend.security.m2_traffic.evidence` provides internal, opt-in observations
-  of the existing simulator. `research.experiments.export_features` and
+  of the existing simulator. `backend.api.m2_traffic` projects one selected
+  vehicle's current observations into an opt-in state response. The frontend's
+  `m2-traffic.js` uses the existing state poll. `research.experiments.export_features` and
   `validate_dataset` run or validate offline datasets, with separately joined
   scenario labels and ignored output under `data/traffic_datasets/`.
 - `research.experiments` calls the engine in process for repeatable simulation.

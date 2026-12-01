@@ -4,7 +4,8 @@ M2 evidence is an opt-in observation of the existing simulator. It uses the
 [Stage 2A collector](M2_TRAFFIC_FEATURES.md) and
 [Stage 2B baselines](M2_BASELINE_PREPROCESSING.md) without changing their
 admission rules or the detector. M3 reputation, confidence, recovery and
-enforcement do not consume it. The HTTP API and dashboard do not expose it.
+enforcement do not consume it. The [Stage 2D dashboard](M2_DASHBOARD_INTEGRATION.md)
+can request a selected vehicle's current evidence with an explicit HTTP opt-in.
 
 ## Read the latest evidence
 
@@ -107,8 +108,8 @@ heuristic list can mean there was no usable comparison.
 
 The [dataset workflow](../research/M2_DATASET_EXPORT.md) fits or freezes
 references offline, joins simulated labels separately, and measures the
-cost of evidence capture and export. Stage 2D UI and Stage 3 trust integration
-require separate work and review.
+cost of evidence capture and export. Stage 3 integration requires separate
+work and review.
 
 ## Validation checkpoint
 

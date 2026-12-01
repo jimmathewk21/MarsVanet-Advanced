@@ -10,6 +10,7 @@ import io
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import unittest
+from urllib.parse import urlencode
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from backend.api import server as run
@@ -48,10 +49,106 @@ class HttpTests(unittest.TestCase):
         return status,body,ctype
 
     def test_static_assets(self):
-        for path in ['/','/styles.css','/app.js']:
+        for path in ['/','/styles.css','/app.js','/m2-traffic.js']:
             status,body,ctype=self.request('GET',path)
             self.assertEqual(status,200)
             self.assertGreater(len(body),100)
+
+    def traffic_state(self, vehicle="V07", **tokens):
+        query = urlencode(dict(m2_vehicle=vehicle, **tokens))
+        status, body, _ = self.request('GET', f'/api/state?{query}')
+        self.assertEqual(status, 200)
+        return json.loads(body)
+
+    def test_m2_projection_preserves_default_state_and_report(self):
+        plain = json.loads(self.request('GET', '/api/state')[1])
+        opted_in = self.traffic_state()
+        traffic = opted_in.pop('m2_traffic')
+        self.assertEqual(opted_in, plain)
+        self.assertEqual(traffic['sample_status'], 'collection_disabled')
+        self.assertNotIn('raw', traffic)
+        self.assertNotIn('sample', traffic)
+        self.assertEqual(self.traffic_state('unknown')['m2_traffic']['sample_status'], 'vehicle_unavailable')
+        self.assertEqual(self.request('GET', '/api/state?m2_vehicle=V07&m2_vehicle=V01')[0], 400)
+        self.assertEqual(self.request('GET', '/api/report')[1],
+                         self.request('GET', '/api/report?m2_vehicle=V07')[1])
+
+    def test_m2_settings_persist_and_apply_only_on_new_run(self):
+        all_on = dict(collection=True, preprocessing=True, evidence=True)
+        all_off = dict.fromkeys(all_on, False)
+        status, body, _ = self.request('POST', '/api/m2/settings', all_on)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), dict(active=all_off, next_run=all_on))
+        self.assertEqual(json.loads(run.SETTINGS.read_text())['m2_traffic'], all_on)
+        self.assertEqual(self.request('POST', '/api/m2/settings', dict(all_on, collection=False))[0], 400)
+        with patch.object(run, 'save_profile', side_effect=OSError('simulated disk failure')):
+            self.assertEqual(self.request('POST', '/api/m2/settings', all_off)[0], 500)
+        self.assertEqual(self.traffic_state()['m2_traffic']['settings']['next_run'], all_on)
+
+        self.request('POST', '/api/reset', {})
+        initial = self.traffic_state()['m2_traffic']
+        self.assertEqual(initial['settings']['active'], all_on)
+        self.assertEqual(initial['sample_status'], 'awaiting_observation')
+        short = initial['raw']['windows']['short']['outgoing']
+        self.assertEqual(short['packets'], 0)
+        self.assertIsNone(short['packets_per_second'])
+        self.assertIsNone(short['packet_size_mean_bytes'])
+
+        self.request('POST', '/api/m2/settings', all_off)
+        self.assertEqual(self.traffic_state()['m2_traffic']['settings']['active'], all_on)
+        run.ENGINE = run.SimEngine()
+        run.load_profile()
+        self.assertEqual(self.traffic_state()['m2_traffic']['settings']['active'], all_off)
+
+    def test_m2_structured_projection_and_conditional_poll(self):
+        self.request('POST', '/api/m2/settings', dict(collection=True, preprocessing=True, evidence=True))
+        self.request('POST', '/api/reset', {})
+        for _ in range(50):
+            run.ENGINE.step(.1)
+        initial = self.traffic_state()['m2_traffic']
+        sample = initial['sample']
+        self.assertEqual(sample['evidence_schema'], 'marsnet.m2.evidence.v1')
+        self.assertEqual(sample['window'], 'medium')
+        self.assertEqual(sample['vehicle'], 'V07')
+        self.assertIn('CONTEXT_TRANSITION', sample['reason_codes'])
+        self.assertEqual(sample['heuristic_codes'], [])
+        self.assertEqual(set(initial['raw']['windows']), {'short', 'medium', 'long'})
+        self.assertEqual(sample['features'][0]['unit'], 'packets/s')
+
+        for _ in range(150):
+            run.ENGINE.step(.1)
+        snapshot = self.traffic_state()
+        current = snapshot.pop('m2_traffic')
+        self.assertEqual(snapshot, json.loads(self.request('GET', '/api/state')[1]))
+        baseline = current['sample']['baseline']
+        self.assertEqual(baseline['scope'], 'global')
+        self.assertIn('GLOBAL_BASELINE_FALLBACK', current['sample']['reason_codes'])
+        self.assertEqual(baseline['age_seconds'], current['sample']['window_end'] - baseline['updated_at'])
+        self.assertGreater(current['sample']['reference_statistics']['outgoing_pps']['count'], 0)
+        self.assertTrue({'attacker', 'victim', 'scenario'}.isdisjoint(current))
+        tokens = dict(m2_raw=current['raw_token'], m2_sample=current['sample_token'])
+        unchanged = self.traffic_state(**tokens)['m2_traffic']
+        self.assertNotIn('sample', unchanged)
+        self.assertNotIn('raw', unchanged)
+        selected = self.traffic_state('V11', **tokens)['m2_traffic']
+        self.assertEqual(selected['sample']['vehicle'], 'V11')
+        self.request('POST', '/api/reset', {})
+        reset = self.traffic_state(**tokens)['m2_traffic']
+        self.assertGreater(reset['generation'], current['generation'])
+        self.assertIsNone(reset['sample_token'])
+        self.assertEqual(reset['raw']['time'], 0)
+
+    def test_m2_preprocessing_can_be_viewed_with_evidence_disabled(self):
+        self.request('POST', '/api/m2/settings', dict(collection=True, preprocessing=True, evidence=False))
+        self.request('POST', '/api/reset', {})
+        for _ in range(50):
+            run.ENGINE.step(.1)
+        sample = self.traffic_state('V01')['m2_traffic']['sample']
+        self.assertEqual(sample['baseline']['selection'], 'insufficient_reference')
+        self.assertEqual(sample['feature_schema'], 'marsnet.m2.preprocessing.v1')
+        self.assertNotIn('evidence_schema', sample)
+        self.assertNotIn('reason_codes', sample)
+        self.assertIsNone(run.ENGINE.traffic_evidence)
 
     def test_live_state_contract(self):
         status,body,_=self.request('GET','/api/state')

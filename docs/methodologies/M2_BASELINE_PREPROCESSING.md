@@ -25,9 +25,10 @@ print(sim.preprocessed_traffic("V07"))
 
 With only `traffic_windows`, Stage 2A collects and Stage 2B does not run.
 Preprocessing samples the configured medium window (5 simulated seconds
-by default). The observer uses the simulation clock. Existing HTTP, dashboard,
-status and report payloads are unaffected. Stage 2C will define the structured
-evidence and export contract, including label separation.
+by default). The observer uses the simulation clock. The [Stage 2D dashboard](M2_DASHBOARD_INTEGRATION.md)
+can read a selected vehicle's latest comparison and its selected reference.
+[Stage 2C structured evidence](M2_STRUCTURED_EVIDENCE.md) describes evidence and
+the separate export workflow.
 
 ## Context hierarchy and freshness
 

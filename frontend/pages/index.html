@@ -16,6 +16,7 @@
     </div>
     <nav class="main-nav" aria-label="Main navigation">
       <button class="nav-item active" data-tab="overview">Live simulation</button>
+      <button class="nav-item" data-tab="m2">M2 Traffic Intelligence</button>
       <button class="nav-item" data-tab="policies">SDN Control Center</button>
       <button class="nav-item" data-tab="evidence">Evidence & logs</button>
     </nav>
@@ -33,7 +34,7 @@
       </div>
     </div>
 
-    <section class="kpis" aria-label="Live network statistics">
+    <section class="kpis" id="networkKpis" aria-label="Live network statistics">
       <article class="kpi"><div class="kpi-label">NETWORK PACKETS <span class="kpi-glyph">↗</span></div><div class="kpi-value" id="statSent">—</div><div class="kpi-foot">Total traffic generated <span class="little-dot cyan"></span></div></article>
       <article class="kpi"><div class="kpi-label">PACKET DELIVERY <span class="kpi-glyph">◈</span></div><div class="kpi-value" id="statPdr">—</div><div class="kpi-foot">Legitimate PDR <strong id="statLegit">—</strong></div></article>
       <article class="kpi"><div class="kpi-label">BLOCKED / DROPPED <span class="kpi-glyph">⊘</span></div><div class="kpi-value" id="statDrops">—</div><div class="kpi-foot">Rate-limited <strong id="statMeter">—</strong></div></article>
@@ -79,6 +80,7 @@
               <p id="nodeTrustDecision"></p>
             </details>
             <details class="decision-inspector"><summary>Defense decision inspector</summary><strong>Current victim-UDP preview</strong><p id="nodeDecisionPreview"></p><strong>Latest actual packet decision</strong><p id="nodeLastDecision"></p><small>A preview evaluates installed policies only. Actual decisions include packet observation, token budgets and modeled link outcomes.</small></details></div>
+            <button class="btn btn-ghost small inspector-traffic-link" id="openM2Inspector" type="button">Inspect M2 traffic →</button>
             <div id="rsuInspector" class="rsu-inspector" hidden><p id="rsuCoverage"></p><p id="rsuVehicles"></p><p id="rsuTraffic"></p><p id="rsuBytes"></p><small>Path outcomes are simulated end-to-end decisions on paths containing this RSU, not measured radio or OpenFlow counters.</small></div>
           </article>
         </aside>
@@ -87,6 +89,74 @@
       <div class="bottom-grid">
         <article class="panel traffic-panel"><div class="panel-head"><div><span class="section-tiny">04 / PACKET TELEMETRY</span><h2>Traffic monitor</h2></div><span class="metric-hint">LAST 60 SIMULATED SECONDS</span></div><div class="chart-legend"><span><i class="chart-color accepted"></i>Forwarded</span><span><i class="chart-color discarded"></i>Dropped</span><b id="livePps">0 pkt/s</b></div><div class="chart-wrap"><canvas id="trafficCanvas"></canvas></div></article>
         <article class="panel event-panel"><div class="panel-head"><div><span class="section-tiny">05 / CONTROLLER EVENTS</span><h2>Live decision stream</h2></div><button class="linklike" id="seeEventsBtn">View all ↗</button></div><div id="eventList" class="event-list" aria-live="polite"></div></article>
+      </div>
+    </section>
+
+    <section class="tab-pane hidden" id="tab-m2" aria-label="M2 Traffic Intelligence">
+      <article class="panel m2-panel">
+        <div class="m2-heading">
+          <label>Vehicle <select id="m2Vehicle"></select></label>
+          <dl class="m2-context">
+            <div><dt>Attached RSU</dt><dd id="m2Rsu">—</dd></div>
+            <div><dt>Region</dt><dd id="m2Region">—</dd></div>
+            <div><dt>Current M2 mitigation</dt><dd id="m2Mitigation">—</dd></div>
+          </dl>
+        </div>
+        <details class="m2-settings">
+          <summary>Traffic collection settings <span id="m2ActiveSettings"></span></summary>
+          <p>Preprocessing requires collection. Structured evidence also requires preprocessing. Saved settings apply on Reset, a mobility switch that starts a new run, or app restart.</p>
+          <form id="m2SettingsForm">
+            <label><input id="m2CollectionSetting" type="checkbox"> Collect rolling traffic</label>
+            <label><input id="m2PreprocessingSetting" type="checkbox"> Preprocess medium windows</label>
+            <label><input id="m2EvidenceSetting" type="checkbox"> Generate structured evidence</label>
+            <button id="m2SaveSettings" type="submit" class="btn btn-ghost small" disabled>Save for next run</button>
+          </form>
+          <p id="m2SettingsMessage" role="status"></p>
+        </details>
+      </article>
+      <div class="m2-grid">
+        <article class="panel m2-panel">
+          <div class="panel-head"><h2>Raw rolling observations</h2></div>
+          <div class="m2-body">
+            <p id="m2RawStatus" class="m2-status" role="status">Waiting for simulation state.</p>
+            <div id="m2RawData" hidden>
+              <div class="m2-controls">
+                <label>Window <select id="m2Window"><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select></label>
+                <label>Direction <select id="m2Direction"><option value="outgoing">Offered outgoing</option><option value="incoming">Delivered incoming</option></select></label>
+              </div>
+              <p id="m2RawCoverage" class="m2-meta"></p>
+              <dl class="m2-rates">
+                <div><dt>Packet rate</dt><dd id="m2PacketRate"></dd></div>
+                <div><dt>Byte rate</dt><dd id="m2ByteRate"></dd></div>
+              </dl>
+              <dl class="m2-details" id="m2RawMetrics"></dl>
+            </div>
+          </div>
+        </article>
+        <article class="panel m2-panel">
+          <div class="panel-head"><h2>Medium-window reference &amp; evidence</h2></div>
+          <div class="m2-body">
+            <p id="m2SampleStatus" class="m2-status" role="status">Waiting for simulation state.</p>
+            <div id="m2SampleData" hidden>
+              <p id="m2SampleTiming" class="m2-meta"></p>
+              <p id="m2Quality"></p>
+              <p id="m2Baseline"></p>
+              <p id="m2ReferenceKey" class="m2-meta"></p>
+              <div id="m2StructuredReasons" hidden>
+                <p id="m2QualityCodes" class="m2-codes"></p>
+                <p id="m2HeuristicCodes" class="m2-codes"></p>
+              </div>
+              <label class="m2-feature-picker">Feature <select id="m2Feature"></select></label>
+              <dl class="m2-details" id="m2FeatureMetrics"></dl>
+              <p id="m2FeatureQuality" class="m2-meta"></p>
+              <details class="m2-reference" id="m2ReferenceDetails" hidden>
+                <summary>Feature reference statistics · transformed scale</summary>
+                <dl class="m2-details" id="m2ReferenceMetrics"></dl>
+              </details>
+              <p class="m2-meta">Bounded deviation is a signed comparison from −1 to +1. Quality codes describe observation and reference conditions. Anomaly codes flag statistical patterns.</p>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -170,6 +240,7 @@
   </main>
 </div>
 <div id="toast" class="toast" role="status"></div>
+<script src="/m2-traffic.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

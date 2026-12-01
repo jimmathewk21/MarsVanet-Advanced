@@ -23,8 +23,9 @@ class DashboardContractTests(unittest.TestCase):
     def test_script_references_existing_dashboard_elements(self):
         parser = _Ids()
         parser.feed((FRONTEND / 'pages' / 'index.html').read_text(encoding='utf-8'))
-        script = (FRONTEND / 'scripts' / 'app.js').read_text(encoding='utf-8')
-        references = set(re.findall(r"\$\('([A-Za-z][A-Za-z0-9]*)'\)", script))
+        script = '\n'.join((FRONTEND / 'scripts' / name).read_text(encoding='utf-8')
+                           for name in ('app.js', 'm2-traffic.js'))
+        references = set(re.findall(r"(?:\$\(|m2Text\(|m2Hidden\(|m2Metrics\()'([A-Za-z][A-Za-z0-9]*)'", script))
         self.assertFalse(references - parser.ids, references - parser.ids)
 
     def test_current_static_rule_identity_is_exposed_without_changing_policy(self):

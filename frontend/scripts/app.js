@@ -37,6 +37,7 @@ let currentTab = 'overview';
 let lastMapFrame = 0;
 let timelineAfterId = 0;
 let previewRequestId = 0;
+let stateRunRevision = 0;
 
 function fmtNum(value) { return Intl.NumberFormat('en-US').format(value || 0); }
 function el(tag, className, text) {
@@ -54,10 +55,24 @@ function toast(message, error = false) {
   toastHandle = setTimeout(() => node.classList.remove('show'), 3100);
 }
 async function post(path, data) {
-  const json=await requestJSON(path,data);
-  if(path==='/api/reset' || path==='/api/mobility')timelineAfterId=0;
-  updateState(json);
-  return json;
+  const newRun = path === '/api/reset' || path === '/api/mobility';
+  if (newRun) {
+    stateRunRevision++;
+    m2MutationCount++;
+    m2Invalidate();
+  }
+  try {
+    const json = await requestJSON(path,data);
+    if (newRun) timelineAfterId = 0;
+    updateState(json);
+    return json;
+  } finally {
+    if (newRun) {
+      stateRunRevision++;
+      m2MutationCount--;
+      m2Invalidate();
+    }
+  }
 }
 async function requestJSON(path,data) {
   const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -70,12 +85,15 @@ async function guarded(action, success) {
   try { await action(); if (success) toast(success); } catch (error) { toast(error.message, true); }
 }
 function showTab(name) {
+  const previousTab = currentTab;
   currentTab = name;
   trafficDirty = true;
+  $('networkKpis').classList.toggle('hidden', name === 'm2');
   qa('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.tab === name));
   qa('.tab-pane').forEach(n => n.classList.toggle('hidden', n.id !== `tab-${name}`));
   const info = {
     overview: ['OVERVIEW', 'Network overview', 'A living view of vehicle-to-vehicle and vehicle-to-infrastructure communication.'],
+    m2: ['M2 TRAFFIC', 'M2 Traffic Intelligence', 'Inspect rolling traffic, baseline comparisons, and the selected vehicle’s observation quality.'],
     policies: ['SDN CONTROL CENTER', 'SDN Control Center', 'Inspect simulated policy execution, configure rules, and test hypothetical packets.'],
     evidence: ['EXPERIMENT EVIDENCE', 'Controller evidence', 'Explore simulated throughput, forwarding decisions, and security events.'],
   }[name];
@@ -85,7 +103,10 @@ function showTab(name) {
   $('pageDescription').textContent = info[2];
   if (name === 'policies' && state) { renderRules(); renderRuntimeFlows(); renderControlCenter(); renderEvents(); }
   if (name === 'evidence' && state) { renderReasons(); renderEvents(); }
-  if (name === 'overview' && state) renderEvents();
+  if (name === 'overview' && state) { updateInspector(); renderEvents(); }
+  if (previousTab === 'm2' && name !== 'm2' && state) renderStats();
+  if (name === 'm2') $('m2Vehicle').value = selectedVehicle;
+  if (previousTab !== name && (name === 'm2' || previousTab === 'm2')) m2Invalidate();
 }
 function makeVehicleOptions(select, withAny = false) {
   if (withAny) { const option = el('option', '', 'Any source (*)'); option.value = '*'; select.append(option); }
@@ -102,6 +123,8 @@ function makeVehicleOptions(select, withAny = false) {
   }
 }
 function initializeControls() {
+  initializeM2();
+  $('openM2Inspector').addEventListener('click', () => showTab('m2'));
   makeVehicleOptions($('attackerSelect'));
   makeVehicleOptions($('victimSelect'));
   makeVehicleOptions($('ruleSource'), true);
@@ -392,7 +415,7 @@ function updateState(newState) {
   $('attackerSelect').value = state.attacker;
   $('victimSelect').value = state.victim;
   renderStats();
-  updateInspector();
+  if (currentTab === 'overview') updateInspector();
   const eventHash = state.events.slice(0, 65).map(e => `${e.id}:${e.time}:${e.kind}:${e.message}`).join('|');
   if (eventHash !== lastEventHash) { lastEventHash = eventHash; renderEvents(); }
   if (currentTab === 'policies') { renderRules(); renderRuntimeFlows(); renderControlCenter(); }
@@ -411,13 +434,15 @@ function updateState(newState) {
 }
 function renderStats() {
   const stats = state.stats;
-  $('statSent').textContent = fmtNum(stats.sent);
-  $('statPdr').textContent = `${stats.pdr.toFixed(1)}%`;
-  $('statLegit').textContent = `${stats.legit_pdr.toFixed(1)}%`;
-  $('statDrops').textContent = fmtNum(stats.dropped);
-  $('statMeter').textContent = fmtNum(stats.rate_limited);
-  $('statMitigations').textContent = String(stats.enforced_vehicles);
-  $('statHandovers').textContent = fmtNum(stats.handovers);
+  if (currentTab !== 'm2') {
+    $('statSent').textContent = fmtNum(stats.sent);
+    $('statPdr').textContent = `${stats.pdr.toFixed(1)}%`;
+    $('statLegit').textContent = `${stats.legit_pdr.toFixed(1)}%`;
+    $('statDrops').textContent = fmtNum(stats.dropped);
+    $('statMeter').textContent = fmtNum(stats.rate_limited);
+    $('statMitigations').textContent = String(stats.enforced_vehicles);
+    $('statHandovers').textContent = fmtNum(stats.handovers);
+  }
   const s = Math.floor(state.time);
   $('simClock').textContent = `T + ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
   $('pauseText').textContent = state.running ? 'Pause' : 'Resume';
@@ -441,7 +466,9 @@ function renderStats() {
 function updateInspector() {
   if (!state) return;
   const rsu=state.rsus.find(r=>r.id===selectedRsu);
-  $('vehicleInspector').hidden=Boolean(rsu);$('rsuInspector').hidden=!rsu;
+  const vehicle = state.vehicles?.find(v => v.id === selectedVehicle);
+  $('vehicleInspector').hidden=Boolean(rsu) || !vehicle;$('rsuInspector').hidden=!rsu;
+  $('openM2Inspector').hidden = Boolean(rsu) || !vehicle;
   if(rsu){
     $('inspectorTitle').textContent=rsu.id;
     $('nodeBadge').textContent='ROADSIDE UNIT';$('nodeBadge').classList.toggle('disconnected',false);
@@ -452,7 +479,12 @@ function updateInspector() {
     $('rsuBytes').textContent=`${fmtNum(traffic.delivered_bytes)} bytes on successful modeled paths`;
     return;
   }
-  const vehicle = state.vehicles.find(v => v.id === selectedVehicle) || state.vehicles[0];
+  if (!vehicle) {
+    $('inspectorTitle').textContent = `Vehicle ${selectedVehicle}`;
+    $('nodeBadge').textContent = 'UNAVAILABLE';
+    $('nodeBadge').classList.toggle('disconnected', true);
+    return;
+  }
   $('inspectorTitle').textContent = `Vehicle ${vehicle.id}`;
   $('vehicleId').textContent = vehicle.id;
   $('vehicleLocation').textContent = `x ${Math.round(vehicle.x)}m · y ${Math.round(vehicle.y)}m · ${state.packet_schema?.node_ips[vehicle.id] || 'modeled node'}`;
@@ -891,11 +923,23 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 async function poll() {
+  const revision = stateRunRevision;
+  const request = m2PollRequest();
   try {
-    const response=await fetch('/api/state',{cache:'no-store'});
+    const response=await fetch(request?.path || '/api/state',{cache:'no-store'});
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
-    updateState(await response.json());
-  } catch(e) { $('connDot').classList.add('offline');$('connText').textContent='DISCONNECTED'; }
+    const snapshot = await response.json();
+    if (revision !== stateRunRevision || m2MutationCount) return;
+    if (request) {
+      const {m2_traffic: traffic, ...stateSnapshot} = snapshot;
+      updateState(stateSnapshot);
+      acceptM2(request, traffic);
+    } else updateState(snapshot);
+  } catch(e) {
+    if (revision !== stateRunRevision) return;
+    $('connDot').classList.add('offline');$('connText').textContent='DISCONNECTED';
+    if (m2Current(request)) m2Invalidate('Connection unavailable. Retrying traffic observations.');
+  }
   finally { setTimeout(poll,450); }
 }
 document.addEventListener('DOMContentLoaded',()=>{

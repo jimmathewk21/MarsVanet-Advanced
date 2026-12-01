@@ -16,8 +16,9 @@ import socket
 import threading
 import time
 import webbrowser
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
+from backend.api.m2_traffic import parse_settings, settings_flags, settings_view, traffic_view
 from backend.core.engine import SimEngine
 from backend.paths import FRONTEND, PROFILE_DB, ROOT as BASE, SETTINGS_PATH
 from backend.storage.trust_profiles import load_local_catalog
@@ -28,6 +29,7 @@ UI_FILES = {
     "/": FRONTEND / "pages" / "index.html",
     "/index.html": FRONTEND / "pages" / "index.html",
     "/app.js": FRONTEND / "scripts" / "app.js",
+    "/m2-traffic.js": FRONTEND / "scripts" / "m2-traffic.js",
     "/styles.css": FRONTEND / "styles" / "styles.css",
 }
 ENGINE = SimEngine()
@@ -62,11 +64,16 @@ def load_profile():
         if len(rules)>100:raise ValueError('100 rules maximum')
         normalized=[ENGINE._validated_rule(rule,str(rule['id'])) for rule in rules]
         if len({r['id'] for r in normalized})!=len(normalized):raise ValueError('Duplicate rule IDs in saved profile')
+        traffic = (parse_settings(obj["m2_traffic"], ENGINE.traffic_settings())
+                   if "m2_traffic" in obj else None)
         ENGINE.set_config(candidate.config)
         ENGINE.rules=normalized
         numbers = [int(r["id"].split("-")[-1]) for r in ENGINE.rules
                    if r["id"].startswith("rule-") and r["id"].split("-")[-1].isdigit()]
         ENGINE.next_rule = max(numbers, default=0) + 1
+        if traffic is not None:
+            ENGINE.configure_traffic_for_new_run(*traffic)
+            ENGINE.next_traffic_settings = traffic
         print(f"Loaded {len(ENGINE.rules)} user-configured flow rules")
     except (ValueError, TypeError, KeyError, OSError) as exc:
         print(f"Warning: invalid controller_settings.json ({exc}); using defaults")
@@ -79,6 +86,8 @@ def load_profile():
 def save_profile():
     current = ENGINE.status()
     output = {"config": current["config"], "rules": current["rules"]}
+    if ENGINE.next_traffic_settings is not None:
+        output["m2_traffic"] = settings_flags(ENGINE.next_traffic_settings)
     SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     temp = SETTINGS.with_suffix(".json.tmp")
     temp.write_text(json.dumps(output, indent=2), encoding="utf-8")
@@ -153,8 +162,21 @@ class Handler(BaseHTTPRequestHandler):
         return value
 
     def do_GET(self):
-        path = urlparse(self.path).path
+        url = urlparse(self.path)
+        path = url.path
         if path == "/api/state":
+            params = parse_qs(url.query, keep_blank_values=True)
+            if "m2_vehicle" in params:
+                selected = params["m2_vehicle"]
+                if len(selected) != 1 or not selected[0] or len(selected[0]) > 32:
+                    return self._json({"error": "Expected one selected M2 vehicle"}, 400)
+                with ENGINE.lock:
+                    snapshot = ENGINE.status()
+                    snapshot["m2_traffic"] = traffic_view(
+                        ENGINE, selected[0], params.get("m2_raw", [None])[0],
+                        params.get("m2_sample", [None])[0],
+                    )
+                return self._json(snapshot)
             return self._json(ENGINE.status())
         if path == "/api/report":
             return self._json(ENGINE.simulation_report(), attachment="marsvanet-simulation-report.json")
@@ -188,6 +210,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(ENGINE.preview_packet(data))
             if path == '/api/rules-analyze':
                 return self._json(ENGINE.analyze_rule(data))
+            if path == '/api/m2/settings':
+                settings = parse_settings(data, ENGINE.next_traffic_settings or ENGINE.traffic_settings())
+                backup = {"next_traffic_settings": ENGINE.next_traffic_settings}
+                ENGINE.next_traffic_settings = settings
+                save_profile()
+                return self._json(settings_view(ENGINE))
             if path.startswith('/api/rules') or path == '/api/config':
                 names=('config','rules','next_rule','vehicles','rsu_meter_buckets','events',
                        'event_sequence','flow_stats','last_decisions','m2_config','handover_times')

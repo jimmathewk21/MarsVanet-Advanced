@@ -44,3 +44,9 @@ and heap profiling, and interaction timing at 1x and higher speeds. No claim is
 made that these finite checks identify every cause of the reported slowdown.
 Estimated dashboard completion: 90%; approximately 2–4 engineering hours remain
 for visual verification and sustained browser profiling.
+
+## Stage 2D follow-up
+
+The M2 Traffic Intelligence tab uses the existing state polling loop and
+updates stable DOM cells. Chrome validation and payload measurements for the
+M2 view are recorded in the [Stage 2D integration guide](../methodologies/M2_DASHBOARD_INTEGRATION.md).

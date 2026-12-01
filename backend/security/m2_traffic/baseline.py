@@ -265,6 +265,10 @@ class TrafficPreprocessing:
             state.last_alarm = now
             state.clean = 0
 
+    def context_changed_since(self, vehicle, time):
+        """Whether a later observed motion context supersedes a cached reading."""
+        return self._states[vehicle].motion_since > time + TIME_EPSILON
+
     def tick(self, now, collector, *, defenses_available, unsafe_sources):
         for vehicle, record in collector.vehicles.items():
             state = self._states[vehicle]

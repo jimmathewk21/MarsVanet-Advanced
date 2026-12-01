@@ -84,6 +84,8 @@ class SimEngine:
         self.speed_factor = 1.0
         self.t = 0.0
         self.tick_index = 0
+        self.traffic_generation = 0
+        self.next_traffic_settings = None
         self.config = deepcopy(DEFAULT_CONFIG)
         self.trust_catalog = trust_catalog
         self.m2_config = detector_config(self.config)
@@ -119,6 +121,12 @@ class SimEngine:
         self.visual_rng = random.Random(seed)
         self.handover_times = deque()
         self._initialize_vehicles()
+        self.configure_traffic_for_new_run(traffic_windows, baseline_settings, evidence_settings)
+        self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
+        self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
+
+    def configure_traffic_for_new_run(self, traffic_windows, baseline_settings, evidence_settings):
+        """Initialize the observation pipeline during engine construction or server startup."""
         self.traffic_features = (TrafficFeatures(self.vehicles, traffic_windows)
                                  if traffic_windows is not None else None)
         self._collect_traffic_motion()
@@ -131,8 +139,28 @@ class SimEngine:
         if evidence_settings is not None and self.traffic_preprocessing is None:
             raise ValueError("Traffic evidence requires traffic preprocessing")
         self.traffic_evidence = EvidenceStore(evidence_settings) if evidence_settings is not None else None
-        self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
-        self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
+
+    def traffic_settings(self):
+        return (
+            self.traffic_features.lengths if self.traffic_features is not None else None,
+            self.traffic_preprocessing.settings if self.traffic_preprocessing is not None else None,
+            self.traffic_evidence.settings if self.traffic_evidence is not None else None,
+        )
+
+    def _fresh_run(self):
+        windows, baseline, evidence = self.next_traffic_settings or self.traffic_settings()
+        return SimEngine(seed=self.seed, mobility_model=self.mobility_model, trust_catalog=self.trust_catalog,
+                         traffic_windows=windows, baseline_settings=baseline, evidence_settings=evidence)
+
+    def _reset_traffic_evidence(self, fresh):
+        self.traffic_generation += 1
+        if self.traffic_evidence is not None and fresh.traffic_evidence is not None and (
+                self.traffic_evidence.settings == fresh.traffic_evidence.settings):
+            self.traffic_evidence.clear()
+        else:
+            self.traffic_evidence = fresh.traffic_evidence
+            if self.traffic_evidence is not None:
+                self.traffic_evidence.generation = self.traffic_generation
 
     def _initialize_vehicles(self):
         positions = [(0, .05), (1, .58), (2, .13), (0, .45), (1, .12), (2, .65),
@@ -994,12 +1022,7 @@ class SimEngine:
             cfg, rules, next_rule = deepcopy(self.config), deepcopy(self.rules), self.next_rule
             old_mode = self.mobility_mode
             if self.sumo_bridge: self.sumo_bridge.close()
-            fresh = SimEngine(seed=self.seed, mobility_model=self.mobility_model,
-                              trust_catalog=self.trust_catalog,
-                              traffic_windows=(self.traffic_features.lengths
-                                               if self.traffic_features is not None else None),
-                              baseline_settings=(self.traffic_preprocessing.settings
-                                                 if self.traffic_preprocessing is not None else None))
+            fresh = self._fresh_run()
             fresh.set_config(cfg)
             fresh._associate(initial=True)
             fresh.rsu_tokens = {r["id"]: cfg["rsu_backhaul_mbps"] * 125000 * .25
@@ -1012,8 +1035,7 @@ class SimEngine:
                          "junction_claims", "merge_claims", "mobility_waits", "traffic_features",
                          "traffic_preprocessing"):
                 setattr(self, attr, getattr(fresh, attr))
-            if self.traffic_evidence is not None:
-                self.traffic_evidence.clear()
+            self._reset_traffic_evidence(fresh)
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = "builtin", None
             if old_mode == "sumo":
@@ -1050,12 +1072,7 @@ class SimEngine:
             if self.sumo_bridge: self.sumo_bridge.close()
             # Reset counters on mobility-engine changes: mixing runs is misleading.
             cfg, rules, next_rule = deepcopy(self.config), deepcopy(self.rules), self.next_rule
-            fresh = SimEngine(seed=self.seed, mobility_model=self.mobility_model,
-                              trust_catalog=self.trust_catalog,
-                              traffic_windows=(self.traffic_features.lengths
-                                               if self.traffic_features is not None else None),
-                              baseline_settings=(self.traffic_preprocessing.settings
-                                                 if self.traffic_preprocessing is not None else None))
+            fresh = self._fresh_run()
             fresh.set_config(cfg)
             fresh._associate(initial=True)
             fresh.rsu_tokens = {r["id"]: cfg["rsu_backhaul_mbps"] * 125000 * .25
@@ -1068,8 +1085,7 @@ class SimEngine:
                          "junction_claims", "merge_claims", "mobility_waits", "traffic_features",
                          "traffic_preprocessing"):
                 setattr(self, attr, getattr(fresh, attr))
-            if self.traffic_evidence is not None:
-                self.traffic_evidence.clear()
+            self._reset_traffic_evidence(fresh)
             self.config, self.rules, self.next_rule = cfg, rules, next_rule
             self.mobility_mode, self.sumo_bridge = mode, provider
             if provider:

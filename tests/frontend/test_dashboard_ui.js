@@ -6,11 +6,17 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'app.js'), 'utf8');
+const m2Source = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'm2-traffic.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'pages', 'index.html'), 'utf8');
 const nodes = new Map();
 const document = {
   addEventListener() {},
-  createElement(tag){return {tagName:tag,children:[],textContent:'',append(...children){this.children.push(...children);}};},
+  createElement(tag){return {
+    tagName:tag,children:[],textContent:'',
+    get firstElementChild(){return this.children[0];},
+    get lastElementChild(){return this.children.at(-1);},
+    append(...children){this.children.push(...children);},
+  };},
   getElementById(id) {
     if (!nodes.has(id)) nodes.set(id, {
       hidden: true, textContent: '',
@@ -21,9 +27,101 @@ const document = {
     return nodes.get(id);
   },
 };
-const context = vm.createContext({document, console});
+const context = vm.createContext({document, console, URLSearchParams});
+vm.runInContext(m2Source, context);
 vm.runInContext(source, context);
 const call = (expression) => vm.runInContext(expression, context);
+
+function m2Fixture() {
+  for (const id of ['m2RawMetrics','m2FeatureMetrics','m2ReferenceMetrics','m2Feature','m2Window','m2Direction']) {
+    const node = document.createElement('div');
+    node.replaceChildren = (...children) => { node.children = children; };
+    Object.defineProperty(node, 'options', {get: () => node.children});
+    nodes.set(id, node);
+  }
+  nodes.get('m2Window').value = 'short';
+  nodes.get('m2Direction').value = 'outgoing';
+  document.hidden = false;
+  call("currentTab='m2'; selectedVehicle='V07'; m2Invalidate()");
+  const flags = {collection:true, preprocessing:true, evidence:true};
+  context.m2Fixture = {
+    schema:'marsnet.m2.dashboard.v1', session:'test', generation:0, time:20, vehicle:'V07', active:true,
+    settings:{active:flags, next_run:flags}, m2_state:'NORMAL', context:{rsu:'RSU-2',region:'east'},
+    raw_token:'raw-v07', sample_token:'sample-v07', sample_status:'available', sample_age_seconds:0,
+    raw:{time:20, windows:{short:{window_seconds:1,observed_seconds:1,quality:'complete',
+      outgoing:{packets:0,packets_per_second:0,bytes_per_second:0,mean_interarrival_seconds:null}}}},
+    sample:{vehicle:'V07', window:'medium', window_start:15, window_end:20, window_seconds:5,
+      evidence_schema:'marsnet.m2.evidence.v1', feature_schema:'marsnet.m2.preprocessing.v1', m2_state:'NORMAL',
+      key:['global',5], reason_codes:['GLOBAL_BASELINE_FALLBACK'], heuristic_codes:['ELEVATED_PACKET_RATE'],
+      quality:{observation:'complete',observed_seconds:5,coverage:1,valid:true,context_stable:true},
+      baseline:{scope:'global',version:'runtime-v1',key:['global',5],sample_count:6,distinct_vehicles:3,
+        age_seconds:5,updated_at:15,context_coverage:2},
+      features:[{name:'outgoing_pps',raw:0,unit:'packets/s',scale:'log1p',preprocessed:0,
+        standardized:null,deviation:0,baseline_sample_sufficient:true}],
+      reference_statistics:{outgoing_pps:{count:6,vehicles:3,mean:0,median:0,std:0,mad:0}}},
+  };
+}
+
+test('M2 renders zero, missing observations, baseline fallback and separate code lists', () => {
+  m2Fixture();
+  call("acceptM2(m2PollRequest(), m2Fixture)");
+  assert.equal(document.getElementById('m2PacketRate').textContent, '0 packets/s');
+  assert.equal(nodes.get('m2RawMetrics').children[4].lastElementChild.textContent, 'Insufficient observations');
+  assert.equal(nodes.get('m2FeatureMetrics').children[2].lastElementChild.textContent, 'Unavailable');
+  assert.equal(nodes.get('m2FeatureMetrics').children[3].lastElementChild.textContent, '0');
+  assert.match(document.getElementById('m2Baseline').textContent,/global reference \(fallback\).*age 5 s/);
+  assert.match(document.getElementById('m2QualityCodes').textContent,/GLOBAL_BASELINE_FALLBACK/);
+  assert.match(document.getElementById('m2HeuristicCodes').textContent,/ELEVATED_PACKET_RATE/);
+  assert.match(document.getElementById('m2ReferenceKey').textContent,/runtime-v1.*updated at T\+15 s/);
+  assert.equal(nodes.get('m2ReferenceMetrics').children.length, 0);
+  call("$('m2ReferenceDetails').open=true; renderM2()");
+  assert.equal(nodes.get('m2ReferenceMetrics').children[2].lastElementChild.textContent, '0');
+  call("$('m2ReferenceDetails').open=false");
+  const rows = nodes.get('m2RawMetrics').children.slice();
+  const options = nodes.get('m2Feature').options;
+  call("acceptM2(m2PollRequest(), {...m2Fixture, raw:undefined, sample:undefined})");
+  assert.equal(nodes.get('m2RawMetrics').children[0], rows[0]);
+  assert.equal(nodes.get('m2Feature').options, options);
+  assert.match(call("m2PollRequest().path"), /m2_raw=raw-v07.*m2_sample=sample-v07/);
+});
+
+test('M2 ignores prior selection and run responses and clears empty or failed snapshots', () => {
+  m2Fixture();
+  call("globalThis.oldM2Request=m2PollRequest(); acceptM2(oldM2Request,m2Fixture)");
+  call("selectedVehicle='V01'; m2Invalidate(); acceptM2(oldM2Request,m2Fixture)");
+  assert.equal(document.getElementById('m2SampleData').hidden, true);
+  call("selectedVehicle='V07'; m2Invalidate(); acceptM2(oldM2Request,m2Fixture)");
+  assert.equal(document.getElementById('m2RawData').hidden, true);
+  call("acceptM2(m2PollRequest(), {...m2Fixture,time:0,generation:1,sample_token:null,sample_status:'awaiting_observation'})");
+  call("acceptM2(m2PollRequest(),m2Fixture)");
+  assert.equal(document.getElementById('m2SampleData').hidden, true);
+  assert.match(document.getElementById('m2SampleStatus').textContent,/first eligible/);
+  call("acceptM2(m2PollRequest(), {...m2Fixture,generation:1,time:7,sample_token:null,sample_status:'stale_evidence'})");
+  assert.match(document.getElementById('m2SampleStatus').textContent,/stale/);
+  call("acceptM2(m2PollRequest(), {...m2Fixture,generation:1,time:5})");
+  assert.match(document.getElementById('m2SampleStatus').textContent,/stale/);
+  call("acceptM2(m2PollRequest(), {...m2Fixture,generation:1,time:8,sample:{...m2Fixture.sample,features:[null]}})");
+  assert.match(document.getElementById('m2SampleStatus').textContent,/evidence unavailable/);
+  call("acceptM2(m2PollRequest(), null)");
+  assert.match(document.getElementById('m2SampleStatus').textContent,/snapshot unavailable/);
+  call("m2Invalidate('Connection unavailable. Retrying traffic observations.')");
+  assert.equal(document.getElementById('m2RawData').hidden, true);
+  assert.match(document.getElementById('m2SampleStatus').textContent,/Connection unavailable/);
+});
+
+test('M2 piggybacks on the visible state poll and disables dependent settings', () => {
+  m2Fixture();
+  call("acceptM2(m2PollRequest(),m2Fixture); $('m2CollectionSetting').checked=false; syncM2Options()");
+  assert.equal(document.getElementById('m2PreprocessingSetting').checked, false);
+  assert.equal(document.getElementById('m2EvidenceSetting').disabled, true);
+  assert.equal(document.getElementById('m2SaveSettings').disabled, false);
+  document.hidden = true;
+  assert.equal(call("m2PollRequest()"), null);
+  document.hidden = false;
+  assert.equal(call("currentTab='policies'; m2PollRequest()"), null);
+  assert.equal(call("currentTab='m2'; m2MutationCount=1; m2PollRequest()"), null);
+  call("currentTab='overview'; m2MutationCount=0; m2Invalidate()");
+});
 
 test('adaptive inspector distinguishes the current region and last evidence region', () => {
   context.trustFixture = {
