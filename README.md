@@ -106,6 +106,9 @@ prepare claims for the [passive-first design](docs/methodologies/HYBRID_VERIFICA
 Stage 4C adds [synthetic sensors and passive/active evidence collection](docs/methodologies/M4_HYBRID_EVIDENCE_COLLECTION.md).
 Research callers can inspect delivered observations and explicitly query
 witnesses through the modeled network.
+Stage 4D adds [pure experimental corroboration](docs/methodologies/M4_MATHEMATICAL_CORROBORATION.md)
+with three comparison methods, provenance grouping, and explainable decision
+gates. The assessor operates on delivered snapshots outside the live scheduler.
 
 ## Tests and evidence
 

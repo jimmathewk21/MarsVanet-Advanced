@@ -4,7 +4,7 @@ Stage 4C implements the collection primitives for the
 [passive-first design](HYBRID_VERIFICATION_ARCHITECTURE.md). A delivered claim
 can be inspected against delivered, time-applicable observations. An explicit
 in-process caller can discover witnesses and send bounded queries. Stage 4D
-owns corroboration and evidence-strength rules, and Stage 4E owns automatic
+provides a [pure experimental assessor](M4_MATHEMATICAL_CORROBORATION.md), and Stage 4E owns automatic
 passive-to-active decisions, live scheduler handoffs and verification sessions.
 
 ## Synthetic environment and sensors

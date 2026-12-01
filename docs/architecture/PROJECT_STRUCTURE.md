@@ -47,6 +47,10 @@
   truth and sensor simulation live under `research.synthetic_m4` and are
   absent from runtime evidence inputs. See the
   [hybrid collection methodology](../methodologies/M4_HYBRID_EVIDENCE_COLLECTION.md).
+- Stage 4D uses `backend.security.m4.corroboration` for pure assessment,
+  `independence` for dependency grouping and `assessment` for typed settings
+  and outputs. The engine and scheduler do not call these modules. See the
+  [corroboration methodology](../methodologies/M4_MATHEMATICAL_CORROBORATION.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,
