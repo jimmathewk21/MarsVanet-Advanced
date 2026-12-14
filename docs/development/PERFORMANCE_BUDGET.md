@@ -70,3 +70,10 @@ Shadow p99 from eligible routine observation through authorized in-process
 read was 115.9–132.0 µs over the four base cells. The separate 128-identity
 presence proxy measured 550.8 µs p99 and 1,077,020 peak traced bytes.
 Scope and transport limitations are in the [Stage 6 report](../research/STAGE6_PROTOCOL.md).
+
+The Stage 6 joint follow-up used 25.625 CPU seconds for its timed 36-cell
+matrix. Worst per-cell p99 was 152.4 µs for evidence processing and
+154.6 µs for authorized in-process availability. The synthetic portable
+inference fixture measured 7.5 µs p99 for supported inputs and 3.6 µs
+for abstentions. The [follow-up report](../research/STAGE6_PROTOCOL.md#joint-follow-up-results)
+records sample counts and distinguishes the fixture from fitted inference.

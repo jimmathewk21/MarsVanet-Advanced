@@ -62,3 +62,9 @@ Resume from the [Stage 6 protocol and results](../research/STAGE6_PROTOCOL.md).
 The first reproducible pilot is available. Confirmatory fitting, held-out
 evaluation, native networking and live promotion have separate prerequisites.
 The local milestone commit policy is recorded in [AGENTS.md](../../AGENTS.md).
+
+The joint follow-up is complete for its exploratory budget. Before unsealing
+held-out workloads, establish independent regional adjudication and evidence
+coverage and a supported candidate that improves the predeclared control
+objective. Continue to use the documented fallback for regional Beta.
+An isolated Linux testbed is still needed for Mininet-WiFi, OVS, and Ryu.

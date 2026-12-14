@@ -34,3 +34,21 @@ shadow mode and no observed improvement in safety delivery or mitigation
 timing for candidate enforcement. Retain the candidate in shadow mode.
 Independent model targets, regional Beta definitions, and weighted audit
 selection remain open.
+
+## Approved follow-up to the exploratory milestone
+
+- Derive Alpha, Beta and K recommendations from joint, safety-constrained
+  comparisons of independently scored simulation outcomes within the existing
+  mathematical bounds. A joint preference is conditional on the tested
+  workloads and does not assign three universally correct labels. Retain the
+  deterministic baseline when advantage is ambiguous or too costly.
+- Candidate regional Beta inputs are independently supported attack rate,
+  severity, recurrence, observation coverage and behavioral stability.
+  Compare coverage as an eligibility gate with an isolated recovery adjustment.
+  The input list leaves the mapping to the earlier Beta equation open.
+  Preserve that equation and the deterministic fallback.
+- Separate exploratory selection, training, calibration and final held-out
+  evaluation. Fit only if independently justified targets and coverage support
+  it. Keep scenario truth exclusively offline.
+- Keep independent M1–M4 protections, bounded publication and manual GitHub
+  pushes. Experimental success does not authorize live enforcement promotion.

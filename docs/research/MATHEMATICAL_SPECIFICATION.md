@@ -128,3 +128,38 @@ The [Stage 6 exploratory validation](STAGE6_PROTOCOL.md) reuses these
 definitions. Its isolated candidate engine reads the existing candidate
 confirmation and reputation gates for the simulator-only comparison.
 The serving application retains its existing enforcement.
+
+## Stage 6 regional Beta candidate input contract
+
+The isolated prototype reuses the Stage 5 regional incident authority,
+root/group independence, deduplication, delay, exposure, and decay.
+Its stream is limited to separately adjudicated attacks. An obstacle
+claim, a score, a denial decision, or an unclassified incident supplies
+no attack classification. Attack admissions are monotonic per region,
+and the inherited admissible observation age is one regional half-life.
+Coverage is supplied separately as the aggregate of observed vehicle
+exposure in a scoped association cohort. A claim of coverage reflects
+the ability to adjudicate both detected and absent attacks.
+
+| Input | Unit and normalization | Support or missingness |
+| --- | --- | --- |
+| Independently supported attack rate | Exponentially weighted attack count divided by compatible weighted associated vehicle-hours, multiplied by 1,000. Optional provisional normalization is rate / (rate + 1,000). | Use the inherited 0.005 weighted vehicle-hour floor and fresh coverage at least 0.60. Supported coverage with no admitted attacks gives measured zero. |
+| Regional attack severity | Weighted mean on the existing 0–1 severity scale. The numerator reuses the severity sum used by Alpha. | At least one effective weighted attack under eligible coverage. Conditional mean is unavailable with no attacks. |
+| Regional attack recurrence | 0–1 share of weighted attacks following a prior distinct attack in the same region within one half-life. Simultaneous events do not count as temporal recurrence. | At least two effective weighted attacks under eligible coverage. This measures regional temporal recurrence rather than repeat-offender identity. |
+| Observation coverage | Weighted observed vehicle-hours divided by weighted associated vehicle-hours on the same interval. | Fresh independent coverage expires after one publication interval by default. Below the exposure floor the ratio is unavailable. |
+| Regional behavioral stability | Vehicle-hour-weighted mean of eligible routine individual stability in the covered cohort, normalized by comparable hours. | At least 0.005 comparable weighted hours under eligible coverage. Ineligible and missing cohorts contribute no stability credit. |
+
+The default exponential half-life is 120 simulated seconds. Compatible
+interval counts and exposure use end-of-interval weight as in Stage 5.
+Publication defaults to five simulated seconds. A rate remains conditional
+on the modeled coverage and adjudication scope. The evidence gates and the
+normalization scale are provisional. The prototype publishes only regional
+aggregates, scoped by region, revision and simulation time.
+
+Coverage placement was compared under a fixed synthetic adjustment. The
+gate uses the full supplied adjustment after qualification. The weighting
+alternative scales that adjustment by coverage above the same threshold.
+Both abstain below that threshold or on stale evidence. Assign no mapping
+from these experimental inputs to the earlier `A_r`, `O`, `P`, `E`
+symbols. The serving runtime continues to use its deterministic Beta
+fallback and does not import the prototype.

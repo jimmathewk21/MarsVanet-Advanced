@@ -8,6 +8,56 @@ Readiness repeated four replays and passed eight focused Python and 31 JS
 tests. The eight-second paired smoke preserved 360/361 safety deliveries
 and 129,400 delivered bytes. No held-out samples were examined.
 
+### Joint optimization follow-up protocol
+
+The follow-up starts from `aff989c`. The experiment varies the existing
+individual Alpha gain (0 or .5), individual Beta gain (0 or 1), and the
+existing candidate K range (3–5 or 5–10) jointly, with the current Stage 5
+settings as the matched control. This is a full factorial over only eight
+predeclared configurations. Alpha stays within .01–.33, Beta within
+.02–.25, and K within 1–1000. Regional Alpha or Beta fitting is a separate
+question. The gains compare policy configurations and supply no per-region
+supervision.
+
+Use two exploratory seeds (81 and 82) and two workloads (constrained benign
+and combined), 45 simulated seconds per cell, one worker, at most 36 cells
+and 2 MiB of measurement records. The attack is active from 5 to 20 seconds
+in the combined workload. Inspect eligible-to-authorized-read latency,
+evidence processing, CPU, observed payload bytes and separately traced
+Python memory for the deterministic reference only. Do not fold tracing
+overhead into timed comparisons. Regional incident and RF experiments remain
+isolated. No fitting or final held-out evaluation is planned for this pilot.
+
+Compare paired run-level outcomes against the current deterministic
+candidate. Reject a configuration if any matched run loses safety deliveries,
+loses legitimate payload bytes, increases legitimate-source mitigation,
+or extends post-attack throttling. Require zero additional simulated protocol
+traffic, and retain the 100 ms tick envelope. Use median CPU across paired
+runs with a provisional 25% overhead tolerance for this pilot, and compare
+publication p99 against a provisional 1 ms engineering ceiling. Report exact
+latencies and dependence on host load. These engineering screens are not
+coverage or efficacy claims.
+
+Among eligible configurations, require at least a one percentage-point
+improvement in mean attack-payload denial across the two attack seeds, with
+no loss of attack-detection recall or increased mitigation onset delay in
+either. The recovery comparison uses elapsed time to release mitigation
+and recovery credit after attack cessation. Report confidence as bounded
+evidence support, with the support cap and useful coverage checks rather than
+calibration as a probability of innocence. Record precision, recall, false
+alert exposure, CPU and availability as separate outcomes. If candidates
+are within one percentage point of each other on denial, prefer fewer
+active gain terms and then lower measured CPU.
+
+This exploratory selection cannot establish target independence or a
+meaningful RF advantage. A frozen winner could advance to separate
+calibration workloads and then group-isolated held-out seeds, subject to
+enough independent variation and out-of-support reporting. Reserve seed
+ranges 101–120 (training), 121–130 (calibration) and 141–150 (final) as
+unexecuted allocation space. Group corresponding workloads, regions and
+related runs before preprocessing. No seed reservation by itself establishes
+an independent regional label corpus.
+
 This first pilot is exploratory. The independent unit is a seeded simulation
 run. Compare modes within the same seed and scenario. The packets, ticks and
 windows within a run are correlated. Keep unknown decisions and missing
@@ -133,3 +183,68 @@ historical tests, plus 31 JavaScript tests. All four existing replay hashes
 matched. Resuming the same pilot reused completed runs and revalidated the
 dataset artifacts. Browser UI checks were unnecessary for this offline
 milestone. Linux native validation and Graphify regeneration were unavailable.
+
+## Joint follow-up results
+
+The 36-cell sweep completed on Windows 11 and CPython 3.12.7. All eight
+joint configurations tied the reference on every paired traffic and alert
+count. Attack-payload denial was 92.708% and 92.750% across the two combined
+seeds, with a paired difference of exactly zero. The combined runs detected
+148/150 attack-source ticks, and pre-existing mitigation persisted through
+the 25-second recovery observation window. Release times are right-censored.
+No previously unexposed vehicle incurred mitigation. The lowest and highest
+last recovery-credit scores for the combined workloads were .10 and .28.
+That score spread did not lead to earlier release or more legitimate
+delivery. All cells had supported behavior for 12/12 vehicles at the end.
+The frozen selection is the deterministic reference. Calibration and final
+held-out groups remain unopened. No RF training, calibrated parameter
+labels, or efficacy superiority claim resulted.
+
+| Metric | Measured range of per-cell p50 / p95 / p99 (µs) |
+| --- | --- |
+| Evidence update | 43.6–52.6 / 74.1–91.5 / 96.4–152.4 |
+| Eligible observation to authorized in-process read | 44.8–53.9 / 76.3–93.8 / 98.9–154.6 |
+| Simulation tick | 920.6–1,565.6 / 3,042.4–4,385.3 / 3,891.7–5,892.0 |
+
+The sweep used 25.625 process CPU seconds over 38,007 published-observation
+samples. Matched median CPU ratios were .944–1.039 relative to the
+deterministic reference. The separate traced reference run reached 944,776
+bytes peak and retained 29,132 bytes after collection. No cells added
+protocol bytes or ran learned inference. Prior scaling results remain the
+larger-population proxy. Training cost and queue/transport latency for a
+fitted policy remain unmeasured.
+
+The portable evaluator fixture used 16 trees of depth five and 1,024
+samples per input class. Supported input p50/p95/p99 was 5.9/6.1/7.5 µs.
+Out-of-support input p50/p95/p99 was 2.3/2.4/3.6 µs. This measures a
+synthetic inference kernel without a worker queue, model fitting, or
+prediction-quality claims. The regional fixture distinguishes unavailable
+coverage, supported zero attacks, supported nonzero evidence, and stale
+evidence. With a fixed test-only adjustment of .4 and Beta .10 at
+78.56% coverage, gating produced .0600 and weighting .0686. Prefer the
+gate as the operational design until supported regional data justify a
+mapping or tradeoff. See [regional input definitions](MATHEMATICAL_SPECIFICATION.md#stage-6-regional-beta-candidate-input-contract).
+
+Reproduce the follow-up with an unused results path.
+
+~~~powershell
+python -B -m research.experiments.stage6_joint --output data/traffic_datasets/stage6-joint-reproduction/results.json
+python -B -m research.experiments.stage6_measure
+python -B -m unittest tests.unit.test_stage6_followup tests.unit.test_stage5 -q
+~~~
+
+Machine records are [the joint sweep](stage6-results/joint.json) and
+[the regional and inference fixtures](stage6-results/followup-fixtures.json).
+The native Linux recheck found the WSL binary with no installed distro,
+and no Docker, Podman, VMware or VirtualBox CLI on PATH. An authorized
+isolated Linux testbed with Mininet-WiFi, OVS and Ryu is still needed.
+On that testbed, verify the prerequisites with the read-only import and
+version checks in the [benchmark runbook](../../research/benchmarks/README.md).
+Run its one-repetition isolated baselines before scoped native validation.
+Current native benchmark coverage is M1–M3 and does not demonstrate Stage 5
+publication over a physical network.
+
+Follow-up validation passed 501 Python tests, including 10 native SUMO and
+134 historical methodology tests, and 31 JavaScript tests. All four replay
+fingerprints reproduced. The joint artifact's source fingerprint and
+unopened confirmation state were verified. Graphify was unavailable.

@@ -66,3 +66,9 @@ The Stage 5 checkpoint is `de66a4e`. The [Stage 6 record](../research/STAGE6_PRO
 contains the readiness protocol, datasets, paired and stress trials,
 scoped-result scaling proxy, and reproduction commands. Current enforcement
 remains the existing legacy/adaptive choice. The candidate is experimental.
+
+The Stage 6 follow-up recorded the approved research design, ran the bounded
+36-cell joint search and tested isolated regional Beta descriptors. All
+configurations tied the deterministic reference on the predeclared efficacy
+criterion, so the reference remains selected. Fitted-model and held-out
+evaluation remain unavailable. See the [follow-up results](../research/STAGE6_PROTOCOL.md#joint-follow-up-results).
