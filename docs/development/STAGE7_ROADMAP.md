@@ -5,11 +5,12 @@ Integration and System Validation*. The [architecture](../architecture/STAGE7_DI
 records the proposed placement, serving invariants, exchange and handover
 contracts, Linux readiness and provisional engineering budgets. The input
 checkpoint is `5c7bbea` on `main`, the direct successor of `28f2a97`. Its tree
-was clean and its local `origin/main` reference matched. The [Stage 7B read-only
-preparation](STAGE7B_TESTBED.md) is complete. Guest provisioning and native
-qualification remain pending. Stage 7C–7J implementation has not begun. This
-roadmap grants no installation, privileged, remote or Git write permissions.
-Start later implementation only when directed by the user.
+was clean and its local `origin/main` reference matched. The authorized Stage
+7B [full clone is provisioned](STAGE7B_TESTBED.md#execution-checkpoint). Its boot
+and native qualification are pending at the host memory gate. Stage 7C–7J
+implementation has not begun. This roadmap grants no installation, privileged,
+remote or Git write permissions. Start later implementation only when directed
+by the user.
 
 ## Milestones and gates
 
@@ -71,7 +72,8 @@ production hardening. Substages may overlap; the row sum is engineering effort.
 | 7J | 2–3 | Matched runs, regression and final evidence packaging |
 | **Total** | **20–34** | Scope and estimates should be refined after 7B and 7C. |
 
-Next, obtain the outstanding [7B guest authorization](STAGE7B_TESTBED.md#isolation-and-required-authorization),
-verify host headroom, and run the guest preflight before native smoke.
+Next, recheck the [7B host-memory gate](STAGE7B_TESTBED.md#execution-checkpoint),
+then boot only the existing authorized clone and run the guest preflight before
+native smoke.
 Stage 6 stays conditionally closed. Its research, candidate promotion and
 held-out gates remain independently governed by the [closure report](../research/STAGE6_CLOSURE.md).

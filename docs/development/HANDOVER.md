@@ -79,9 +79,16 @@ with Stage 6 conditional closure. Use the [architecture specification](../archit
 and [7A–7J roadmap](STAGE7_ROADMAP.md) for component placement, current gaps,
 native provisioning, budgets, acceptance gates and open decisions. Distributed
 Network Integration and System Validation is the approved title. [Stage 7B
-read-only preparation](STAGE7B_TESTBED.md) verified `cbff3ad`, found an existing
-Ubuntu 24 LTS VM candidate, and recorded the exact authorization and guest
-qualification sequence. Current Windows memory headroom blocks guest startup.
-Resume by obtaining approval for the disposable guest, its privileges and
-networking, then recheck host resources. The native dependency tuple and baseline
-remain unqualified. Preserve serving defaults, sealed data and the research record.
+read-only preparation](STAGE7B_TESTBED.md) verified `cbff3ad`, identified the
+Ubuntu 24 LTS source VM, and recorded the guest qualification sequence. The
+native dependency tuple and baseline remain unqualified. Preserve serving
+defaults, sealed data and the research record.
+
+**Stage 7B execution.** The user provided guest authorization. The full clone
+`MarsNet-Stage7-Testbed` is registered at `B:/MarsNet-Stage7-Testbed` with 4 vCPUs
+and 4096 MiB RAM. All eight NICs are detached and shared folders, clipboard,
+drag-and-drop and remote display are disabled. The source VM's configuration
+hash and disk metadata matched before and after. The latest boot gate failed
+with 1.64 GiB available. Recheck the 6 GiB gate, boot only the clone once it
+passes, and resume at guest inventory in the [runbook](STAGE7B_TESTBED.md#execution-checkpoint).
+No additional VM or Stage 7C implementation has been authorized.

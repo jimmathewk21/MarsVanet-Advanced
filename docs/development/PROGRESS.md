@@ -113,7 +113,7 @@ checkpoint. The [architecture](../architecture/STAGE7_DISTRIBUTED_NETWORK.md)
 and [roadmap](STAGE7_ROADMAP.md) document the proposed controller-mediated
 distribution, native compatibility gaps, implementation gates and budgets.
 Native Linux, actual cross-RSU publication and performance remain unverified.
-7B–7J implementation awaits direction. Stage 6 candidates, archives and sealed
+7C–7J implementation awaits direction. Stage 6 candidates, archives and sealed
 groups remain governed by the conditional closure record.
 
 7A validation passed 41 benchmark integration tests with
@@ -135,3 +135,13 @@ Preparation validation passed 41 benchmark tests and static controller
 compatibility. Checked 43 local links and anchors, parsed the Bash and Python
 qualification examples without executing them, and verified the selected native
 SUMO test name. Full regression and native execution were outside this milestone.
+
+**Stage 7B clone provisioned. Native qualification is blocked on host RAM.**
+From verified clean `903e9f3`, created and registered the authorized
+`MarsNet-Stage7-Testbed` full clone on `B:`. Verified the independent base VDI,
+4 vCPUs, 4096 MiB RAM, powered-off state, disabled network adapters and removed
+both shared folders. Original configuration and disk metadata checks matched.
+Host memory was 1.64 GiB available at the final recheck against the 6 GiB boot
+minimum. Verified the offline VM configuration and all 45 local documentation
+links. No guest or native test ran and no snapshot was taken. Resume from the
+existing clone using the [execution checkpoint](STAGE7B_TESTBED.md#execution-checkpoint).

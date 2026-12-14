@@ -1,11 +1,30 @@
 # Stage 7B native Linux testbed preparation
 
-**Status on 14 December 2026.** Read-only preparation is complete. Guest
-provisioning and native qualification are pending authorization and host
-headroom. Verified input `cbff3ad` was clean, matched the local `origin/main`,
-and directly followed `5c7bbea`. This milestone preserves the approved single
-controller authority, local OVS enforcement and bounded authorized RSU caches.
+**Execution status on 14 December 2026.** The authorized full clone exists and
+its powered-off isolation settings are verified. Guest boot and native
+qualification are pending at the 6 GiB available-host-memory gate. Execution
+started from verified clean `903e9f3`, the direct successor of the preparation
+checkpoint `cbff3ad`. It matched the local `origin/main` tracking reference.
 Stage 6 remains [conditionally closed](../research/STAGE6_CLOSURE.md).
+
+## Execution checkpoint
+
+| Check | Observed result |
+| --- | --- |
+| Source and full clone | The owner-session VirtualBox registry confirmed `Ubuntu-SDN-VANET-Old-but-Matching` was powered off. VirtualBox 7.2.22 r175245 created `MarsNet-Stage7-Testbed` in `B:/MarsNet-Stage7-Testbed` using `clonevm "Ubuntu-SDN-VANET-Old-but-Matching" --name=MarsNet-Stage7-Testbed --basefolder=B:/ --mode=machine --register`. The clone's VDI was verified as a standalone base medium (`Parent UUID: base`). The source configuration SHA-256, source disk size and source disk last-write timestamp matched before and after the operation. |
+| Allocation and storage | Verified 4 vCPUs, 4096 MiB RAM and a powered-off VM. The inherited dynamic VDI is 51,200 MiB logical capacity with 13,467 MiB on disk. `B:` is a fixed NTFS volume. Available space went from 83.51 GiB before cloning to 70.36 GiB afterward. No disk resize was required for this checkpoint. |
+| Configured isolation | Verified NIC slots 1–8 are `none`, with zero enabled adapters or port forwards. Removed both inherited machine shared-folder mappings and verified zero remain. Shared clipboard, clipboard file transfer, drag-and-drop, VRDE and the USB controllers were disabled on the clone. Guest routes, listener bindings and runtime traffic containment still require verification after boot. |
+| Host boot gate | Pre-clone samples showed 0.86–0.97 GiB RAM available and 34.7% CPU utilization. After configuration, three samples showed 1.93–1.97 GiB RAM available out of 15.69 GiB and 22.7% CPU utilization. The final recheck was 1.64 GiB available. The required 6 GiB gate blocked starting the guest. These are host readings collected over short sample windows. |
+| Guest and native measurements | No boot, guest login, guest dependency inventory, package installation or native test ran. Installed versions, controller-to-switch handshake, wired and wireless reachability, SUMO/TraCI and guest CPU, memory and network baselines remain unmeasured. Proposed versions in the matrix below are preparation inputs. |
+| Recovery | No new snapshot was taken. Resume from the existing powered-off clone. Take a bounded recovery snapshot after authorized guest setup and before native tests, subject to the documented storage margin. Preserve the source VM. |
+
+The current approval covers this one clone and its guest-only qualification.
+Recheck host memory, CPU and disk before boot, then verify the clone remains
+isolated and start only `MarsNet-Stage7-Testbed`. If the boot gate passes and
+console login cannot be completed using an existing authorized access mechanism,
+ask the user to sign in. Resume the runbook at guest inventory. No second clone,
+fresh VM or Stage 7C implementation is authorized. The historical host inventory
+and setup alternatives below retain the preparation rationale.
 
 ## Host inventory and recommended allocation
 
@@ -27,8 +46,8 @@ powered off. Keep the source disk and configuration intact. Before booting the
 copy, remove inherited shared folders from the copy, disconnect all adapters,
 and disable clipboard, drag-and-drop, remote display, USB pass-through and port
 forwarding. Inventory installed packages through the guest console first. Reuse
-qualified components and record their versions. Create one fresh Ubuntu 24.04
-Server guest only if reuse is unavailable or the disposable copy fails readiness.
+qualified components and record their versions. A fresh Ubuntu 24.04 Server
+guest is a fallback only under separate user approval.
 
 | Allocation | Recommendation and budget |
 | --- | --- |
@@ -60,7 +79,7 @@ versions, then replay offline from approved cached artifacts or the guest image.
 
 | Boundary | Rule |
 | --- | --- |
-| Windows owner and operator | Confirm a designated disposable copy or authorize one full clone of the indicated Ubuntu 24 LTS source. If that path is unavailable, authorize a fresh guest and its storage location and installation media. Approve one active VM, the resource limits above, dependency downloads, guest-only `sudo`, virtual NIC configuration and guest snapshots. The owner can use VirtualBox Manager for operations that require the owner session. No Windows elevation, firmware/VBS changes, driver installs or host networking changes are authorized by this plan. |
+| Windows owner and operator | The user authorized the named full clone, its resource limits, temporary NAT for dependency downloads, guest-only `sudo`, virtual NIC configuration and recovery snapshots. A replacement or additional VM requires separate authorization. The owner can use VirtualBox Manager for operations that require the owner session. Windows administrative changes, firmware/VBS changes, driver installs and host networking changes lie outside the authorized scope. |
 | Guest provisioning | Use one ordinary per-VM NAT adapter temporarily while installing from verified sources. Disable port forwards and avoid listening test services while connected. Disable inherited sharing, clipboard and drag-and-drop. Transfer only an approved read-only MarsVanet-Advanced source bundle and testing inputs, with a hash. Exclude credentials, host directories, original MarsVanet and held-out material from the transfer. If an existing image has sensitive contents, require an owner-provided sanitized disposable copy or use the fresh path. |
 | Experimental network | Power off the VM and disable/disconnect NAT before test execution. For the one-VM scope all segments are guest-internal Mininet namespaces, OVS lab bridges, simulated AP radios and guest loopback. No physical/bridged or host-only uplink, forwarded ports, lab ingress from the Windows host, default route to an external network, or physical radio pass-through. A later multi-VM test would need separate authorization and an isolated VirtualBox Internal Network with no gateway or NAT. |
 | Access and capabilities | Use guest console access. Bind the Ryu OpenFlow and optional WSGI listener to guest loopback. Use user permissions for the controller and Python checks. Reserve guest `sudo` for approved package/module, namespace and OVS operations. Keep only scoped test artifacts and scrub sensitive fields before transfer. |
@@ -81,7 +100,7 @@ the guest routing/forwarding state and listener bind addresses. [Oracle networki
    the original untouched. In the guest console read `/etc/os-release`, `uname -r`,
    `df -h /`, `dpkg-query -W`, and the selected app/controller versions. Preserve a
    reproducible working tuple where it passes the later checks.
-2. For the fresh path, obtain `ubuntu-24.04.5-live-server-amd64.iso`,
+2. Only if a fresh VM receives separate authorization, obtain `ubuntu-24.04.5-live-server-amd64.iso`,
    `SHA256SUMS` and `SHA256SUMS.gpg` from the Noble release page. Use Canonical's
    image verification procedure and trusted signing keyring. The published SHA-256
    for that file is `97f3d7ffb032c3eb3b23d2c8be9cc76e60c2c1f2c0146ba5ba9fe01cafae0fd8`.
@@ -376,16 +395,12 @@ experiments, broad workload trials or comparative defense experiments here.
 
 ## Resume and portable work
 
-The next user action is to designate an authorized disposable Ubuntu guest or
-approve one clone of the Ubuntu 24 LTS candidate, choose the storage location and
-approve guest-only setup privileges and temporary NAT. If reuse fails, request
-or use the separately approved fresh-guest fallback. Recheck available host RAM
-before boot. Once scope and access are granted, Codex can inventory guest versions,
-prepare the dependency ledger, run the bounded authorized guest checks and record
-their results autonomously. If the owner's VirtualBox session or console is
-inaccessible, the owner must supply the designated guest or carry out the
-owner-session operation. Host-level configuration and original VM changes require
-separate authorization.
+The next user action is to make at least 6 GiB of host RAM available for the
+existing 4 GiB clone and indicate when to recheck. Once the gate passes, Codex can
+boot the configured clone, inventory guest versions, prepare the dependency
+ledger, run the bounded authorized checks and record results. If a guest login
+requires the owner, ask the owner to sign in without sharing credentials.
+Host-level configuration and original VM changes require separate authorization.
 
 With separate scope approval, 7C portable policy seams and mock tests, 7D
 schema/authorization/cache fixtures and 7E loopback instrumentation can proceed
