@@ -45,5 +45,10 @@ outcomes and randomness with and without dashboard polling. The constrained
 capacity probe reproduces the one-packet safety delivery reduction when
 background offers precede safety traffic. The scenario suite also
 demonstrates false corroboration from apparently independent witnesses.
-Stage 4 is complete for its approved scope. Stage 5 awaits project-owner
-approval.
+Stage 4 is complete for its approved scope.
+
+Stage 5 proceeded from the committed Stage 4F checkpoint `6c0f370`.
+Stages 5C–5I add an experimental candidate runtime, optional offline fitting,
+and local inspection while retaining the comparison modes. The [Stage 5
+progress record](../development/PROGRESS.md) tracks validation and outstanding
+research definitions. Stage 6 awaits project-owner approval.

@@ -37,8 +37,26 @@ const context = vm.createContext({document, console, URLSearchParams});
 vm.runInContext(m2Source, context);
 vm.runInContext(doubtSource, context);
 vm.runInContext(m4Source, context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scripts', 'stage5.js'), 'utf8'), context);
 vm.runInContext(source, context);
 const call = (expression) => vm.runInContext(expression, context);
+
+test('Stage 5 uses selected polling, discards stale responses and renders explicit zero', () => {
+  document.hidden = false;
+  call('currentTab="stage5"; selectInspectionVehicle("V01"); stage5Invalidate()');
+  context.stage5Fixture = {schema:'marsnet.stage5.candidate.v1', session:'fixture', generation:1, time:2, vehicle:'V01',
+    settings:{enabled:true,next_run:true}, baseline:'legacy', physical_checks:true,
+    confidence_now:0, candidate:{score:.75,alpha:.12,k:5,updated_at:1}};
+  call('acceptStage5(stage5PollRequest(),stage5Fixture); const staleStage5 = stage5PollRequest();');
+  assert.equal(nodes.get('stage5Candidate').children[2].lastElementChild.textContent,'0');
+  assert.equal(nodes.get('stage5Candidate').children[3].lastElementChild.textContent,'Unavailable');
+  call('selectInspectionVehicle("V02"); acceptStage5(staleStage5,stage5Fixture)');
+  assert.equal(call('stage5View'),null);
+  assert.match(call('stage5PollRequest().path'),/stage5_vehicle=V02/);
+  document.hidden = true;
+  assert.equal(call('stage5PollRequest()'),null);
+  document.hidden = false;
+});
 
 function m4Fixture() {
   for (const id of ['m4Usage','m4Totals','m4Claim','m4Method','m4ClaimFields','m4AssessmentFields',

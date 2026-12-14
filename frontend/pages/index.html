@@ -19,6 +19,7 @@
       <button class="nav-item" data-tab="m2">M2 Traffic Intelligence</button>
       <button class="nav-item" data-tab="doubt">Doubt &amp; Verification</button>
       <button class="nav-item" data-tab="m4">M4 — Hybrid Verification</button>
+      <button class="nav-item" data-tab="stage5">Stage 5 Trust Research</button>
       <button class="nav-item" data-tab="policies">SDN Control Center</button>
       <button class="nav-item" data-tab="evidence">Evidence & logs</button>
     </nav>
@@ -315,6 +316,32 @@
         </article>
       </div>
     </section>
+    <section class="tab-pane hidden" id="tab-stage5">
+      <article class="panel m2-panel">
+        <div class="m2-heading">
+          <label>Selected vehicle <select id="stage5Vehicle"></select></label>
+          <p id="stage5Status" class="m2-status" role="status">Waiting for simulation state.</p>
+        </div>
+        <details class="m2-settings">
+          <summary>Next-run settings</summary>
+          <form id="stage5Settings">
+            <label><input type="checkbox" id="stage5Enabled"> Calculate experimental trust candidates</label>
+            <button class="btn accent" id="stage5Save" type="submit" disabled>Save for next run</button>
+          </form>
+          <p class="m2-meta">Reset to apply. The current M3 trust mode still handles enforcement.</p>
+        </details>
+      </article>
+      <div class="m2-grid">
+        <article class="panel m2-panel">
+          <header class="panel-head"><h2>Selected trust candidate</h2></header>
+          <div class="m2-body"><dl class="m2-details" id="stage5Candidate"></dl></div>
+        </article>
+        <article class="panel m2-panel">
+          <header class="panel-head"><h2>Region and evidence channels</h2></header>
+          <div class="m2-body"><dl class="m2-details" id="stage5Region"></dl></div>
+        </article>
+      </div>
+    </section>
     <section class="tab-pane hidden" id="tab-policies">
       <nav class="control-nav" aria-label="Control Center sections"><a href="#controlFlows">Simulated flows</a><a href="#ruleForm">Rule Studio</a><a href="#policyPreviewForm">Packet sandbox</a><a href="#controlEventList">Timeline</a></nav>
       <div class="studio-grid">
@@ -398,6 +425,7 @@
 <script src="/m2-traffic.js" defer></script>
 <script src="/doubt-verification.js" defer></script>
 <script src="/m4-verification.js" defer></script>
+<script src="/stage5.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

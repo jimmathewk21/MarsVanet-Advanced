@@ -52,6 +52,9 @@ from backend.security.verification.models import (
     ClaimObservation, SchedulerDecision, SchedulerSnapshot, VerificationCandidate, VerificationSettings,
 )
 from backend.security.verification.scheduler import VerificationScheduler
+from backend.security.stage5.evidence import Settings as Stage5Settings
+from backend.security.stage5.region import Incident as Stage5Incident
+from backend.security.stage5.runtime import Stage5
 from backend.storage.trust_profiles import SYNTHETIC_CATALOG, bounded
 
 DEFAULT_CONFIG = {
@@ -96,7 +99,8 @@ class SimEngine:
                  verification_settings: VerificationSettings | None = None,
                  application_settings: ApplicationSettings | None = None,
                  collection_settings: CollectionSettings | None = None,
-                 live_verification_settings: LiveVerificationSettings | None = None):
+                 live_verification_settings: LiveVerificationSettings | None = None,
+                 stage5_settings: Stage5Settings | None = None, stage5_authorities=(), stage5_models=None):
         if mobility_model not in ("lane_v2", "legacy"):
             raise ValueError('mobility_model must be lane_v2 or legacy')
         if verification_settings is not None and doubt_settings is None:
@@ -119,6 +123,11 @@ class SimEngine:
         self.next_traffic_settings = None
         self.next_verification_settings = None
         self.next_m4_settings = None
+        self.next_stage5_enabled = None
+        self.stage5_settings = stage5_settings or Stage5Settings()
+        self.stage5_authorities = stage5_authorities
+        self.stage5_models = stage5_models
+        self.stage5 = None
         self.config = deepcopy(DEFAULT_CONFIG)
         self.trust_catalog = trust_catalog
         self.m2_config = detector_config(self.config)
@@ -160,6 +169,8 @@ class SimEngine:
         self.collection_settings = collection_settings
         self.live_verification_settings = live_verification_settings
         self._begin_application_run()
+        if stage5_settings is not None:
+            self.configure_stage5_for_new_run(True)
         self._event("SYSTEM", "Unified SDN-VANET simulator ready", "info")
         self._event("SYSTEM", "12 vehicles online, 3 roadside units available", "info")
 
@@ -180,6 +191,52 @@ class SimEngine:
             self.doubt_observer.settings if self.doubt_observer is not None else None,
             self.verification_scheduler.settings if self.verification_scheduler is not None else None,
         )
+
+    def configure_stage5_for_new_run(self, enabled):
+        self.stage5 = (Stage5(self.traffic_generation, self.stage5_settings, authorities=self.stage5_authorities,
+                              forest=self.stage5_models) if enabled else None)
+        if self.stage5 is not None:
+            self.stage5.presence(self, 0.)
+
+    def stage5_component_result(self, requester_rsu, source):
+        """The in-process simulation caller supplies its modeled RSU scope."""
+        with self.lock:
+            return self.stage5.component_result(requester_rsu, source) if self.stage5 is not None else None
+
+    def submit_stage5_incident(self, authority, incident):
+        """Trusted in-process adjudication only. No public write API."""
+        with self.lock:
+            return self.running and self.stage5 is not None and self.stage5.regions.admit(authority, incident, self.t)
+
+    def submit_stage5_m4_incident(self, authority, key, session_id, severity):
+        """Let a scoped adjudicator reuse retained independent M4 support."""
+        with self.lock:
+            if not self.running or self.stage5 is None or self.live_verification is None:
+                return False
+            outcome = next((item for item in self.live_verification.recent_outcomes()
+                            if item.session.session_id == session_id and item.disposition == "CORROBORATED"), None)
+            if outcome is None or outcome.assessment is None or outcome.assessment.scope is None:
+                return False
+            assessment = outcome.assessment
+            x0, y0, x1, y1 = assessment.scope.lane.bounds
+            zones = {self.trust_catalog.lookup(x, y)[0].zone for x in (x0, x1) for y in (y0, y1)}
+            if len(zones) != 1 or "fallback" in zones:
+                return False
+            roots = []
+            for group in assessment.groups:
+                root = group.representative
+                if (group.direction == 1 and group.full_coverage and not group.disputed
+                        and all(source != root.source_id for source, _, _ in roots)):
+                    root_id = f"{root.run_id}/{root.episode}/{root.capture_id}"
+                    roots.append((root.source_id, root_id, root_id))
+                    if len(roots) == 8:
+                        break
+            try:
+                incident = Stage5Incident(zones.pop(), key, assessment.scope.start, severity, tuple(roots),
+                                          "scoped_adjudication_with_m4_support")
+            except ValueError:
+                return False
+            return self.stage5.regions.admit(authority, incident, self.t)
 
     def configure_traffic_for_new_run(self, traffic_windows, baseline_settings, evidence_settings):
         """Initialize the observation pipeline during engine construction or server startup."""
@@ -350,6 +407,8 @@ class SimEngine:
             self._begin_application_run()
         else:
             self.configure_m4_for_new_run(*self.next_m4_settings)
+        enabled = self.next_stage5_enabled if self.next_stage5_enabled is not None else self.stage5 is not None
+        self.configure_stage5_for_new_run(enabled)
 
     def _reset_verification_observations(self):
         if self.doubt_observer is not None:
@@ -770,6 +829,8 @@ class SimEngine:
                                  severity=result.severity)
             if self.doubt_observer is not None:
                 self._capture_physical_check(v, message, previous, result)
+            if self.stage5 is not None:
+                self.stage5.observe(v.id, message, previous, result, self)
             return result
 
     @staticmethod
@@ -819,6 +880,8 @@ class SimEngine:
                         'info' if result.consistent else 'warning', vehicle=v.id, details=decision)
         if self.doubt_observer is not None:
             self._capture_physical_check(v, message, previous, result)
+        if self.stage5 is not None:
+            self.stage5.observe(v.id, message, previous, result, self)
         return result
 
     def _m3_policy(self, v):
@@ -1243,6 +1306,14 @@ class SimEngine:
             finally:
                 with self.lock:
                     live.busy = False
+        stage5 = self.stage5
+        if stage5 is not None:
+            with self.lock:
+                if self.stage5 is not stage5 or not self.running:
+                    return
+                if self.live_verification is not None:
+                    stage5.collect_outcomes(self.live_verification.recent_outcomes())
+                stage5.advance_models(self.t)
 
     def _step(self, dt):
         with self.lock:
@@ -1268,6 +1339,8 @@ class SimEngine:
             if self.doubt_observer is not None:
                 self._sync_doubt_presence()
             self._sync_application_presence()
+            if self.stage5 is not None:
+                self.stage5.presence(self, dt)
             self._collect_traffic_motion()
             if not self.config["m2_enabled"]:
                 self._prune_handover_window(self.t - self.m2_config.handover_window_seconds)
@@ -1312,7 +1385,9 @@ class SimEngine:
                 if self.doubt_observer.due(self.t) or (sampled and self.traffic_evidence is not None):
                     for vehicle in self.vehicles.values():
                         if vehicle.mobility_active:
-                            self._evaluate_doubt(vehicle, publish=True)
+                            result = self._evaluate_doubt(vehicle, publish=True)
+                            if self.stage5 is not None:
+                                self.stage5.ingest_doubt(result, self.t+self.doubt_observer.settings.evaluation_interval)
                     if self.verification_scheduler is not None:
                         self.verification_scheduler.observe(self.t, self._verification_results())
             self._history_acc += dt
@@ -1509,6 +1584,9 @@ class SimEngine:
                     self._sync_doubt_presence()
                     self.doubt_observer.reconnect(self.t)
                 self._sync_application_presence()
+                if self.stage5 is not None:
+                    self.stage5.presence(self, 0.)
+                    self.stage5.reset_checks(self.t)
                 if self.live_verification is not None:
                     self.live_verification.interrupt()
                 if self.verification_scheduler is not None:
@@ -1598,9 +1676,11 @@ class SimEngine:
             recovery_changed = any(proposed.get(key) != self.config.get(key) for key in
                                    ('trust_recovery_seconds', 'trust_recovery_rate', 'm3_enabled'))
             physical_keys = ("m3_enabled", "max_reported_speed_kmh", "max_acceleration_mps2", "position_tolerance_m")
-            if self.doubt_observer is not None and (mode_changed or any(
-                    proposed[key] != self.config[key] for key in physical_keys)):
+            physical_changed = mode_changed or any(proposed[key] != self.config[key] for key in physical_keys)
+            if physical_changed and self.doubt_observer is not None:
                 self.doubt_observer.clear_physical()
+            if self.stage5 is not None and (physical_changed or recovery_changed):
+                self.stage5.reset_checks(self.t, clear_evidence=physical_changed)
             self.config.update(validated)
             self.m2_config = detector_config(self.config)
             for v in self.vehicles.values():

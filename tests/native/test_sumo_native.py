@@ -17,6 +17,7 @@ from backend.security.m4.collection import CollectionSettings
 from backend.api.m4_dashboard import capture_dashboard, dashboard_view
 from backend.security.m4.ingress import ApplicationSettings
 from backend.security.m4.transport import encode_wire
+from backend.security.stage5.evidence import Channel
 from tests.unit.test_m4_evidence_collection import AREA, OBSTRUCTION, issue_claim, make_sensor, query_for
 from tests.unit.test_m4_live_verification import capture_from, deliver_claim, grant, make_live
 from tests.unit.test_m4_messages import message, wire
@@ -39,6 +40,7 @@ class NativeSumoIntegrationTests(unittest.TestCase):
 
     def test_m4_dashboard_projects_native_scenario_and_clears_provider_generation(self):
         sim = make_live()
+        sim.next_stage5_enabled = True
         with patch('backend.mobility.sumo.build_sumo', return_value=self.cfg):
             sim.set_mobility_mode('sumo')
             try:
@@ -57,10 +59,14 @@ class NativeSumoIntegrationTests(unittest.TestCase):
                 before = sim.live_verification_snapshot()
                 self.assertNotIn('body', dashboard_view(capture_dashboard(sim, source), current['token']))
                 self.assertEqual(sim.live_verification_snapshot(), before)
+                self.assertIsNotNone(sim.stage5_component_result(sim.vehicles[source].rsu, source))
+                self.assertEqual(sim.stage5.channel_outcomes[Channel.TARGETED], {"CORROBORATED": 1})
                 sim.set_mobility_mode('builtin')
                 cleared = dashboard_view(capture_dashboard(sim, source), current['token'])
                 self.assertGreater(cleared['generation'], current['generation'])
                 self.assertEqual(cleared['body']['outcomes'], [])
+                self.assertEqual(sim.stage5.run, cleared['generation'])
+                self.assertFalse(any(sim.stage5.channel_outcomes.values()))
             finally:
                 if sim.sumo_bridge:
                     sim.sumo_bridge.close()

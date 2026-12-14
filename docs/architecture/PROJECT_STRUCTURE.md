@@ -61,6 +61,11 @@
   using the shared poll and vehicle selection. `research.synthetic_m4.scenarios`
   drives explicit fixture runs through actual application ingress and the live
   scheduler. See the [M4 dashboard and scenario methodology](../methodologies/M4_DASHBOARD_AND_SCENARIOS.md).
+- `backend.security.stage5` owns candidate evidence, continuity, regional
+  publication and bounded portable inference. `backend.api.stage5` and
+  `frontend/scripts/stage5.js` expose the selected local result. Optional
+  fitting and K search are separate in `learning/stage5.py`. See the
+  [Stage 5 handover](../development/HANDOVER.md).
 - `research.experiments` calls the engine in process for repeatable simulation.
   The Linux benchmark uses its own topology and controller processes.
 - `frontend` has no build step. Existing browser URLs `/`, `/index.html`,

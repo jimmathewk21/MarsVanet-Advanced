@@ -51,10 +51,43 @@ class HttpTests(unittest.TestCase):
         return status,body,ctype
 
     def test_static_assets(self):
-        for path in ['/','/styles.css','/app.js','/m2-traffic.js','/doubt-verification.js','/m4-verification.js']:
+        for path in ['/','/styles.css','/app.js','/m2-traffic.js','/doubt-verification.js','/m4-verification.js','/stage5.js']:
             status,body,ctype=self.request('GET',path)
             self.assertEqual(status,200)
             self.assertGreater(len(body),100)
+
+    def test_stage5_opt_in_local_scope_reset_and_persistence(self):
+        path = '/api/state?stage5_vehicle=V01'
+        plain = json.loads(self.request('GET', '/api/state')[1])
+        start = json.loads(self.request('GET', path)[1])
+        selected = start.pop('stage5')
+        self.assertEqual(start, plain)
+        self.assertFalse(selected['settings']['enabled'])
+        self.assertIsNone(selected['candidate'])
+        self.assertEqual(self.request('POST', '/api/stage5/settings', {'enabled': 1})[0], 400)
+        status, body, _ = self.request('POST', '/api/stage5/settings', {'enabled': True})
+        self.assertEqual((status, json.loads(body)), (200, {'enabled': False, 'next_run': True}))
+        saved = run.SETTINGS.read_bytes()
+        with patch.object(run, 'save_profile', side_effect=OSError('fixture persistence failure')):
+            self.assertEqual(self.request('POST', '/api/stage5/settings', {'enabled': False})[0], 500)
+        self.assertTrue(run.ENGINE.next_stage5_enabled)
+        self.assertEqual(run.SETTINGS.read_bytes(), saved)
+        self.request('POST', '/api/reset', {})
+        live = json.loads(self.request('GET', path)[1])['stage5']
+        self.assertTrue(live['settings']['enabled'])
+        self.assertGreater(live['generation'], selected['generation'])
+        self.assertEqual(live['candidate']['confidence'], 0)
+        self.assertNotIn('10.0.0.1', json.dumps(live))
+        client = HTTPConnection('127.0.0.1', self.port)
+        try:
+            client.request('GET', path, headers={'Origin': 'https://example.invalid'})
+            self.assertEqual(client.getresponse().status, 403)
+        finally:
+            client.close()
+        run.ENGINE = run.SimEngine()
+        run.load_profile()
+        self.assertTrue(run.ENGINE.next_stage5_enabled)
+        self.assertIsNotNone(run.ENGINE.stage5)
 
     def traffic_state(self, vehicle="V07", **tokens):
         query = urlencode(dict(m2_vehicle=vehicle, **tokens))

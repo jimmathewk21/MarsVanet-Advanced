@@ -18,10 +18,11 @@ import time
 import webbrowser
 from urllib.parse import parse_qs, urlparse
 
-from backend.api import doubt_verification, m4_dashboard
+from backend.api import doubt_verification, m4_dashboard, stage5
 from backend.api.m2_traffic import parse_settings, settings_flags, settings_view, traffic_view
 from backend.core.engine import SimEngine
 from backend.paths import FRONTEND, PROFILE_DB, ROOT as BASE, SETTINGS_PATH
+from backend.security.stage5.models import Models, load_models
 from backend.storage.trust_profiles import load_local_catalog
 from research.synthetic_m4.scenarios import SCENARIOS as M4_SCENARIOS, begin_scenario
 
@@ -34,6 +35,7 @@ UI_FILES = {
     "/m2-traffic.js": FRONTEND / "scripts" / "m2-traffic.js",
     "/doubt-verification.js": FRONTEND / "scripts" / "doubt-verification.js",
     "/m4-verification.js": FRONTEND / "scripts" / "m4-verification.js",
+    "/stage5.js": FRONTEND / "scripts" / "stage5.js",
     "/styles.css": FRONTEND / "styles" / "styles.css",
 }
 ENGINE = SimEngine()
@@ -76,6 +78,7 @@ def load_profile():
         m4 = (m4_dashboard.parse_settings(obj["m4_verification"], ENGINE.m4_settings(),
                                          verification or ENGINE.verification_settings())
               if "m4_verification" in obj else None)
+        stage5_enabled = stage5.parse_settings(obj["stage5"]) if "stage5" in obj else None
         ENGINE.set_config(candidate.config)
         ENGINE.rules=normalized
         numbers = [int(r["id"].split("-")[-1]) for r in ENGINE.rules
@@ -90,6 +93,9 @@ def load_profile():
         if m4 is not None:
             ENGINE.configure_m4_for_new_run(*m4)
             ENGINE.next_m4_settings = m4
+        if stage5_enabled is not None:
+            ENGINE.configure_stage5_for_new_run(stage5_enabled)
+            ENGINE.next_stage5_enabled = stage5_enabled
         print(f"Loaded {len(ENGINE.rules)} user-configured flow rules")
     except (ValueError, TypeError, KeyError, OSError) as exc:
         print(f"Warning: invalid controller_settings.json ({exc}); using defaults")
@@ -108,6 +114,8 @@ def save_profile():
         output["doubt_verification"] = doubt_verification.settings_flags(ENGINE.next_verification_settings)
     if ENGINE.next_m4_settings is not None:
         output["m4_verification"] = m4_dashboard.settings_flags(ENGINE.next_m4_settings)
+    if ENGINE.next_stage5_enabled is not None:
+        output["stage5"] = {"enabled": ENGINE.next_stage5_enabled}
     SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     temp = SETTINGS.with_suffix(".json.tmp")
     temp.write_text(json.dumps(output, indent=2), encoding="utf-8")
@@ -140,6 +148,13 @@ def run_engine(stop_event=None):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _local_stage5_request(self):
+        host = self.headers.get("Host")
+        port = self.server.server_address[1]
+        allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if port == 80:
+            allowed.update(("127.0.0.1", "localhost"))
+        return host in allowed and self.headers.get("Origin") in (None, f"http://{host}")
     server_version = "MarsVanetVisual/1.0"
 
     def log_message(self, format_string, *args):
@@ -192,11 +207,14 @@ class Handler(BaseHTTPRequestHandler):
             params = parse_qs(url.query, keep_blank_values=True)
             for key, message in (("m2_vehicle", "Expected one selected M2 vehicle"),
                                  ("dv_vehicle", "Expected one selected doubt vehicle"),
-                                 ("m4_vehicle", "Expected one selected M4 vehicle")):
+                                 ("m4_vehicle", "Expected one selected M4 vehicle"),
+                                 ("stage5_vehicle", "Expected one selected Stage 5 vehicle")):
                 if key in params and (len(params[key]) != 1 or not 1 <= len(params[key][0]) <= 32):
                     return self._json({"error": message}, 400)
             if "m4_claim" in params and (len(params["m4_claim"]) != 1 or not 1 <= len(params["m4_claim"][0]) <= 84):
                 return self._json({"error": "Expected one bounded M4 claim identity"}, 400)
+            if "stage5_vehicle" in params and not self._local_stage5_request():
+                return self._json({"error": "Stage 5 requires the local dashboard origin"}, 403)
             with ENGINE.lock:
                 snapshot = ENGINE.status()
                 if "m2_vehicle" in params:
@@ -208,11 +226,14 @@ class Handler(BaseHTTPRequestHandler):
                            if "dv_vehicle" in params else None)
                 m4 = (m4_dashboard.capture_dashboard(ENGINE, params["m4_vehicle"][0], params.get("m4_claim", [None])[0])
                       if "m4_vehicle" in params else None)
+                candidate = stage5.capture(ENGINE, params["stage5_vehicle"][0]) if "stage5_vehicle" in params else None
             if capture is not None:
                 snapshot["doubt_verification"] = doubt_verification.dashboard_view(
                     capture, params.get("dv_doubt", [None])[0], params.get("dv_queue", [None])[0])
             if m4 is not None:
                 snapshot["m4_verification"] = m4_dashboard.dashboard_view(m4, params.get("m4_token", [None])[0])
+            if candidate is not None:
+                snapshot["stage5"] = stage5.view(candidate)
             return self._json(snapshot)
         if path == '/api/m4/scenarios':
             return self._json({"scenarios": M4_SCENARIOS})
@@ -271,6 +292,14 @@ class Handler(BaseHTTPRequestHandler):
                 ENGINE.next_m4_settings = settings
                 save_profile()
                 return self._json(m4_dashboard.settings_view(ENGINE))
+            if path == "/api/stage5/settings":
+                if not self._local_stage5_request():
+                    return self._json({"error": "Stage 5 requires the local dashboard origin"}, 403)
+                enabled = stage5.parse_settings(data)
+                backup = {"next_stage5_enabled": ENGINE.next_stage5_enabled}
+                ENGINE.next_stage5_enabled = enabled
+                save_profile()
+                return self._json(stage5.settings(ENGINE))
             if path.startswith('/api/rules') or path == '/api/config':
                 names=('config','rules','next_rule','vehicles','rsu_meter_buckets','events',
                        'event_sequence','flow_stats','last_decisions','m2_config','handover_times')
@@ -333,6 +362,8 @@ def main():
     parser = argparse.ArgumentParser(description="MarsVanet unified visual simulator")
     parser.add_argument("--port", default=8765, type=int, help="Local TCP port (default 8765)")
     parser.add_argument("--no-browser", action="store_true", help="Don't open a browser tab")
+    parser.add_argument("--stage5-models", action="append", default=[], metavar="FILE",
+                        help="Load a validated optional Stage 5 model artifact. Repeat for distinct targets.")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535: parser.error("Port must be 1–65535")
     try:
@@ -346,6 +377,21 @@ def main():
     ENGINE.trust_catalog = load_local_catalog(db_path)
     if ENGINE.trust_catalog.problem:
         print(f"{ENGINE.trust_catalog.problem}. Using safe defaults.", flush=True)
+    if args.stage5_models:
+        if len(args.stage5_models) > 2:
+            parser.error("At most two Stage 5 model artifacts are supported")
+        forests, versions = {}, []
+        for path in args.stage5_models:
+            try:
+                artifact = load_models(path)
+                if any(forest.target in forests for forest in artifact.forests):
+                    raise ValueError("Duplicate Stage 5 model target")
+                forests.update((forest.target, forest) for forest in artifact.forests)
+                versions.append(artifact.version)
+            except (ValueError, OSError, TypeError) as exc:
+                print(f"Stage 5 model unavailable ({exc}). Using deterministic candidates for that target.", flush=True)
+        if forests:
+            ENGINE.stage5_models = Models("+".join(versions), tuple(forests.values()))
     load_profile()
     stop_event = threading.Event()
     worker = threading.Thread(target=run_engine, args=(stop_event,), daemon=True,

@@ -118,6 +118,9 @@ class LiveVerification:
         session = self._sessions.get(session_id)
         return session.assessment if session is not None else None
 
+    def recent_outcomes(self):
+        return tuple(self._outcomes)
+
     def _view(self, session):
         return SessionView(SESSION_SCHEMA, self.run_id, session.session_id, session.claim.key,
                            session.candidate_id, session.route, session.lane, session.created_at,

@@ -102,6 +102,15 @@ obstruction · active collection**, then inspect V01's `fixture-1` outcome
 and its passive and active witnesses. See the [M4 methodology](methodologies/M4_DASHBOARD_AND_SCENARIOS.md)
 for all fixtures, diagnostic definitions and limitations.
 
+### Stage 5 Trust Research
+
+Open **Stage 5 Trust Research**, save **Calculate experimental trust
+candidates**, and **Reset**. Choose a vehicle to see its candidate parameters,
+current aged confidence, observation time, and region and channel diagnostics.
+Model and evidence availability are shown separately. The Control Center's
+legacy or adaptive mode continues to handle current mitigation. See the
+[Stage 5 handover](development/HANDOVER.md) for research workflows.
+
 ### Short guided demonstration
 
 On **Live simulation**, choose attacker and victim, then click **Start guided demo**. The dashboard resets simulation counters and vehicles while retaining saved policies and controller parameters. It shows five simulated seconds of normal traffic, starts a UDP flood, waits for observed M2 Stage 1 metering and Stage 2 blocking, stops the attack, then waits for the timed block to expire. The progress text explains each step; **Stop guided demo** stops the attack and cancels automation. Pause also pauses progression. A matching enabled M1 DROP rule is reported before the run because it prevents M2 from observing that flood. If Stage 2 is not observed within 45 simulated seconds, the guide stops the attack and reports that instead of claiming mitigation. Detection and recovery timing depend on mobility, coverage, and the selected rules. This is a software simulation, not OpenFlow packet evidence.
@@ -302,6 +311,7 @@ GET  /api/state?m2_vehicle=V07 # opt-in traffic projection for one vehicle
 GET  /api/state?dv_vehicle=V07 # opt-in selected doubt and bounded scheduler view
 GET  /api/state?m4_vehicle=V07 # opt-in M4 view with optional m4_claim and m4_token
 GET  /api/m4/scenarios # static fixture catalogue
+GET  /api/state?stage5_vehicle=V01 # bounded current Stage 5 candidate over localhost
 GET  /api/report      # downloadable simulation evidence JSON
 GET  /api/flows       # logical flow rows and bounded rule warnings
 GET  /api/events      # newest 180 controller events
@@ -317,6 +327,7 @@ POST /api/m2/settings {"collection":true,"preprocessing":true,"evidence":true}
 POST /api/doubt/settings {"observer":true,"scheduler":true}
 POST /api/m4/settings {"application":true,"collection":true,"live":true,"method":"grouped_quality_weighted"}
 POST /api/m4/scenario {"scenario":"active"}
+POST /api/stage5/settings {"enabled":true}
 POST /api/rules       {"label":"Example","source":"V07","traffic":"UDP_FLOOD","rsu":"*","priority":900,"action":"DROP","enabled":true}
 POST /api/rules/{id}  # update existing rule with complete rule object
 POST /api/rules/{id}/toggle {}

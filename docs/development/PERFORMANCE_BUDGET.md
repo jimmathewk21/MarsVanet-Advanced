@@ -1,0 +1,65 @@
+# Stage 5 performance and measurements
+
+## Stage 5C checkpoint
+
+Windows 11 26300, CPython 3.12.7 UCRT AMD64, GenuineIntel family 6 model 183
+with 16 logical processors. Seed 14, built-in lane mobility, 12 vehicles,
+combined workload, 600 ticks at 0.1 simulated seconds. Sampled 120 status
+reads at five-tick intervals. Single short process sample with other
+workspace activity possible.
+
+| Comparison | Tick p50 / p95 / p99 milliseconds | Status p50 / p95 / p99 milliseconds | CPU seconds |
+| --- | --- | --- | --- |
+| Legacy | 2.911 / 5.489 / 6.731 | 1.328 / 1.714 / 2.063 | 1.938 |
+| Adaptive | 2.113 / 4.561 / 5.513 | 1.034 / 1.902 / 2.095 | 1.578 |
+
+Use the 100 ms simulator step and observed p99 headroom to check whether the
+opt-in calculation keeps the representative workload responsive. Measure
+incremental overhead on paired runs. Keep evidence and caches bounded,
+exclude fitting from runtime, and verify no change in modeled traffic when
+collecting candidate results. This is a provisional workload envelope.
+
+## Stage 5I paired validation
+
+Run `python -m scripts.benchmark_stage5` on Windows 11 26300 with CPython
+3.12.7 UCRT. Each pair used adaptive enforcement, 12 modeled vehicles,
+600 × 0.1 s built-in mobility ticks, default radio-loss probability and a
+status read per five ticks. The table reports microseconds unless indicated.
+
+| Seed and workload | Update p50 / p95 / p99 | Regional publication p50 / p95 / p99 | Selected capture and encoding p50 / p95 / p99 | Tick p99 off → on (ms) | CPU off → on (s) |
+| --- | --- | --- | --- | --- | --- |
+| 14 normal | 47.4 / 87.0 / 108.0 | 12.0 / 16.6 / 16.6 | 70.9 / 109.2 / 121.0 | 3.748 → 4.846 | .922 → 1.016 |
+| 14 combined | 49.8 / 97.0 / 120.8 | 12.8 / 18.2 / 18.2 | 76.6 / 125.0 / 142.6 | 5.445 → 6.931 | 1.688 → 1.797 |
+| 31 normal | 46.3 / 83.2 / 108.3 | 12.6 / 18.1 / 18.1 | 67.9 / 105.9 / 115.3 | 2.993 → 4.596 | .813 → .938 |
+| 31 combined | 47.0 / 87.3 / 111.4 | 12.6 / 16.1 / 16.1 | 65.2 / 114.5 / 130.9 | 5.261 → 6.148 | 1.641 → 1.641 |
+
+There were 1,398–1,404 updates, 12 regional publication samples and 120
+projection samples per enabled run. The regional tail estimates are coarse
+at that sample size. The selected state added 945–1,366 JSON bytes, and the
+observed tick p99 stayed below 7 ms. Saturated fleets and fitted-forest
+latency were outside the measurements.
+
+| Seed and workload | Safety delivered / sent in both cells | Throughput in both cells (bit/s) | Delivered modeled bytes in both cells |
+| --- | --- | --- | --- |
+| 14 normal | 2,625 / 2,636 | 129,984 | 974,880 |
+| 14 combined | 2,617 / 2,636 | 186,030 | 1,395,228 |
+| 31 normal | 2,615 / 2,639 | 129,971 | 974,780 |
+| 31 combined | 2,604 / 2,639 | 186,370 | 1,397,772 |
+
+Modeled offered bytes were identical. Combined-workload M2 detection, first
+M3 metering and M2 block occurred at 0.3, 1.0 and 11.3 simulated seconds
+in both cells for both seeds. No benign vehicle tick had active throttling.
+At 60 s routine behavior was available for 12/12 vehicles in each enabled
+run. Alpha and Beta RF inference counts were zero, and fitted-model coverage
+was unavailable. Stage 4 contention still applies to opted-in M4. Queued
+packet delay is unavailable.
+
+Run `python -m scripts.benchmark_stage5 --memory --ticks 120` for the separate
+traced seed-14 combined pair. Retained traced Python allocations were
+669,530 → 706,956 bytes and peak allocations were 727,846 → 764,970 bytes.
+Tracing affects timing. This short sample does not measure browser heap,
+OS working set, or long-duration memory behavior.
+
+Chrome 158 on Windows exercised saving, reset, selection, fallback rendering
+and leaving the tab. Selected state updated in 501 ms. There was no
+horizontal overflow at 320, 390, 1024 or 1440 CSS pixels.

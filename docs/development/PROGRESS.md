@@ -1,0 +1,61 @@
+# Stage 5 progress
+
+## 5C compatibility review
+
+The starting tree was clean at `6c0f370` with parent `c60e8b4` and local
+`origin/main` at `6c0f370`. The mandate was supplied in Downloads and is
+preserved byte-for-byte in the repository root. No Stage 5A or 5B implementation
+was present at the checkpoint.
+
+Reviewed the adaptive trust, methodology fidelity, Stage 2 feature and robust
+baseline, Stage 3 doubt and scheduler, and Stage 4 contract and dashboard flows.
+Reuse existing modeled ingress binding, physical anchors, score and recovery
+logic, regional catalog, Stage 2/3 immutable publications, and serial polling.
+Preserve Stage 4 transport budgets and independent advisory results. The local
+research handbook leaves unresolved research definitions as design questions.
+
+At baseline, 66 targeted Python tests and 30 JavaScript tests passed with no
+skips. All four legacy/adaptive replay hashes matched the Stage 4F documentation.
+Recorded costs are in [the performance budget](PERFORMANCE_BUDGET.md).
+
+## Implementation
+
+| Stage | Result |
+| --- | --- |
+| 5D | Typed routine observations, constant-space moments, timestamp deduplication and evidence gates. |
+| 5E | Scoped delayed incident admission, modeled exposure and immutable regional publication. Gated Alpha and recurrence safeguard. |
+| 5F | Provisional Beta and K, time ageing, bounded confidence, exact modeled identity restoration and existing recovery gates. |
+| 5G | Governed feature export, grouped chronological partitions, optional RF training, portable forests and K grid. No fitted artifacts available. |
+| 5H | Local selected dashboard and API, next-run opt-in, scoped in-process sharing and validated offline publication. |
+| 5I | Paired benchmarks, offline comparisons, replay, full regression, native SUMO and Chrome. See [handover](HANDOVER.md). |
+
+Unresolved research inputs are independently labeled targets and split
+coverage, regional Beta feature definitions, authenticated field identity
+and calibrated policy adoption. These remain outside the deterministic
+runtime and current implementation validation. Stage 6 requires separate
+approval.
+
+## Validation record
+
+498 Python tests passed, including 364 simulator tests with ten native
+SUMO tests and 134 historical methodology tests. The frontend passed
+31 JavaScript tests. There were zero failures or skips. The final
+Stage 5-focused Python suite also passed after the regional dwell check
+was tightened. Linux/Mininet and Graphify were outside the verified results.
+
+- An eight-second seed-14 CLI smoke exported 166 unlabeled feature rows.
+  Alpha, Beta and K independently returned `UNAVAILABLE_INSUFFICIENT_DATA`
+  and emitted no model artifacts.
+- In 300-tick offline traces, seed-14 normal V07 finished with protected
+  behavior −1 and K=3. Combined V07 finished with behavior .86 and K=10.
+  The separated stability candidate ended at confidence .929 and .595,
+  compared with .887 and .746 for frozen K. These are formula comparisons.
+- See [paired performance results](PERFORMANCE_BUDGET.md) for exact traffic,
+  latency, CPU, coverage and traced memory. Native SUMO exercised a Stage 5
+  candidate beside an M4 fixture and cleared it on provider generation
+  change. Chrome validated four viewport widths.
+- All four baseline status and report replay fingerprints match Stage 4F.
+  Paired enabled and disabled runs matched security outputs and RNG state
+  in legacy and adaptive modes. An additional adaptive pair held live M4,
+  Stage 3 scheduling and Stage 2 evidence constant while toggling selected
+  Stage 5 polling and reproduced their outcomes and random streams.

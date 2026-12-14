@@ -91,6 +91,7 @@ main{max-width:none;padding-left:clamp(12px,2vw,36px);padding-right:clamp(12px,2
 .m4-entry p{margin:4px 0;font-size:12px}
 .m4-entry button{max-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
 #tab-m4 select{max-width:100%;min-width:0}
+#tab-stage5 dd{overflow-wrap:anywhere}
 #tab-m4 details summary{cursor:pointer}
 #m4GateDetails,#m4WitnessDetails{margin-top:10px}
 #m4Witnesses{margin-top:8px}

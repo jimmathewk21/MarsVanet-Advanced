@@ -116,6 +116,11 @@ The tab inspects delivered claims, witness provenance, mathematical assessments,
 and recent outcomes. Live verification is disabled by default. The methodology
 documents the experimental controls, safety contention, and false corroboration case.
 
+Stage 5 adds an opt-in research track for candidate Alpha, Beta, K, initial or
+restored reputation, and evidence confidence alongside existing enforcement.
+The [Stage 5 handover](docs/development/HANDOVER.md) covers activation,
+scope, optional offline learning and reproduction.
+
 ## Tests and evidence
 
 ```powershell
