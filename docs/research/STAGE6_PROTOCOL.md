@@ -249,6 +249,10 @@ recurrent behavior, a controlled recovery service workload, and
 coordinated testimony. It retains the serving defaults and records why
 neither a reputation candidate nor an M4 safeguard qualifies.
 
+The [recurrence and dependency study](STAGE6_RECURRENCE_DEPENDENCY.md) adds
+one gated recovery alternative with sparse observation controls, and
+one offline source/condition check. Both failed the frozen criteria.
+
 The [causal follow-up](STAGE6_CAUSAL.md) records the tested reasons for
 identical results and the phase-specific evidence to reuse. It retains
 the deterministic serving policy and leaves the held-out allocations unopened.

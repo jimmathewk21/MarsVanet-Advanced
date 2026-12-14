@@ -79,3 +79,12 @@ relative to the serving policy. Keep deterministic serving enforcement.
 Keep both M4 safeguards experimental. Shared provenance and retransmitted
 roots explain known dependence. Distinct installations and behavioral trust
 do not establish independence from coordinated testimony.
+
+The [recurrence and dependency follow-up](STAGE6_RECURRENCE_DEPENDENCY.md)
+verified a gap between adjacent invalid pairs and separated episodes.
+The bounded recovery hold increased faithful-window restriction in all
+four paired comparisons, with no service improvement and a denial gain
+in only one. The experimental dependency gate also rejected genuine
+support and retained the hidden-coordination failure. Keep serving
+policies and the regional fallback. Neither result qualifies for fitting
+or opening held-out data.

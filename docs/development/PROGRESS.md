@@ -92,3 +92,10 @@ restriction time declined, with weaker recurring flood denial. Two provenance
 or quorum controls reduced some false corroboration and suppressed some true
 findings. Both still corroborated the coordinated separate-installation
 fixture. Serving policy remains unchanged. Confirmatory data stays unopened.
+
+The [recurrence and dependency milestone](../research/STAGE6_RECURRENCE_DEPENDENCY.md)
+tested six new recovery cases with two archived controls, ten witness
+fixtures, and four regional evidence controls. The hold increased
+restriction, and the evidence gate did not resolve hidden coordination.
+Both remain experimental. Serving enforcement, regional fallback,
+and live M4 are unchanged.

@@ -85,6 +85,12 @@ evidence computation and 139.5 µs through scoped in-process availability.
 The 54 M4 assessment cells used .64 CPU seconds. Pure assessment
 added no result packets. Native cross-RSU transport is still unmeasured.
 
+The [recurrence and dependency milestone](../research/STAGE6_RECURRENCE_DEPENDENCY.md)
+used 23.41 CPU seconds for six runs. The worst per-cell p99 was 385.0 µs
+for evidence processing and 391.2 µs through the authorized local read.
+The bounded dependency gate measured 15.3 µs at worst per-fixture p99,
+separately from assessment. It generated no result packets.
+
 The [causal diagnostic](../research/STAGE6_CAUSAL.md#presence-staleness-and-expense)
 measured at most 186.6 µs p99 for evidence computation and 192.2 µs p99
 through in-process availability across the measured case cells. The

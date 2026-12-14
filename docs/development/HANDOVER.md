@@ -88,3 +88,8 @@ over-restriction and recurring denial on independently justified workloads.
 Correlated witness validation needs evidence of shared causes across
 installations. The existing local fixtures supply adverse controls and
 do not supply field evidence or eligible training targets.
+
+The [recurrence and dependency milestone](../research/STAGE6_RECURRENCE_DEPENDENCY.md)
+closes the bounded candidate tests. Further evaluation needs independently
+validated post-incident service demand and trustworthy observation-domain
+provenance. Keep held-out data unopened until a candidate qualifies.
