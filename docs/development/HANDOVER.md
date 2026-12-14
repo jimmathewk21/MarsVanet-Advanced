@@ -68,3 +68,8 @@ held-out workloads, establish independent regional adjudication and evidence
 coverage and a supported candidate that improves the predeclared control
 objective. Continue to use the documented fallback for regional Beta.
 An isolated Linux testbed is still needed for Mininet-WiFi, OVS, and Ryu.
+
+The [causal diagnostic](../research/STAGE6_CAUSAL.md) explains the tie.
+Preserve the longer recovery window and owner-specific packet counters.
+Do not expand the parameter grid or open held-out data without independent
+regional inputs and a measurable candidate advantage.

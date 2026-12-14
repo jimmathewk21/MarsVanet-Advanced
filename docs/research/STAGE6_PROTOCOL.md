@@ -244,6 +244,10 @@ Run its one-repetition isolated baselines before scoped native validation.
 Current native benchmark coverage is M1–M3 and does not demonstrate Stage 5
 publication over a physical network.
 
+The [causal follow-up](STAGE6_CAUSAL.md) records the tested reasons for
+identical results and the phase-specific evidence to reuse. It retains
+the deterministic serving policy and leaves the held-out allocations unopened.
+
 Follow-up validation passed 501 Python tests, including 10 native SUMO and
 134 historical methodology tests, and 31 JavaScript tests. All four replay
 fingerprints reproduced. The joint artifact's source fingerprint and

@@ -77,3 +77,8 @@ matrix. Worst per-cell p99 was 152.4 µs for evidence processing and
 inference fixture measured 7.5 µs p99 for supported inputs and 3.6 µs
 for abstentions. The [follow-up report](../research/STAGE6_PROTOCOL.md#joint-follow-up-results)
 records sample counts and distinguishes the fixture from fitted inference.
+
+The [causal diagnostic](../research/STAGE6_CAUSAL.md#presence-staleness-and-expense)
+measured at most 186.6 µs p99 for evidence computation and 192.2 µs p99
+through in-process availability across the measured case cells. The
+active M4 fixture added 1,273 modeled application bytes per case.

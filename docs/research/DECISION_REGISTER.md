@@ -52,3 +52,14 @@ selection remain open.
   it. Keep scenario truth exclusively offline.
 - Keep independent M1–M4 protections, bounded publication and manual GitHub
   pushes. Experimental success does not authorize live enforcement promotion.
+
+### Causal diagnostic decision
+
+The targeted replay showed parameter and confidence changes, followed by
+the same meter tiers, score floor and overlapping timed block. M3 still
+made an independent contribution. The moderate/intermittent scenario
+changed score trajectories without changing traffic outcomes. Keep the
+deterministic serving policy and the Stage 5 shadow comparison. Reserve
+regional adaptation and ML for independent inputs and measurable added
+value. Add owner-specific and long-horizon recovery measures before
+any confirmatory selection. [Causal record](STAGE6_CAUSAL.md)

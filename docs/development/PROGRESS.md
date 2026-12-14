@@ -72,3 +72,10 @@ The Stage 6 follow-up recorded the approved research design, ran the bounded
 configurations tied the deterministic reference on the predeclared efficacy
 criterion, so the reference remains selected. Fitted-model and held-out
 evaluation remain unavailable. See the [follow-up results](../research/STAGE6_PROTOCOL.md#joint-follow-up-results).
+
+The [Stage 6 causal diagnostic](../research/STAGE6_CAUSAL.md) explains
+the joint sweep's parity through real parameter changes, floor saturation,
+identical enforcement bands, M2 precedence and delayed recovery. The
+isolated ablations compare each protected plane and track incremental
+computation, communication and availability. The deterministic serving
+policy, Stage 5 shadow mode and regional fallback remain in place.
