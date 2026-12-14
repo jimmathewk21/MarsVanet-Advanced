@@ -1,7 +1,24 @@
 # MarsNet 3.0 — Stage 6 autonomous research validation
 
 ## Authority and starting checkpoint
-Work only in MarsVanet-Advanced. Read AGENTS.md, MARSNET_STAGE5_AUTONOMOUS.md, the current mathematical specification, decision register, progress, performance budget and handover (or their actual equivalents). Inspect HEAD and working tree; verify Stage 5 checkpoint and preserve all user changes. The reported baseline is 498 Python and 31 JavaScript tests, including 10 native SUMO tests, four matching Stage 4F replay hashes, p99 update 121 microseconds and dashboard increment 945–1366 bytes; these are reported results, not new measurements. If Stage 5 is uncommitted, ask the user to checkpoint it before implementation; read-only readiness work may proceed. Never commit, push, reset, stash, deploy, modify original MarsVanet, change global settings or access secrets. Preserve existing repository instructions and sandbox restrictions. Routine engineering and bounded experiments are authorized; no paid services, large resource expenditure, destructive actions or significant research-definition changes without approval.
+Work only in MarsVanet-Advanced. Read AGENTS.md, MARSNET_STAGE5_AUTONOMOUS.md,
+the current mathematical specification, decision register, progress,
+performance budget and handover. Inspect HEAD and the working tree with
+read-only Git commands and preserve user changes. The reported Stage 5
+baseline was 498 Python and 31 JavaScript tests, including 10 native SUMO
+tests, four matching Stage 4F replay hashes, p99 update 121 microseconds and
+dashboard increment 945–1366 bytes. These are historical measurements.
+
+Follow the [current Git policy in AGENTS.md](AGENTS.md). The user exclusively
+handles Git operations that modify repository state. Continue through
+uncommitted work unless a genuine technical dependency requires a checkpoint.
+At each validated milestone report the file inventory, commit inclusion and
+exclusion guidance, and suggested commit message alongside results, blockers
+and the next task. Stay within existing repository instructions and sandbox
+restrictions. The original MarsVanet repository and host settings are out of
+scope. Routine engineering and bounded experiments are authorized. Paid
+services, deployment, substantial resource expenditure, destructive actions
+and significant research-definition changes require approval.
 
 ## Research contract
 Preserve all eight Stage 5 conflict decisions, existing legacy/adaptive baselines, independent M1–M3 protection, M4 eligibility, and separation of candidate scores from live enforcement. No ground truth in runtime inference, incident admission, identity linkage or mitigation. Ground truth is offline evaluation/training only. Do not claim simulation labels are independent real-world labels. Do not silently redefine Alpha, Beta, K, R0, evidence eligibility, regional inputs or objectives. Resolve definitions from approved records; document remaining ambiguity and continue unrelated work. Keep regional Beta fallback if definitions remain unresolved. Never manufacture fitted models, measurements or superiority claims. Publish relevant ready results promptly to authorized components, with version, scope, provenance, freshness and unavailable states; do not expose private histories. Preserve safety delivery and bound computational cost.

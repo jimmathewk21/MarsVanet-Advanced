@@ -3,8 +3,9 @@
 Resume from [progress](PROGRESS.md) and the [development plan](IMPLEMENTATION_PLAN.md).
 Reproduce the checkpoint fingerprints with `python -m scripts.check_replay`.
 Keep fitted model availability, incomplete definitions, performance and
-validation explicit. The project owner retains Git publication and Stage 6
-approval.
+validation explicit. The user handles all Git operations that modify
+repository state. Follow [AGENTS.md](../../AGENTS.md) for read-only inspection
+and milestone reporting.
 
 ## Operate
 
@@ -54,14 +55,15 @@ on Windows. Linux/Mininet validation was outside this run.
   workloads, disclosure and safety. Keep these Stage 6 questions separate.
 
 No inferred truth or fitted weights are supplied. Graphify regeneration
-requires Graphify on the project host. Git publication remains with the owner.
+requires Graphify on the project host.
 
 ## Stage 6
 
 Resume from the [Stage 6 protocol and results](../research/STAGE6_PROTOCOL.md).
 The first reproducible pilot is available. Confirmatory fitting, held-out
 evaluation, native networking and live promotion have separate prerequisites.
-The local milestone commit policy is recorded in [AGENTS.md](../../AGENTS.md).
+Continue through uncommitted work. At each validated milestone give the
+user the file inventory, commit boundaries and suggested commit message.
 
 The joint follow-up is complete for its exploratory budget. Before unsealing
 held-out workloads, establish independent regional adjudication and evidence
@@ -73,3 +75,16 @@ The [causal diagnostic](../research/STAGE6_CAUSAL.md) explains the tie.
 Preserve the longer recovery window and owner-specific packet counters.
 Do not expand the parameter grid or open held-out data without independent
 regional inputs and a measurable candidate advantage.
+
+The [targeted recovery follow-up](../research/STAGE6_CAUSAL.md#targeted-recovery-window-follow-up)
+now measures the candidate release differences beyond the prior cutoff.
+Other parameter combinations and confirmation runs remain outside this
+bounded follow-up. A delivery-benefit test needs independently justified
+legitimate service demand during recovery.
+
+Resume from the [threshold and M4 report](../research/STAGE6_THRESHOLDS_M4.md).
+Preserve the no-worse-denial gate and benchmark the tradeoff between
+over-restriction and recurring denial on independently justified workloads.
+Correlated witness validation needs evidence of shared causes across
+installations. The existing local fixtures supply adverse controls and
+do not supply field evidence or eligible training targets.

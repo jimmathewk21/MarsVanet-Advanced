@@ -1,7 +1,19 @@
 # MarsNet 3.0 — autonomous Stage 5 development mandate
 
 ## Authority and execution
-Work only in `C:\Users\jimk7\Desktop\Projects\ComputerNetworks\MarsVanet-Advanced` (GitHub jimmathewk21/MarsVanet-Advanced). Never modify the original MarsVanet repository. Inspect current HEAD, working tree, existing AGENTS.md and instructions first. Preserve user changes; never reset, stash, overwrite unrelated work, commit, push or deploy. User retains Git publication authority. Use repository-scoped permissions; no credentials, global configuration changes, destructive operations or paid external services without approval. Continue through the stages below without routine approval. Stop only for genuine blockers, incompatible approved requirements, destructive changes, or permissions/cost limits. Do not treat this mandate as overriding sandbox controls.
+The current [Git policy in AGENTS.md](AGENTS.md) governs all repository
+operations and milestone reporting. The user exclusively performs Git
+operations that change repository state. Continue through uncommitted
+work unless a genuine technical dependency requires a checkpoint.
+
+Work only in `C:\Users\jimk7\Desktop\Projects\ComputerNetworks\MarsVanet-Advanced` (GitHub jimmathewk21/MarsVanet-Advanced).
+The original MarsVanet repository is out of scope. Inspect HEAD, the working
+tree and existing instructions first. Preserve user changes. Use repository-
+scoped permissions, and obtain approval for destructive operations, deployment
+or paid external services. Credentials and global configuration stay outside
+the task. Continue through the stages below without routine approval. Stop
+for genuine blockers, incompatible approved requirements or permission and
+cost limits. Sandbox controls still apply.
 
 ## Stage 5C — targeted compatibility review
 Read existing adaptive trust, methodology fidelity, traffic features, baseline preprocessing, doubt, scheduler, M4 contracts and dashboard documentation; inspect corresponding code/tests. Verify Stage 4F checkpoint rather than assuming a hash or test count. Establish targeted baseline tests and a small reproducible performance baseline. Identify reusable statistics, update hooks, identity ledger, profile publication, data export, UI and API. Record findings and exact implementation plan; this phase is read-only except documentation. Then proceed automatically if compatible. Preserve legacy and existing adaptive modes as comparison baselines. Do not casually change M1–M4 thresholds, safety exceptions or evidence eligibility.

@@ -50,8 +50,9 @@ selection remain open.
 - Separate exploratory selection, training, calibration and final held-out
   evaluation. Fit only if independently justified targets and coverage support
   it. Keep scenario truth exclusively offline.
-- Keep independent M1–M4 protections, bounded publication and manual GitHub
-  pushes. Experimental success does not authorize live enforcement promotion.
+- Keep independent M1–M4 protections and bounded publication. The user
+  handles all state-changing Git operations under [AGENTS.md](../../AGENTS.md).
+  Experimental success does not authorize live enforcement promotion.
 
 ### Causal diagnostic decision
 
@@ -63,3 +64,18 @@ deterministic serving policy and the Stage 5 shadow comparison. Reserve
 regional adaptation and ML for independent inputs and measurable added
 value. Add owner-specific and long-horizon recovery measures before
 any confirmatory selection. [Causal record](STAGE6_CAUSAL.md)
+
+The bounded recovery extension confirmed a five-second earlier M3 release
+for joint-8 in both matched seeds with identical delivery. Recovery timing
+is a separate policy outcome. Keep deterministic enforcement and reserve
+operational claims until representative post-incident service demand and
+premature-release risk can be measured.
+
+The [threshold and M4 follow-up](STAGE6_THRESHOLDS_M4.md) separated the
+policies on both faithful-window restrictions and recurring flood denial.
+Stage 5 candidates reduced restriction time and failed the no-worse-denial
+gate. Joint-8 preserved the reference's denial and its lesser protection
+relative to the serving policy. Keep deterministic serving enforcement.
+Keep both M4 safeguards experimental. Shared provenance and retransmitted
+roots explain known dependence. Distinct installations and behavioral trust
+do not establish independence from coordinated testimony.

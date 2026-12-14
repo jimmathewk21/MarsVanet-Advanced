@@ -243,3 +243,67 @@ historical methodology tests, and 31 JavaScript tests. All four replay
 fingerprints matched. No UI or production runtime code changed. Native
 Linux networking, a browser rerun, and Graphify regeneration were outside
 this validation.
+
+## Targeted recovery-window follow-up
+
+The original 110-second diagnostic followed the reference under two M2
+settings. The 45-second reconstruction compared the two existing grid corners
+but censored their recovery. Repeat only those three already specified
+configurations (`reference`, `joint-1`, `joint-8`) with M2 enabled through
+110 simulated seconds. Use the same exploratory seeds 81 and 82, the original
+5–20 s exposure interval and the inactive M1 example rule. Cap the follow-up
+at six cases. The frozen region, population, radio model and packet schedules
+remain the previous workload. The held-out allocation stays closed.
+
+Record first release after cessation and any later reactivation separately
+for M2 and M3. Measure the actual rate tier and the previously targeted
+vehicle's attempted and delivered safety and telemetry during recovery.
+Recovery timing is a valid separate operational policy metric. A clock
+difference with identical packet outcomes does not show a delivery benefit.
+Report aggregate safety and telemetry as secondary checks. Preserve right
+censoring if a restriction is still active at 110 s. No further parameter
+values or traffic bursts are introduced.
+
+| Configuration | M3 release after cessation, seed 81 | M3 release after cessation, seed 82 |
+| --- | ---: | ---: |
+| Reference | 68.5 s | 68.0 s |
+| Joint-1 | 78.5 s | 78.5 s |
+| Joint-8 | 63.5 s | 63.0 s |
+
+M2 released at 26.3 s after cessation in all six cases. Neither mechanism
+reactivated during the remaining observation. Joint-8 cleared M3 five
+seconds earlier than the reference in each seed. Joint-1 cleared it
+10.0–10.5 seconds later. This is a measured difference in recovery policy
+timing. Within each seed, all three configurations delivered identical
+traffic counts in every phase. During recovery the target delivered
+112/112 telemetry packets in both seeds. Its delivered safety counts
+were 316/318 and 318/318, with only modeled radio losses. The ordinary
+telemetry load kept below its caps. The clock difference yielded no
+observed packet delivery advantage in this workload.
+
+Six cases used 10.016 process CPU seconds in total. The worst per-case
+p99 for the existing in-process publication and serving-scope read
+instrumentation was 152.1 µs. These samples do not cover a native RSU
+transport or an inference worker.
+
+Retain the deterministic serving policy. The follow-up identifies a
+recovery-window effect worth preserving as an exploratory metric.
+It does not satisfy the original selection gate or justify fitting.
+The next useful comparison needs independently justified legitimate
+service demand during recovery, plus enough varied evidence to assess a
+recovery timing benefit alongside premature release risk. Do not increase
+simulated load merely to create a difference.
+
+~~~powershell
+python -B -m research.experiments.stage6_recovery --output data/traffic_datasets/stage6-recovery-reproduction/results.json
+python -B -m unittest tests.unit.test_stage6_recovery tests.unit.test_stage6_causal -q
+~~~
+
+The [machine record](stage6-results/recovery.json) includes independent
+release clocks, tier transitions, subject delivery, and source fingerprints.
+
+Follow-up validation passed 15 focused recovery, causal, follow-up and
+Stage 5 Python tests. All four replay fingerprints matched. Verified the
+archived source and prior-record hashes and the matched delivery counts.
+This offline-only milestone did not rerun the full suite, browser, or
+native network validation.

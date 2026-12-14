@@ -78,6 +78,13 @@ inference fixture measured 7.5 µs p99 for supported inputs and 3.6 µs
 for abstentions. The [follow-up report](../research/STAGE6_PROTOCOL.md#joint-follow-up-results)
 records sample counts and distinguishes the fixture from fitted inference.
 
+The [threshold and M4 follow-up](../research/STAGE6_THRESHOLDS_M4.md)
+used 48.41 process CPU seconds for 16 reputation cases, excluding a
+separate memory trace. Worst observed per-cell p99 was 135.1 µs for
+evidence computation and 139.5 µs through scoped in-process availability.
+The 54 M4 assessment cells used .64 CPU seconds. Pure assessment
+added no result packets. Native cross-RSU transport is still unmeasured.
+
 The [causal diagnostic](../research/STAGE6_CAUSAL.md#presence-staleness-and-expense)
 measured at most 186.6 µs p99 for evidence computation and 192.2 µs p99
 through in-process availability across the measured case cells. The

@@ -244,6 +244,11 @@ Run its one-repetition isolated baselines before scoped native validation.
 Current native benchmark coverage is M1–M3 and does not demonstrate Stage 5
 publication over a physical network.
 
+The [threshold and M4 follow-up](STAGE6_THRESHOLDS_M4.md) tests fixed
+recurrent behavior, a controlled recovery service workload, and
+coordinated testimony. It retains the serving defaults and records why
+neither a reputation candidate nor an M4 safeguard qualifies.
+
 The [causal follow-up](STAGE6_CAUSAL.md) records the tested reasons for
 identical results and the phase-specific evidence to reuse. It retains
 the deterministic serving policy and leaves the held-out allocations unopened.

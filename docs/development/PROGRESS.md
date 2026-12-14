@@ -79,3 +79,16 @@ identical enforcement bands, M2 precedence and delayed recovery. The
 isolated ablations compare each protected plane and track incremental
 computation, communication and availability. The deterministic serving
 policy, Stage 5 shadow mode and regional fallback remain in place.
+
+The [recovery follow-up](../research/STAGE6_CAUSAL.md#targeted-recovery-window-follow-up)
+extended the same deterministic candidates to 110 simulated seconds.
+Joint-8 released M3 mitigation 5.0 seconds earlier than the reference in
+both seeds. Joint-1 released later. Per-seed packet delivery was identical.
+Keep the result exploratory and the serving policy unchanged.
+
+The [threshold and M4 follow-up](../research/STAGE6_THRESHOLDS_M4.md) finished
+16 reputation cases and 54 pure M4 assessment cells. Candidate faithful-window
+restriction time declined, with weaker recurring flood denial. Two provenance
+or quorum controls reduced some false corroboration and suppressed some true
+findings. Both still corroborated the coordinated separate-installation
+fixture. Serving policy remains unchanged. Confirmatory data stays unopened.
