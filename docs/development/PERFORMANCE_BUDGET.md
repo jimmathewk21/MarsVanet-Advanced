@@ -63,3 +63,10 @@ OS working set, or long-duration memory behavior.
 Chrome 158 on Windows exercised saving, reset, selection, fallback rendering
 and leaving the tab. Selected state updated in 501 ms. There was no
 horizontal overflow at 320, 390, 1024 or 1440 CSS pixels.
+
+## Stage 6 exploratory measurements
+
+Shadow p99 from eligible routine observation through authorized in-process
+read was 115.9–132.0 µs over the four base cells. The separate 128-identity
+presence proxy measured 550.8 µs p99 and 1,077,020 peak traced bytes.
+Scope and transport limitations are in the [Stage 6 report](../research/STAGE6_PROTOCOL.md).

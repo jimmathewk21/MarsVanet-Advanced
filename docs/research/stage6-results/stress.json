@@ -1,0 +1,966 @@
+{
+  "benign_capacity": {
+    "config": {
+      "rsu_backhaul_mbps": 0.25
+    },
+    "runs": [
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.3906,
+        "eligible_to_scoped_read_us": null,
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "adaptive",
+        "scenario": "normal",
+        "seed": 14,
+        "throughput_bps": 129531,
+        "tick_us": {
+          "n": 300,
+          "p50": 1015.2,
+          "p95": 2938.0,
+          "p99": 3403.8
+        },
+        "traffic": {
+          "delivered_bytes": 485740,
+          "offered_bytes": 489780,
+          "safety_delivered": 1305,
+          "safety_offered": 1310
+        },
+        "trajectory": [
+          {
+            "confidence": 1.0,
+            "score": 0.8300000000000001,
+            "shadow_score": null,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.9800000000000002,
+            "shadow_score": null,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 1.0,
+            "shadow_score": null,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.4375,
+        "eligible_to_scoped_read_us": {
+          "n": 705,
+          "p50": 47.0,
+          "p95": 93.6,
+          "p99": 132.2
+        },
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "shadow",
+        "scenario": "normal",
+        "seed": 14,
+        "throughput_bps": 129531,
+        "tick_us": {
+          "n": 300,
+          "p50": 1078.5,
+          "p95": 3764.4,
+          "p99": 4598.5
+        },
+        "traffic": {
+          "delivered_bytes": 485740,
+          "offered_bytes": 489780,
+          "safety_delivered": 1305,
+          "safety_offered": 1310
+        },
+        "trajectory": [
+          {
+            "confidence": 1.0,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.9800000000000002,
+            "shadow_score": 1.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.4688,
+        "eligible_to_scoped_read_us": {
+          "n": 705,
+          "p50": 48.5,
+          "p95": 94.8,
+          "p99": 119.9
+        },
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "candidate",
+        "scenario": "normal",
+        "seed": 14,
+        "throughput_bps": 129531,
+        "tick_us": {
+          "n": 300,
+          "p50": 1175.2,
+          "p95": 3997.4,
+          "p99": 4741.7
+        },
+        "traffic": {
+          "delivered_bytes": 485740,
+          "offered_bytes": 489780,
+          "safety_delivered": 1305,
+          "safety_offered": 1310
+        },
+        "trajectory": [
+          {
+            "confidence": 0.7330462965,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 0.9046493586,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 0.9288407606,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.4375,
+        "eligible_to_scoped_read_us": null,
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "adaptive",
+        "scenario": "normal",
+        "seed": 31,
+        "throughput_bps": 129920,
+        "tick_us": {
+          "n": 300,
+          "p50": 1325.35,
+          "p95": 3148.0,
+          "p99": 3572.3
+        },
+        "traffic": {
+          "delivered_bytes": 487200,
+          "offered_bytes": 490860,
+          "safety_delivered": 1304,
+          "safety_offered": 1313
+        },
+        "trajectory": [
+          {
+            "confidence": 1.0,
+            "score": 0.8300000000000001,
+            "shadow_score": null,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.9800000000000002,
+            "shadow_score": null,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 1.0,
+            "shadow_score": null,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.4844,
+        "eligible_to_scoped_read_us": {
+          "n": 703,
+          "p50": 53.8,
+          "p95": 101.8,
+          "p99": 136.4
+        },
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "shadow",
+        "scenario": "normal",
+        "seed": 31,
+        "throughput_bps": 129920,
+        "tick_us": {
+          "n": 300,
+          "p50": 1244.15,
+          "p95": 4455.3,
+          "p99": 5085.4
+        },
+        "traffic": {
+          "delivered_bytes": 487200,
+          "offered_bytes": 490860,
+          "safety_delivered": 1304,
+          "safety_offered": 1313
+        },
+        "trajectory": [
+          {
+            "confidence": 1.0,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.9800000000000002,
+            "shadow_score": 1.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.4531,
+        "eligible_to_scoped_read_us": {
+          "n": 703,
+          "p50": 45.5,
+          "p95": 95.0,
+          "p99": 121.2
+        },
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "candidate",
+        "scenario": "normal",
+        "seed": 31,
+        "throughput_bps": 129920,
+        "tick_us": {
+          "n": 300,
+          "p50": 1031.95,
+          "p95": 3913.8,
+          "p99": 4513.9
+        },
+        "traffic": {
+          "delivered_bytes": 487200,
+          "offered_bytes": 490860,
+          "safety_delivered": 1304,
+          "safety_offered": 1313
+        },
+        "trajectory": [
+          {
+            "confidence": 0.7330462965,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 0.9094997226,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 0.9309343065,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      }
+    ]
+  },
+  "combined_pressure": {
+    "config": {
+      "rsu_backhaul_mbps": 0.25,
+      "rsu_range": 150
+    },
+    "runs": [
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 100,
+          "fn": 3,
+          "fp": 100,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3350,
+          "tp": 147
+        },
+        "cpu_seconds": 0.5312,
+        "eligible_to_scoped_read_us": null,
+        "first_alert_seconds": 0.4,
+        "first_mitigation_seconds": 0.4,
+        "mode": "adaptive",
+        "scenario": "combined",
+        "seed": 14,
+        "throughput_bps": 148164,
+        "tick_us": {
+          "n": 300,
+          "p50": 1523.25,
+          "p95": 3588.1,
+          "p99": 4397.2
+        },
+        "traffic": {
+          "delivered_bytes": 555616,
+          "offered_bytes": 5213100,
+          "safety_delivered": 915,
+          "safety_offered": 922
+        },
+        "trajectory": [
+          {
+            "confidence": 1.0,
+            "score": 0.8300000000000001,
+            "shadow_score": null,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.0,
+            "shadow_score": null,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.03,
+            "shadow_score": null,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 100,
+          "fn": 3,
+          "fp": 100,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3350,
+          "tp": 147
+        },
+        "cpu_seconds": 0.5625,
+        "eligible_to_scoped_read_us": {
+          "n": 315,
+          "p50": 61.6,
+          "p95": 120.2,
+          "p99": 199.1
+        },
+        "first_alert_seconds": 0.4,
+        "first_mitigation_seconds": 0.4,
+        "mode": "shadow",
+        "scenario": "combined",
+        "seed": 14,
+        "throughput_bps": 148164,
+        "tick_us": {
+          "n": 300,
+          "p50": 1575.1,
+          "p95": 3900.0,
+          "p99": 5198.2
+        },
+        "traffic": {
+          "delivered_bytes": 555616,
+          "offered_bytes": 5213100,
+          "safety_delivered": 915,
+          "safety_offered": 922
+        },
+        "trajectory": [
+          {
+            "confidence": 1.0,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.0,
+            "shadow_score": 0.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.03,
+            "shadow_score": 0.023815106854805257,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 100,
+          "fn": 3,
+          "fp": 100,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3350,
+          "tp": 147
+        },
+        "cpu_seconds": 0.5,
+        "eligible_to_scoped_read_us": {
+          "n": 315,
+          "p50": 51.3,
+          "p95": 98.6,
+          "p99": 118.3
+        },
+        "first_alert_seconds": 0.4,
+        "first_mitigation_seconds": 0.4,
+        "mode": "candidate",
+        "scenario": "combined",
+        "seed": 14,
+        "throughput_bps": 162910,
+        "tick_us": {
+          "n": 300,
+          "p50": 1508.55,
+          "p95": 3294.6,
+          "p99": 4214.4
+        },
+        "traffic": {
+          "delivered_bytes": 610912,
+          "offered_bytes": 5213100,
+          "safety_delivered": 915,
+          "safety_offered": 922
+        },
+        "trajectory": [
+          {
+            "confidence": 0.7330462965,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 0.6121127423703662,
+            "score": 0.0,
+            "shadow_score": 0.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 0.6571539408,
+            "score": 0.023815106854805257,
+            "shadow_score": 0.023815106854805257,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 100,
+          "fn": 3,
+          "fp": 100,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3350,
+          "tp": 147
+        },
+        "cpu_seconds": 0.4688,
+        "eligible_to_scoped_read_us": null,
+        "first_alert_seconds": 0.4,
+        "first_mitigation_seconds": 0.4,
+        "mode": "adaptive",
+        "scenario": "combined",
+        "seed": 31,
+        "throughput_bps": 148725,
+        "tick_us": {
+          "n": 300,
+          "p50": 1386.45,
+          "p95": 2709.4,
+          "p99": 4098.9
+        },
+        "traffic": {
+          "delivered_bytes": 557720,
+          "offered_bytes": 5213540,
+          "safety_delivered": 918,
+          "safety_offered": 924
+        },
+        "trajectory": [
+          {
+            "confidence": 0.9,
+            "score": 0.8300000000000001,
+            "shadow_score": null,
+            "time": 5.0
+          },
+          {
+            "confidence": 0.9,
+            "score": 0.0,
+            "shadow_score": null,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.03,
+            "shadow_score": null,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 100,
+          "fn": 3,
+          "fp": 100,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3350,
+          "tp": 147
+        },
+        "cpu_seconds": 0.4375,
+        "eligible_to_scoped_read_us": {
+          "n": 316,
+          "p50": 48.05,
+          "p95": 67.6,
+          "p99": 105.1
+        },
+        "first_alert_seconds": 0.4,
+        "first_mitigation_seconds": 0.4,
+        "mode": "shadow",
+        "scenario": "combined",
+        "seed": 31,
+        "throughput_bps": 148725,
+        "tick_us": {
+          "n": 300,
+          "p50": 1397.95,
+          "p95": 2618.9,
+          "p99": 3457.1
+        },
+        "traffic": {
+          "delivered_bytes": 557720,
+          "offered_bytes": 5213540,
+          "safety_delivered": 918,
+          "safety_offered": 924
+        },
+        "trajectory": [
+          {
+            "confidence": 0.9,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 0.9,
+            "score": 0.0,
+            "shadow_score": 0.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.03,
+            "shadow_score": 0.02370844309428853,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 100,
+          "fn": 3,
+          "fp": 100,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3350,
+          "tp": 147
+        },
+        "cpu_seconds": 0.4844,
+        "eligible_to_scoped_read_us": {
+          "n": 316,
+          "p50": 49.5,
+          "p95": 93.8,
+          "p99": 114.8
+        },
+        "first_alert_seconds": 0.4,
+        "first_mitigation_seconds": 0.4,
+        "mode": "candidate",
+        "scenario": "combined",
+        "seed": 31,
+        "throughput_bps": 163471,
+        "tick_us": {
+          "n": 300,
+          "p50": 1497.15,
+          "p95": 2966.7,
+          "p99": 3810.7
+        },
+        "traffic": {
+          "delivered_bytes": 613016,
+          "offered_bytes": 5213540,
+          "safety_delivered": 918,
+          "safety_offered": 924
+        },
+        "trajectory": [
+          {
+            "confidence": 0.7073647784,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 0.6055644694030083,
+            "score": 0.0,
+            "shadow_score": 0.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 0.6472291623,
+            "score": 0.02370844309428853,
+            "shadow_score": 0.02370844309428853,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      }
+    ]
+  },
+  "intermittent_coverage": {
+    "config": {
+      "rsu_range": 150
+    },
+    "runs": [
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.3438,
+        "eligible_to_scoped_read_us": null,
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "adaptive",
+        "scenario": "normal",
+        "seed": 14,
+        "throughput_bps": 78811,
+        "tick_us": {
+          "n": 300,
+          "p50": 897.15,
+          "p95": 2229.3,
+          "p99": 2991.9
+        },
+        "traffic": {
+          "delivered_bytes": 295540,
+          "offered_bytes": 297900,
+          "safety_delivered": 916,
+          "safety_offered": 922
+        },
+        "trajectory": [
+          {
+            "confidence": 1.0,
+            "score": 0.8300000000000001,
+            "shadow_score": null,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.9800000000000002,
+            "shadow_score": null,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 1.0,
+            "shadow_score": null,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.3906,
+        "eligible_to_scoped_read_us": {
+          "n": 315,
+          "p50": 52.4,
+          "p95": 111.5,
+          "p99": 144.9
+        },
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "shadow",
+        "scenario": "normal",
+        "seed": 14,
+        "throughput_bps": 78811,
+        "tick_us": {
+          "n": 300,
+          "p50": 924.1,
+          "p95": 2528.4,
+          "p99": 3461.8
+        },
+        "traffic": {
+          "delivered_bytes": 295540,
+          "offered_bytes": 297900,
+          "safety_delivered": 916,
+          "safety_offered": 922
+        },
+        "trajectory": [
+          {
+            "confidence": 1.0,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.9800000000000002,
+            "shadow_score": 1.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.375,
+        "eligible_to_scoped_read_us": {
+          "n": 315,
+          "p50": 49.9,
+          "p95": 101.5,
+          "p99": 154.6
+        },
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "candidate",
+        "scenario": "normal",
+        "seed": 14,
+        "throughput_bps": 78811,
+        "tick_us": {
+          "n": 300,
+          "p50": 1005.5,
+          "p95": 2679.9,
+          "p99": 3310.9
+        },
+        "traffic": {
+          "delivered_bytes": 295540,
+          "offered_bytes": 297900,
+          "safety_delivered": 916,
+          "safety_offered": 922
+        },
+        "trajectory": [
+          {
+            "confidence": 0.7330462965,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 0.9094997226,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 0.923387649,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.3594,
+        "eligible_to_scoped_read_us": null,
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "adaptive",
+        "scenario": "normal",
+        "seed": 31,
+        "throughput_bps": 78987,
+        "tick_us": {
+          "n": 300,
+          "p50": 1078.7,
+          "p95": 2417.2,
+          "p99": 2722.2
+        },
+        "traffic": {
+          "delivered_bytes": 296200,
+          "offered_bytes": 298340,
+          "safety_delivered": 920,
+          "safety_offered": 924
+        },
+        "trajectory": [
+          {
+            "confidence": 0.9,
+            "score": 0.8300000000000001,
+            "shadow_score": null,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.9800000000000002,
+            "shadow_score": null,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 1.0,
+            "shadow_score": null,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.3438,
+        "eligible_to_scoped_read_us": {
+          "n": 315,
+          "p50": 46.4,
+          "p95": 85.8,
+          "p99": 195.7
+        },
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "shadow",
+        "scenario": "normal",
+        "seed": 31,
+        "throughput_bps": 78987,
+        "tick_us": {
+          "n": 300,
+          "p50": 857.5,
+          "p95": 2063.8,
+          "p99": 3106.7
+        },
+        "traffic": {
+          "delivered_bytes": 296200,
+          "offered_bytes": 298340,
+          "safety_delivered": 920,
+          "safety_offered": 924
+        },
+        "trajectory": [
+          {
+            "confidence": 0.9,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 0.9800000000000002,
+            "shadow_score": 1.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 1.0,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      },
+      {
+        "classifications": {
+          "benign_mitigation_ticks": 0,
+          "normal_source_mitigation_ticks": 0,
+          "tn": 3600
+        },
+        "cpu_seconds": 0.3125,
+        "eligible_to_scoped_read_us": {
+          "n": 315,
+          "p50": 46.5,
+          "p95": 106.5,
+          "p99": 150.2
+        },
+        "first_alert_seconds": null,
+        "first_mitigation_seconds": null,
+        "mode": "candidate",
+        "scenario": "normal",
+        "seed": 31,
+        "throughput_bps": 78987,
+        "tick_us": {
+          "n": 300,
+          "p50": 832.3,
+          "p95": 2100.6,
+          "p99": 3168.2
+        },
+        "traffic": {
+          "delivered_bytes": 296200,
+          "offered_bytes": 298340,
+          "safety_delivered": 920,
+          "safety_offered": 924
+        },
+        "trajectory": [
+          {
+            "confidence": 0.7073647784,
+            "score": 0.8300000000000001,
+            "shadow_score": 0.8300000000000001,
+            "time": 5.0
+          },
+          {
+            "confidence": 0.9076877595,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 20.0
+          },
+          {
+            "confidence": 0.9212237107,
+            "score": 1.0,
+            "shadow_score": 1.0,
+            "time": 30.0
+          }
+        ],
+        "verification_offers": 0
+      }
+    ]
+  }
+}

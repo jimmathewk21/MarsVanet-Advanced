@@ -1,0 +1,1736 @@
+{
+  "ablations": {
+    "14-combined": {
+      "alpha": {
+        "constant": 0.12,
+        "gated": 0.13431955223700218,
+        "reason": "NO_INDEPENDENT_FIT",
+        "regional_only": null
+      },
+      "behavior": {
+        "combined": 0.8599999999999999,
+        "protected": 0.8599999999999999,
+        "severity_only": 0.5999999999999999,
+        "valid_invalid": 1.0
+      },
+      "channels": {
+        "pooled": 60,
+        "reason": "NO_APPROVED_SELECTION_WEIGHTS",
+        "routine": 60,
+        "separated": [
+          60,
+          0,
+          0
+        ],
+        "weighted": null
+      },
+      "confidence": {
+        "evidence_gated": {
+          "confidence": 0.5951319036863185,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 43.531332577806786
+        },
+        "frozen_k": {
+          "confidence": 0.7461851929749262,
+          "half_life": 5.0,
+          "k": 5,
+          "support": 43.531332577806786
+        },
+        "separated": {
+          "confidence": 0.5951319036863185,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 43.531332577806786
+        },
+        "unrestricted": {
+          "confidence": 0.5951319036863185,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 43.531332577806786
+        }
+      },
+      "identity": {
+        "address_only": null,
+        "continuity_only": null,
+        "hybrid": "PROVISIONAL",
+        "provisional": 0.8,
+        "reason": "NO_DEPARTURE_OR_ADDRESS_CHANGE_IN_TRACE"
+      },
+      "incidents": {
+        "admitted": 0,
+        "reason": "NO_INDEPENDENT_ADJUDICATION_IN_TRACE",
+        "unweighted_rate": null,
+        "weighted_exposure_mean_rate": 0.0
+      },
+      "observations": 60,
+      "quality": {
+        "reused": {
+          "confidence": 0.5951319036863185,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 43.531332577806786
+        },
+        "separated": {
+          "confidence": 0.5951319036863185,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 43.531332577806786
+        }
+      },
+      "scenario": "combined",
+      "seed": 14,
+      "stability": {
+        "half_life_only": {
+          "confidence": 0.7461851929749262,
+          "half_life": 5.0,
+          "k": 5,
+          "support": 43.531332577806786
+        },
+        "k_only": {
+          "confidence": 0.5951319036863185,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 43.531332577806786
+        },
+        "separated": {
+          "confidence": 0.5951319036863185,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 43.531332577806786
+        },
+        "shared_stability": {
+          "confidence": 0.5951319036863185,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 43.531332577806786
+        }
+      },
+      "ticks": 300
+    },
+    "14-normal": {
+      "alpha": {
+        "constant": 0.12,
+        "gated": 0.09254200517230256,
+        "reason": "NO_INDEPENDENT_FIT",
+        "regional_only": null
+      },
+      "behavior": {
+        "combined": -1.0,
+        "protected": -1.0,
+        "severity_only": -1.0,
+        "valid_invalid": -1.0
+      },
+      "channels": {
+        "pooled": 58,
+        "reason": "NO_APPROVED_SELECTION_WEIGHTS",
+        "routine": 58,
+        "separated": [
+          58,
+          0,
+          0
+        ],
+        "weighted": null
+      },
+      "confidence": {
+        "evidence_gated": {
+          "confidence": 0.9288407606211307,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 41.65035692848574
+        },
+        "frozen_k": {
+          "confidence": 0.8867727127916696,
+          "half_life": 25.0,
+          "k": 5,
+          "support": 41.65035692848574
+        },
+        "separated": {
+          "confidence": 0.9288407606211307,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 41.65035692848574
+        },
+        "unrestricted": {
+          "confidence": 0.9288407606211307,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 41.65035692848574
+        }
+      },
+      "identity": {
+        "address_only": null,
+        "continuity_only": null,
+        "hybrid": "PROVISIONAL",
+        "provisional": 0.8,
+        "reason": "NO_DEPARTURE_OR_ADDRESS_CHANGE_IN_TRACE"
+      },
+      "incidents": {
+        "admitted": 0,
+        "reason": "NO_INDEPENDENT_ADJUDICATION_IN_TRACE",
+        "unweighted_rate": null,
+        "weighted_exposure_mean_rate": 0.0
+      },
+      "observations": 58,
+      "quality": {
+        "reused": {
+          "confidence": 0.9257167842525016,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 41.65035692848574
+        },
+        "separated": {
+          "confidence": 0.9288407606211307,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 41.65035692848574
+        }
+      },
+      "scenario": "normal",
+      "seed": 14,
+      "stability": {
+        "half_life_only": {
+          "confidence": 0.8867727127916696,
+          "half_life": 25.0,
+          "k": 5,
+          "support": 41.65035692848574
+        },
+        "k_only": {
+          "confidence": 0.8278713764653003,
+          "half_life": 5.0,
+          "k": 3,
+          "support": 41.65035692848574
+        },
+        "separated": {
+          "confidence": 0.9288407606211307,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 41.65035692848574
+        },
+        "shared_stability": {
+          "confidence": 0.9288407606211307,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 41.65035692848574
+        }
+      },
+      "ticks": 300
+    },
+    "31-combined": {
+      "alpha": {
+        "constant": 0.12,
+        "gated": 0.13426991039110583,
+        "reason": "NO_INDEPENDENT_FIT",
+        "regional_only": null
+      },
+      "behavior": {
+        "combined": 0.8600000000000003,
+        "protected": 0.8600000000000003,
+        "severity_only": 0.600000000000001,
+        "valid_invalid": 1.0
+      },
+      "channels": {
+        "pooled": 59,
+        "reason": "NO_APPROVED_SELECTION_WEIGHTS",
+        "routine": 59,
+        "separated": [
+          59,
+          0,
+          0
+        ],
+        "weighted": null
+      },
+      "confidence": {
+        "evidence_gated": {
+          "confidence": 0.593211070304496,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 42.83234761071725
+        },
+        "frozen_k": {
+          "confidence": 0.7446735481082503,
+          "half_life": 5.0,
+          "k": 5,
+          "support": 42.83234761071725
+        },
+        "separated": {
+          "confidence": 0.593211070304496,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 42.83234761071725
+        },
+        "unrestricted": {
+          "confidence": 0.593211070304496,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 42.83234761071725
+        }
+      },
+      "identity": {
+        "address_only": null,
+        "continuity_only": null,
+        "hybrid": "PROVISIONAL",
+        "provisional": 0.8,
+        "reason": "NO_DEPARTURE_OR_ADDRESS_CHANGE_IN_TRACE"
+      },
+      "incidents": {
+        "admitted": 0,
+        "reason": "NO_INDEPENDENT_ADJUDICATION_IN_TRACE",
+        "unweighted_rate": null,
+        "weighted_exposure_mean_rate": 0.0
+      },
+      "observations": 59,
+      "quality": {
+        "reused": {
+          "confidence": 0.593211070304496,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 42.83234761071725
+        },
+        "separated": {
+          "confidence": 0.593211070304496,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 42.83234761071725
+        }
+      },
+      "scenario": "combined",
+      "seed": 31,
+      "stability": {
+        "half_life_only": {
+          "confidence": 0.7446735481082503,
+          "half_life": 5.0,
+          "k": 5,
+          "support": 42.83234761071725
+        },
+        "k_only": {
+          "confidence": 0.593211070304496,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 42.83234761071725
+        },
+        "separated": {
+          "confidence": 0.593211070304496,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 42.83234761071725
+        },
+        "shared_stability": {
+          "confidence": 0.593211070304496,
+          "half_life": 5.0,
+          "k": 10,
+          "support": 42.83234761071725
+        }
+      },
+      "ticks": 300
+    },
+    "31-normal": {
+      "alpha": {
+        "constant": 0.12,
+        "gated": 0.09247783072939018,
+        "reason": "NO_INDEPENDENT_FIT",
+        "regional_only": null
+      },
+      "behavior": {
+        "combined": -1.0,
+        "protected": -1.0,
+        "severity_only": -1.0,
+        "valid_invalid": -1.0
+      },
+      "channels": {
+        "pooled": 60,
+        "reason": "NO_APPROVED_SELECTION_WEIGHTS",
+        "routine": 60,
+        "separated": [
+          60,
+          0,
+          0
+        ],
+        "weighted": null
+      },
+      "confidence": {
+        "evidence_gated": {
+          "confidence": 0.9309343064936908,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 43.02552285765583
+        },
+        "frozen_k": {
+          "confidence": 0.8899572946624502,
+          "half_life": 25.0,
+          "k": 5,
+          "support": 43.02552285765583
+        },
+        "separated": {
+          "confidence": 0.9309343064936908,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 43.02552285765583
+        },
+        "unrestricted": {
+          "confidence": 0.9309343064936908,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 43.02552285765583
+        }
+      },
+      "identity": {
+        "address_only": null,
+        "continuity_only": null,
+        "hybrid": "PROVISIONAL",
+        "provisional": 0.8,
+        "reason": "NO_DEPARTURE_OR_ADDRESS_CHANGE_IN_TRACE"
+      },
+      "incidents": {
+        "admitted": 0,
+        "reason": "NO_INDEPENDENT_ADJUDICATION_IN_TRACE",
+        "unweighted_rate": null,
+        "weighted_exposure_mean_rate": 0.0
+      },
+      "observations": 60,
+      "quality": {
+        "reused": {
+          "confidence": 0.9279706987574213,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 43.02552285765583
+        },
+        "separated": {
+          "confidence": 0.9309343064936908,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 43.02552285765583
+        }
+      },
+      "scenario": "normal",
+      "seed": 31,
+      "stability": {
+        "half_life_only": {
+          "confidence": 0.8899572946624502,
+          "half_life": 25.0,
+          "k": 5,
+          "support": 43.02552285765583
+        },
+        "k_only": {
+          "confidence": 0.8303422278465598,
+          "half_life": 5.0,
+          "k": 3,
+          "support": 43.02552285765583
+        },
+        "separated": {
+          "confidence": 0.9309343064936908,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 43.02552285765583
+        },
+        "shared_stability": {
+          "confidence": 0.9309343064936908,
+          "half_life": 25.0,
+          "k": 3,
+          "support": 43.02552285765583
+        }
+      },
+      "ticks": 300
+    }
+  },
+  "datasets": {
+    "41-normal-lane_v2": {
+      "artifact_sha256": {
+        "evidence.jsonl": "2463abee441791abaa6215068f88e1ab36a583ae9365d6ae1fdd140ca6082697",
+        "features.csv": "4880964ce66254229584307663597b202b1786611ab5b382d70553d7b86520e6",
+        "labels.csv": "c69e514d6dfe07f7fcf7d6326028ac9b0009caac7073a6cef623bf621ce66a48",
+        "reference.json": "989bf43de38870f9bc39f83ed4281ef810ce70afdb0b90491292c9d9c32f71c8"
+      },
+      "config": {
+        "attack_end": null,
+        "attack_start": null,
+        "baseline": {
+          "bootstrap_bytes_per_second": 32768.0,
+          "bootstrap_pps": 35.0,
+          "clean_windows": 2,
+          "max_age": 180.0,
+          "max_contexts": 96,
+          "max_samples": 32,
+          "min_samples": 6,
+          "min_vehicles": 3,
+          "samples_per_vehicle": 2
+        },
+        "duration": 30.0,
+        "evidence": {
+          "deviation_threshold": 0.5
+        },
+        "fit_until": 5.0,
+        "mobility": "lane_v2",
+        "sample_every": 5.0,
+        "scenario": "normal",
+        "seed": 41,
+        "trust_mode": "adaptive",
+        "windows": {
+          "long": 30.0,
+          "medium": 5.0,
+          "short": 1.0
+        }
+      },
+      "label_counts": {
+        "attack": 0,
+        "benign": 60,
+        "mixed": 0
+      },
+      "manifest_sha256": "e073b196f3eff15c7a42ff25a8b87f94131fd918a7e1518b010e68e63caeb2f2",
+      "record_counts": {
+        "evidence": 60,
+        "features": 60,
+        "labels": 60
+      },
+      "run_id": "m2-c85c7f810794f09f29b88891",
+      "software": {
+        "revision": "de66a4edd8aa98b0d1913cade480e1d274c9daae",
+        "source_sha256": {
+          "backend/api/doubt_verification.py": "a5eac5285e89376ae968770e7d893b0a5ff3b3a26bbc5436f1e373b7554e7143",
+          "backend/api/m2_traffic.py": "fc26db2942a4f9e896b784932f44ee8cfd22683b90ab57653ab8938fa7870058",
+          "backend/api/m4_dashboard.py": "a5c21f12f04184e4835f84c37fc358ee1745647b7a63a0a2cf317eed3e4dcffe",
+          "backend/api/server.py": "37a2ce6fe2c29adc3d86f4ece19acd3034c4ef3f875c96fec9e6888fa77e6cff",
+          "backend/api/stage5.py": "156a1cd3cfafb75330d0a0a9b3a4ed9c8e34025d10039aa44f92efaf825dfe80",
+          "backend/core/engine.py": "eafe42bbd4e6cd730d6d5f4cc4b521dd5b3807b93f137f399aa282b4f97e4603",
+          "backend/core/m4_runtime.py": "13e963f3d848b318649973061f98390ca2d2d520b26723f5a68898c20c028141",
+          "backend/mobility/lanes.py": "1e8832b15e83fc432905fb1049c661bae9622f88bc6b15f5a3475734242cb506",
+          "backend/mobility/layout.py": "a9269744445fcd397f68b7372f98408a6bb00179c25edad5b3c298293b0eb7fe",
+          "backend/mobility/sumo.py": "a289d53b20edd17d988b25210a5cc84bb67b14097bb36ba8d15ea21ff555acde",
+          "backend/network/vehicle.py": "30c094d2fee793e811dabc69cbab7483f72b2a12e18babe1a73af509b9c0c1f2",
+          "backend/paths.py": "ffd41fd3ebef6da7df5194ac0f9c46fe5230b97cde4acc40fe1cd604afac0595",
+          "backend/security/_baseline_loader.py": "8ba504d2a61421e6d7c5abbd80599ee4d8fdc97dd734c3d3473c8812f793b372",
+          "backend/security/baseline_policies.py": "c92883030eb6e47753cd1d71dd5c458ef9588056e6ebea1ad3bb677d11527cfe",
+          "backend/security/doubt/models.py": "3486029374af4081ed8dec234639c4e683f03054a7426f510d8315a1a53f4195",
+          "backend/security/doubt/observer.py": "bef07ecdc87902d1b91a6b02ae6fb43df67c66136ea5ca40a01fe6cecd19dfdc",
+          "backend/security/doubt/score.py": "cf9060b82e06d569ceb6bc524be2bb2f8a7bdfbbdd1cdd2e21bb7dfabdf33480",
+          "backend/security/m1_static/rules.py": "2bc423084fb9c2ca279b187a59db3bd7b0f7e9a667e6256688a30c2880852a50",
+          "backend/security/m2_traffic/baseline.py": "cb03c454770342d5070cf61e43f8d0a815cf3064424d9edf96f77540960a1f6a",
+          "backend/security/m2_traffic/detector.py": "f78e1d1d91479b1a811c7eb3f2c3766d3e8f6b0fdb03d2c5a0858b513e1fda97",
+          "backend/security/m2_traffic/evidence.py": "099e06bec08b877d1c9d208bb46598b5de7a48c3bd74d840ed36ba8ef82b6a9d",
+          "backend/security/m2_traffic/features.py": "dddacc317800cff6fa0b1e3b1609d5737161855a8209a99610fad8822f9be947",
+          "backend/security/m2_traffic/preprocessing.py": "749e7837b6b1ae7f85fe6d66c63d746fc50ef012cf11e7c1ca00ebe9cd94905b",
+          "backend/security/m2_traffic/windows.py": "8ec4da6534432043cf00f3c57599659be50bce32789962da4a9c9cd9969f593a",
+          "backend/security/m3_adaptive_trust/legacy.py": "44f3a875307f41ae25788d78ae919c453f45a69c0c4397312bb585bfe788c8c0",
+          "backend/security/m3_adaptive_trust/reputation.py": "6ce175346c44b8b6974ba193bfc46ea4c81b1a01088b0521b463510efad43d3f",
+          "backend/security/m4/assessment.py": "9bb172667f5ed9976a156360dec31b18ea2a24c047ae241db638c5247e454bdf",
+          "backend/security/m4/claims.py": "12503ca9d3b356a58472b40b8e775dc2668fff3e1067fa3ef1655bb821348ae9",
+          "backend/security/m4/collection.py": "bad2bda1f5f481f517024d0eb92aac7f0201ab17aeb4dab9be3e430162127712",
+          "backend/security/m4/corroboration.py": "67865668140dff42f83a3aa9dc6b8a9fb58ffe8aac572a4391321612a428d2d4",
+          "backend/security/m4/independence.py": "8ee6f254eed2936c2632ba861d246b7d579d0f4a7a56e80e1edac7bb43fc2fe1",
+          "backend/security/m4/ingress.py": "dc721ecf9ad4b2c0faa144402236ee0b49fdc2b8a90c02ac720b98d30c46981f",
+          "backend/security/m4/manager.py": "a35f726347953ec035859827f0b3153d535cdc34173498b8a23a7996f88c7448",
+          "backend/security/m4/messages.py": "905dad87df7e14af988b34af5fc495b4ec43d8e19a4ff2413018c1750a7db929",
+          "backend/security/m4/observation_store.py": "8a09268b8762a8826db664a7d60582e5debdd6ab1f269921b1f6a8663767f92d",
+          "backend/security/m4/observations.py": "29e8b2e1873081cb6cbe120a472d0ec9cb8667a41e07bacdd293ea92ebd7e4d3",
+          "backend/security/m4/outcomes.py": "1b73ddd50233ab2cae5e425ffff57c13e60b0210cfaef654238238bf0f17a447",
+          "backend/security/m4/registry.py": "250ba1880d302e9d8171ea80f613642e0f238d0d1edd1fc67cf20b903cd31b39",
+          "backend/security/m4/sessions.py": "6f197e4f9aed4fca1ca3310d0d73cdb2fa76405221905b423c03997d86a4fc6a",
+          "backend/security/m4/transport.py": "0498e9cad7fb2ba8cb6f55fcafc1a1bc72ce1dd70f051a63db4f18144f37d51b",
+          "backend/security/m4/witnesses.py": "48892350b8ac28a537ee20670c9f15c9ab375a3d5b6917910d71d9f15318fc91",
+          "backend/security/stage5/evidence.py": "01274ea5fd1b5b011b0a87ac6ee30e32570ceac86eb87f7ab6e97924b36b3e8a",
+          "backend/security/stage5/identity.py": "1d8914925f0e034353d75e5517cd79d5f7628827e5bbdc2e440eb8886c58d501",
+          "backend/security/stage5/models.py": "f85b706efd27b4ec6a1846fe8ad31d102196b058167c3709c45303b0792ab876",
+          "backend/security/stage5/region.py": "86c373cd8f4669e3c5e9664592a645d0e99e818c76d57bbf8c8bed47aac3019e",
+          "backend/security/stage5/runtime.py": "edb0a8e9fb979d531c010d3760d1e39d35598dacf43b47248397ab1803e23f93",
+          "backend/security/verification/models.py": "8ef00132fb5a37a027ed44f1303673d4d2270de72c8293410ee08c57570812c3",
+          "backend/security/verification/scheduler.py": "f5336c8e56a059c708e50db120059137d75c164a4d2b50a227a09ebcff892b63",
+          "backend/storage/trust_profiles.py": "928e838f0d123435d274f32bff4084f66250973bb88c4935bf5cbd3d8e0032ad",
+          "research/baselines/Methodology2/scripts/med2_config.py": "a4d9b75918dbdbdcd193a76b64d79aa2d8d9470ff2cd5321baa41eae60abc964",
+          "research/baselines/Methodology2/scripts/mobility_detector.py": "3c599b7ec18787bd0e6fc9b339c7ef4562730342d7336ff206828ee997d0478d",
+          "research/baselines/Methodology3/message_consistency.py": "639934aeff4f5af19ca2b753dfd3eae0b99b9677b63417694ef730e3bcf1e01a",
+          "research/baselines/Methodology3/reputation_engine.py": "231d0e3d40f39b93c71304fac4ef48cd54a7420a90e2305b47866ee9772dcd43",
+          "research/baselines/Methodology3/safety_messages.py": "fe383254f2187eb0f1617212757d76e9cfe5587ac59c5a20183fdcbaca298d53",
+          "research/benchmarks/core.py": "32d045a6a57c70565cd6b667ff8128080089ead12ae8f7019c99d895e9adeb12",
+          "research/experiments/dataset.py": "511c20b0c257b74a9141b1574bab9760ee5d7db72b421aec798557fa1ad505e2",
+          "research/experiments/export_features.py": "6ea9836e22772ff9c32f40aaaf401f2ef6aa9c0824386d59ae8753c233543997",
+          "research/experiments/run_experiments.py": "301ef82d0b978309def90a1412cfaecb9da3b8480a429d529b77227e4b9c8f21",
+          "research/experiments/validate_dataset.py": "b57f7987650f72beb65bdd9aecbc5b3e7fe2a3bb9406cdb74252e15bb93a518b",
+          "research/paths.py": "fb1fb436659360604ae2c26de6c863318cf422f9800f198dff740f3712768ffc"
+        }
+      }
+    },
+    "42-combined-lane_v2": {
+      "artifact_sha256": {
+        "evidence.jsonl": "645212441cf441edd175889b305ea5969e2e5dbb420449ff72353cc1a7bab9e2",
+        "features.csv": "93697372e97303e3a05d04a7c16eb305e34f8dddefa8803e70c280082335796c",
+        "labels.csv": "b2a31391f8b7f6d651ff2bf989b925043e814ca924b5a25f7916275d713f7147",
+        "reference.json": "989bf43de38870f9bc39f83ed4281ef810ce70afdb0b90491292c9d9c32f71c8"
+      },
+      "config": {
+        "attack_end": 25.0,
+        "attack_start": 10.0,
+        "baseline": {
+          "bootstrap_bytes_per_second": 32768.0,
+          "bootstrap_pps": 35.0,
+          "clean_windows": 2,
+          "max_age": 180.0,
+          "max_contexts": 96,
+          "max_samples": 32,
+          "min_samples": 6,
+          "min_vehicles": 3,
+          "samples_per_vehicle": 2
+        },
+        "duration": 30.0,
+        "evidence": {
+          "deviation_threshold": 0.5
+        },
+        "fit_until": 5.0,
+        "mobility": "lane_v2",
+        "sample_every": 5.0,
+        "scenario": "combined",
+        "seed": 42,
+        "trust_mode": "adaptive",
+        "windows": {
+          "long": 30.0,
+          "medium": 5.0,
+          "short": 1.0
+        }
+      },
+      "label_counts": {
+        "attack": 3,
+        "benign": 57,
+        "mixed": 0
+      },
+      "manifest_sha256": "14f4f9c672898e754f72eec53d9c78d57f99eff4c12c645be645f72e1d793be0",
+      "record_counts": {
+        "evidence": 60,
+        "features": 60,
+        "labels": 60
+      },
+      "run_id": "m2-4b7da5e53727dd94fb514930",
+      "software": {
+        "revision": "de66a4edd8aa98b0d1913cade480e1d274c9daae",
+        "source_sha256": {
+          "backend/api/doubt_verification.py": "a5eac5285e89376ae968770e7d893b0a5ff3b3a26bbc5436f1e373b7554e7143",
+          "backend/api/m2_traffic.py": "fc26db2942a4f9e896b784932f44ee8cfd22683b90ab57653ab8938fa7870058",
+          "backend/api/m4_dashboard.py": "a5c21f12f04184e4835f84c37fc358ee1745647b7a63a0a2cf317eed3e4dcffe",
+          "backend/api/server.py": "37a2ce6fe2c29adc3d86f4ece19acd3034c4ef3f875c96fec9e6888fa77e6cff",
+          "backend/api/stage5.py": "156a1cd3cfafb75330d0a0a9b3a4ed9c8e34025d10039aa44f92efaf825dfe80",
+          "backend/core/engine.py": "eafe42bbd4e6cd730d6d5f4cc4b521dd5b3807b93f137f399aa282b4f97e4603",
+          "backend/core/m4_runtime.py": "13e963f3d848b318649973061f98390ca2d2d520b26723f5a68898c20c028141",
+          "backend/mobility/lanes.py": "1e8832b15e83fc432905fb1049c661bae9622f88bc6b15f5a3475734242cb506",
+          "backend/mobility/layout.py": "a9269744445fcd397f68b7372f98408a6bb00179c25edad5b3c298293b0eb7fe",
+          "backend/mobility/sumo.py": "a289d53b20edd17d988b25210a5cc84bb67b14097bb36ba8d15ea21ff555acde",
+          "backend/network/vehicle.py": "30c094d2fee793e811dabc69cbab7483f72b2a12e18babe1a73af509b9c0c1f2",
+          "backend/paths.py": "ffd41fd3ebef6da7df5194ac0f9c46fe5230b97cde4acc40fe1cd604afac0595",
+          "backend/security/_baseline_loader.py": "8ba504d2a61421e6d7c5abbd80599ee4d8fdc97dd734c3d3473c8812f793b372",
+          "backend/security/baseline_policies.py": "c92883030eb6e47753cd1d71dd5c458ef9588056e6ebea1ad3bb677d11527cfe",
+          "backend/security/doubt/models.py": "3486029374af4081ed8dec234639c4e683f03054a7426f510d8315a1a53f4195",
+          "backend/security/doubt/observer.py": "bef07ecdc87902d1b91a6b02ae6fb43df67c66136ea5ca40a01fe6cecd19dfdc",
+          "backend/security/doubt/score.py": "cf9060b82e06d569ceb6bc524be2bb2f8a7bdfbbdd1cdd2e21bb7dfabdf33480",
+          "backend/security/m1_static/rules.py": "2bc423084fb9c2ca279b187a59db3bd7b0f7e9a667e6256688a30c2880852a50",
+          "backend/security/m2_traffic/baseline.py": "cb03c454770342d5070cf61e43f8d0a815cf3064424d9edf96f77540960a1f6a",
+          "backend/security/m2_traffic/detector.py": "f78e1d1d91479b1a811c7eb3f2c3766d3e8f6b0fdb03d2c5a0858b513e1fda97",
+          "backend/security/m2_traffic/evidence.py": "099e06bec08b877d1c9d208bb46598b5de7a48c3bd74d840ed36ba8ef82b6a9d",
+          "backend/security/m2_traffic/features.py": "dddacc317800cff6fa0b1e3b1609d5737161855a8209a99610fad8822f9be947",
+          "backend/security/m2_traffic/preprocessing.py": "749e7837b6b1ae7f85fe6d66c63d746fc50ef012cf11e7c1ca00ebe9cd94905b",
+          "backend/security/m2_traffic/windows.py": "8ec4da6534432043cf00f3c57599659be50bce32789962da4a9c9cd9969f593a",
+          "backend/security/m3_adaptive_trust/legacy.py": "44f3a875307f41ae25788d78ae919c453f45a69c0c4397312bb585bfe788c8c0",
+          "backend/security/m3_adaptive_trust/reputation.py": "6ce175346c44b8b6974ba193bfc46ea4c81b1a01088b0521b463510efad43d3f",
+          "backend/security/m4/assessment.py": "9bb172667f5ed9976a156360dec31b18ea2a24c047ae241db638c5247e454bdf",
+          "backend/security/m4/claims.py": "12503ca9d3b356a58472b40b8e775dc2668fff3e1067fa3ef1655bb821348ae9",
+          "backend/security/m4/collection.py": "bad2bda1f5f481f517024d0eb92aac7f0201ab17aeb4dab9be3e430162127712",
+          "backend/security/m4/corroboration.py": "67865668140dff42f83a3aa9dc6b8a9fb58ffe8aac572a4391321612a428d2d4",
+          "backend/security/m4/independence.py": "8ee6f254eed2936c2632ba861d246b7d579d0f4a7a56e80e1edac7bb43fc2fe1",
+          "backend/security/m4/ingress.py": "dc721ecf9ad4b2c0faa144402236ee0b49fdc2b8a90c02ac720b98d30c46981f",
+          "backend/security/m4/manager.py": "a35f726347953ec035859827f0b3153d535cdc34173498b8a23a7996f88c7448",
+          "backend/security/m4/messages.py": "905dad87df7e14af988b34af5fc495b4ec43d8e19a4ff2413018c1750a7db929",
+          "backend/security/m4/observation_store.py": "8a09268b8762a8826db664a7d60582e5debdd6ab1f269921b1f6a8663767f92d",
+          "backend/security/m4/observations.py": "29e8b2e1873081cb6cbe120a472d0ec9cb8667a41e07bacdd293ea92ebd7e4d3",
+          "backend/security/m4/outcomes.py": "1b73ddd50233ab2cae5e425ffff57c13e60b0210cfaef654238238bf0f17a447",
+          "backend/security/m4/registry.py": "250ba1880d302e9d8171ea80f613642e0f238d0d1edd1fc67cf20b903cd31b39",
+          "backend/security/m4/sessions.py": "6f197e4f9aed4fca1ca3310d0d73cdb2fa76405221905b423c03997d86a4fc6a",
+          "backend/security/m4/transport.py": "0498e9cad7fb2ba8cb6f55fcafc1a1bc72ce1dd70f051a63db4f18144f37d51b",
+          "backend/security/m4/witnesses.py": "48892350b8ac28a537ee20670c9f15c9ab375a3d5b6917910d71d9f15318fc91",
+          "backend/security/stage5/evidence.py": "01274ea5fd1b5b011b0a87ac6ee30e32570ceac86eb87f7ab6e97924b36b3e8a",
+          "backend/security/stage5/identity.py": "1d8914925f0e034353d75e5517cd79d5f7628827e5bbdc2e440eb8886c58d501",
+          "backend/security/stage5/models.py": "f85b706efd27b4ec6a1846fe8ad31d102196b058167c3709c45303b0792ab876",
+          "backend/security/stage5/region.py": "86c373cd8f4669e3c5e9664592a645d0e99e818c76d57bbf8c8bed47aac3019e",
+          "backend/security/stage5/runtime.py": "edb0a8e9fb979d531c010d3760d1e39d35598dacf43b47248397ab1803e23f93",
+          "backend/security/verification/models.py": "8ef00132fb5a37a027ed44f1303673d4d2270de72c8293410ee08c57570812c3",
+          "backend/security/verification/scheduler.py": "f5336c8e56a059c708e50db120059137d75c164a4d2b50a227a09ebcff892b63",
+          "backend/storage/trust_profiles.py": "928e838f0d123435d274f32bff4084f66250973bb88c4935bf5cbd3d8e0032ad",
+          "research/baselines/Methodology2/scripts/med2_config.py": "a4d9b75918dbdbdcd193a76b64d79aa2d8d9470ff2cd5321baa41eae60abc964",
+          "research/baselines/Methodology2/scripts/mobility_detector.py": "3c599b7ec18787bd0e6fc9b339c7ef4562730342d7336ff206828ee997d0478d",
+          "research/baselines/Methodology3/message_consistency.py": "639934aeff4f5af19ca2b753dfd3eae0b99b9677b63417694ef730e3bcf1e01a",
+          "research/baselines/Methodology3/reputation_engine.py": "231d0e3d40f39b93c71304fac4ef48cd54a7420a90e2305b47866ee9772dcd43",
+          "research/baselines/Methodology3/safety_messages.py": "fe383254f2187eb0f1617212757d76e9cfe5587ac59c5a20183fdcbaca298d53",
+          "research/benchmarks/core.py": "32d045a6a57c70565cd6b667ff8128080089ead12ae8f7019c99d895e9adeb12",
+          "research/experiments/dataset.py": "511c20b0c257b74a9141b1574bab9760ee5d7db72b421aec798557fa1ad505e2",
+          "research/experiments/export_features.py": "6ea9836e22772ff9c32f40aaaf401f2ef6aa9c0824386d59ae8753c233543997",
+          "research/experiments/run_experiments.py": "301ef82d0b978309def90a1412cfaecb9da3b8480a429d529b77227e4b9c8f21",
+          "research/experiments/validate_dataset.py": "b57f7987650f72beb65bdd9aecbc5b3e7fe2a3bb9406cdb74252e15bb93a518b",
+          "research/paths.py": "fb1fb436659360604ae2c26de6c863318cf422f9800f198dff740f3712768ffc"
+        }
+      }
+    },
+    "43-normal-legacy": {
+      "artifact_sha256": {
+        "evidence.jsonl": "e4a79d05c776102de9b7afd88945353e2f44bb0bd1028d740ea8ef640c522d45",
+        "features.csv": "8ce46279e3e34faa65fadbfd991ea46ca993d6b2802a1516be22778f086dfc58",
+        "labels.csv": "3c292469829916ace5636a37ba6703a6f60f4b4497bbcd8c2940f20d2f15f484",
+        "reference.json": "989bf43de38870f9bc39f83ed4281ef810ce70afdb0b90491292c9d9c32f71c8"
+      },
+      "config": {
+        "attack_end": null,
+        "attack_start": null,
+        "baseline": {
+          "bootstrap_bytes_per_second": 32768.0,
+          "bootstrap_pps": 35.0,
+          "clean_windows": 2,
+          "max_age": 180.0,
+          "max_contexts": 96,
+          "max_samples": 32,
+          "min_samples": 6,
+          "min_vehicles": 3,
+          "samples_per_vehicle": 2
+        },
+        "duration": 30.0,
+        "evidence": {
+          "deviation_threshold": 0.5
+        },
+        "fit_until": 5.0,
+        "mobility": "legacy",
+        "sample_every": 5.0,
+        "scenario": "normal",
+        "seed": 43,
+        "trust_mode": "adaptive",
+        "windows": {
+          "long": 30.0,
+          "medium": 5.0,
+          "short": 1.0
+        }
+      },
+      "label_counts": {
+        "attack": 0,
+        "benign": 60,
+        "mixed": 0
+      },
+      "manifest_sha256": "738cdb1ae36b2d3f4a160e783ee5332ebad6c19a83c30dfda0c63c96c04700d2",
+      "record_counts": {
+        "evidence": 60,
+        "features": 60,
+        "labels": 60
+      },
+      "run_id": "m2-d64ff3b77aab37a32201c523",
+      "software": {
+        "revision": "de66a4edd8aa98b0d1913cade480e1d274c9daae",
+        "source_sha256": {
+          "backend/api/doubt_verification.py": "a5eac5285e89376ae968770e7d893b0a5ff3b3a26bbc5436f1e373b7554e7143",
+          "backend/api/m2_traffic.py": "fc26db2942a4f9e896b784932f44ee8cfd22683b90ab57653ab8938fa7870058",
+          "backend/api/m4_dashboard.py": "a5c21f12f04184e4835f84c37fc358ee1745647b7a63a0a2cf317eed3e4dcffe",
+          "backend/api/server.py": "37a2ce6fe2c29adc3d86f4ece19acd3034c4ef3f875c96fec9e6888fa77e6cff",
+          "backend/api/stage5.py": "156a1cd3cfafb75330d0a0a9b3a4ed9c8e34025d10039aa44f92efaf825dfe80",
+          "backend/core/engine.py": "eafe42bbd4e6cd730d6d5f4cc4b521dd5b3807b93f137f399aa282b4f97e4603",
+          "backend/core/m4_runtime.py": "13e963f3d848b318649973061f98390ca2d2d520b26723f5a68898c20c028141",
+          "backend/mobility/lanes.py": "1e8832b15e83fc432905fb1049c661bae9622f88bc6b15f5a3475734242cb506",
+          "backend/mobility/layout.py": "a9269744445fcd397f68b7372f98408a6bb00179c25edad5b3c298293b0eb7fe",
+          "backend/mobility/sumo.py": "a289d53b20edd17d988b25210a5cc84bb67b14097bb36ba8d15ea21ff555acde",
+          "backend/network/vehicle.py": "30c094d2fee793e811dabc69cbab7483f72b2a12e18babe1a73af509b9c0c1f2",
+          "backend/paths.py": "ffd41fd3ebef6da7df5194ac0f9c46fe5230b97cde4acc40fe1cd604afac0595",
+          "backend/security/_baseline_loader.py": "8ba504d2a61421e6d7c5abbd80599ee4d8fdc97dd734c3d3473c8812f793b372",
+          "backend/security/baseline_policies.py": "c92883030eb6e47753cd1d71dd5c458ef9588056e6ebea1ad3bb677d11527cfe",
+          "backend/security/doubt/models.py": "3486029374af4081ed8dec234639c4e683f03054a7426f510d8315a1a53f4195",
+          "backend/security/doubt/observer.py": "bef07ecdc87902d1b91a6b02ae6fb43df67c66136ea5ca40a01fe6cecd19dfdc",
+          "backend/security/doubt/score.py": "cf9060b82e06d569ceb6bc524be2bb2f8a7bdfbbdd1cdd2e21bb7dfabdf33480",
+          "backend/security/m1_static/rules.py": "2bc423084fb9c2ca279b187a59db3bd7b0f7e9a667e6256688a30c2880852a50",
+          "backend/security/m2_traffic/baseline.py": "cb03c454770342d5070cf61e43f8d0a815cf3064424d9edf96f77540960a1f6a",
+          "backend/security/m2_traffic/detector.py": "f78e1d1d91479b1a811c7eb3f2c3766d3e8f6b0fdb03d2c5a0858b513e1fda97",
+          "backend/security/m2_traffic/evidence.py": "099e06bec08b877d1c9d208bb46598b5de7a48c3bd74d840ed36ba8ef82b6a9d",
+          "backend/security/m2_traffic/features.py": "dddacc317800cff6fa0b1e3b1609d5737161855a8209a99610fad8822f9be947",
+          "backend/security/m2_traffic/preprocessing.py": "749e7837b6b1ae7f85fe6d66c63d746fc50ef012cf11e7c1ca00ebe9cd94905b",
+          "backend/security/m2_traffic/windows.py": "8ec4da6534432043cf00f3c57599659be50bce32789962da4a9c9cd9969f593a",
+          "backend/security/m3_adaptive_trust/legacy.py": "44f3a875307f41ae25788d78ae919c453f45a69c0c4397312bb585bfe788c8c0",
+          "backend/security/m3_adaptive_trust/reputation.py": "6ce175346c44b8b6974ba193bfc46ea4c81b1a01088b0521b463510efad43d3f",
+          "backend/security/m4/assessment.py": "9bb172667f5ed9976a156360dec31b18ea2a24c047ae241db638c5247e454bdf",
+          "backend/security/m4/claims.py": "12503ca9d3b356a58472b40b8e775dc2668fff3e1067fa3ef1655bb821348ae9",
+          "backend/security/m4/collection.py": "bad2bda1f5f481f517024d0eb92aac7f0201ab17aeb4dab9be3e430162127712",
+          "backend/security/m4/corroboration.py": "67865668140dff42f83a3aa9dc6b8a9fb58ffe8aac572a4391321612a428d2d4",
+          "backend/security/m4/independence.py": "8ee6f254eed2936c2632ba861d246b7d579d0f4a7a56e80e1edac7bb43fc2fe1",
+          "backend/security/m4/ingress.py": "dc721ecf9ad4b2c0faa144402236ee0b49fdc2b8a90c02ac720b98d30c46981f",
+          "backend/security/m4/manager.py": "a35f726347953ec035859827f0b3153d535cdc34173498b8a23a7996f88c7448",
+          "backend/security/m4/messages.py": "905dad87df7e14af988b34af5fc495b4ec43d8e19a4ff2413018c1750a7db929",
+          "backend/security/m4/observation_store.py": "8a09268b8762a8826db664a7d60582e5debdd6ab1f269921b1f6a8663767f92d",
+          "backend/security/m4/observations.py": "29e8b2e1873081cb6cbe120a472d0ec9cb8667a41e07bacdd293ea92ebd7e4d3",
+          "backend/security/m4/outcomes.py": "1b73ddd50233ab2cae5e425ffff57c13e60b0210cfaef654238238bf0f17a447",
+          "backend/security/m4/registry.py": "250ba1880d302e9d8171ea80f613642e0f238d0d1edd1fc67cf20b903cd31b39",
+          "backend/security/m4/sessions.py": "6f197e4f9aed4fca1ca3310d0d73cdb2fa76405221905b423c03997d86a4fc6a",
+          "backend/security/m4/transport.py": "0498e9cad7fb2ba8cb6f55fcafc1a1bc72ce1dd70f051a63db4f18144f37d51b",
+          "backend/security/m4/witnesses.py": "48892350b8ac28a537ee20670c9f15c9ab375a3d5b6917910d71d9f15318fc91",
+          "backend/security/stage5/evidence.py": "01274ea5fd1b5b011b0a87ac6ee30e32570ceac86eb87f7ab6e97924b36b3e8a",
+          "backend/security/stage5/identity.py": "1d8914925f0e034353d75e5517cd79d5f7628827e5bbdc2e440eb8886c58d501",
+          "backend/security/stage5/models.py": "f85b706efd27b4ec6a1846fe8ad31d102196b058167c3709c45303b0792ab876",
+          "backend/security/stage5/region.py": "86c373cd8f4669e3c5e9664592a645d0e99e818c76d57bbf8c8bed47aac3019e",
+          "backend/security/stage5/runtime.py": "edb0a8e9fb979d531c010d3760d1e39d35598dacf43b47248397ab1803e23f93",
+          "backend/security/verification/models.py": "8ef00132fb5a37a027ed44f1303673d4d2270de72c8293410ee08c57570812c3",
+          "backend/security/verification/scheduler.py": "f5336c8e56a059c708e50db120059137d75c164a4d2b50a227a09ebcff892b63",
+          "backend/storage/trust_profiles.py": "928e838f0d123435d274f32bff4084f66250973bb88c4935bf5cbd3d8e0032ad",
+          "research/baselines/Methodology2/scripts/med2_config.py": "a4d9b75918dbdbdcd193a76b64d79aa2d8d9470ff2cd5321baa41eae60abc964",
+          "research/baselines/Methodology2/scripts/mobility_detector.py": "3c599b7ec18787bd0e6fc9b339c7ef4562730342d7336ff206828ee997d0478d",
+          "research/baselines/Methodology3/message_consistency.py": "639934aeff4f5af19ca2b753dfd3eae0b99b9677b63417694ef730e3bcf1e01a",
+          "research/baselines/Methodology3/reputation_engine.py": "231d0e3d40f39b93c71304fac4ef48cd54a7420a90e2305b47866ee9772dcd43",
+          "research/baselines/Methodology3/safety_messages.py": "fe383254f2187eb0f1617212757d76e9cfe5587ac59c5a20183fdcbaca298d53",
+          "research/benchmarks/core.py": "32d045a6a57c70565cd6b667ff8128080089ead12ae8f7019c99d895e9adeb12",
+          "research/experiments/dataset.py": "511c20b0c257b74a9141b1574bab9760ee5d7db72b421aec798557fa1ad505e2",
+          "research/experiments/export_features.py": "6ea9836e22772ff9c32f40aaaf401f2ef6aa9c0824386d59ae8753c233543997",
+          "research/experiments/run_experiments.py": "301ef82d0b978309def90a1412cfaecb9da3b8480a429d529b77227e4b9c8f21",
+          "research/experiments/validate_dataset.py": "b57f7987650f72beb65bdd9aecbc5b3e7fe2a3bb9406cdb74252e15bb93a518b",
+          "research/paths.py": "fb1fb436659360604ae2c26de6c863318cf422f9800f198dff740f3712768ffc"
+        }
+      }
+    },
+    "44-combined-legacy": {
+      "artifact_sha256": {
+        "evidence.jsonl": "302a696cb88a4a90322eeb1692b2174868024312eefee8dc4fb3f82177bfe1c2",
+        "features.csv": "d1affa7806c5223c8a7cc8ea736ded261e1595aa12e40aeb75facda8e4404f90",
+        "labels.csv": "89a1b95eba793026dedffa9a87eec0b02d0c1290a2d04f8a1e5c68fa89236f90",
+        "reference.json": "989bf43de38870f9bc39f83ed4281ef810ce70afdb0b90491292c9d9c32f71c8"
+      },
+      "config": {
+        "attack_end": 25.0,
+        "attack_start": 10.0,
+        "baseline": {
+          "bootstrap_bytes_per_second": 32768.0,
+          "bootstrap_pps": 35.0,
+          "clean_windows": 2,
+          "max_age": 180.0,
+          "max_contexts": 96,
+          "max_samples": 32,
+          "min_samples": 6,
+          "min_vehicles": 3,
+          "samples_per_vehicle": 2
+        },
+        "duration": 30.0,
+        "evidence": {
+          "deviation_threshold": 0.5
+        },
+        "fit_until": 5.0,
+        "mobility": "legacy",
+        "sample_every": 5.0,
+        "scenario": "combined",
+        "seed": 44,
+        "trust_mode": "adaptive",
+        "windows": {
+          "long": 30.0,
+          "medium": 5.0,
+          "short": 1.0
+        }
+      },
+      "label_counts": {
+        "attack": 3,
+        "benign": 57,
+        "mixed": 0
+      },
+      "manifest_sha256": "ff8255a09017a1aac88a9ad0ca45f168584568fafe2cae40e0d6f21fa54fa7ba",
+      "record_counts": {
+        "evidence": 60,
+        "features": 60,
+        "labels": 60
+      },
+      "run_id": "m2-a656aeec29e4b442dbb9dd20",
+      "software": {
+        "revision": "de66a4edd8aa98b0d1913cade480e1d274c9daae",
+        "source_sha256": {
+          "backend/api/doubt_verification.py": "a5eac5285e89376ae968770e7d893b0a5ff3b3a26bbc5436f1e373b7554e7143",
+          "backend/api/m2_traffic.py": "fc26db2942a4f9e896b784932f44ee8cfd22683b90ab57653ab8938fa7870058",
+          "backend/api/m4_dashboard.py": "a5c21f12f04184e4835f84c37fc358ee1745647b7a63a0a2cf317eed3e4dcffe",
+          "backend/api/server.py": "37a2ce6fe2c29adc3d86f4ece19acd3034c4ef3f875c96fec9e6888fa77e6cff",
+          "backend/api/stage5.py": "156a1cd3cfafb75330d0a0a9b3a4ed9c8e34025d10039aa44f92efaf825dfe80",
+          "backend/core/engine.py": "eafe42bbd4e6cd730d6d5f4cc4b521dd5b3807b93f137f399aa282b4f97e4603",
+          "backend/core/m4_runtime.py": "13e963f3d848b318649973061f98390ca2d2d520b26723f5a68898c20c028141",
+          "backend/mobility/lanes.py": "1e8832b15e83fc432905fb1049c661bae9622f88bc6b15f5a3475734242cb506",
+          "backend/mobility/layout.py": "a9269744445fcd397f68b7372f98408a6bb00179c25edad5b3c298293b0eb7fe",
+          "backend/mobility/sumo.py": "a289d53b20edd17d988b25210a5cc84bb67b14097bb36ba8d15ea21ff555acde",
+          "backend/network/vehicle.py": "30c094d2fee793e811dabc69cbab7483f72b2a12e18babe1a73af509b9c0c1f2",
+          "backend/paths.py": "ffd41fd3ebef6da7df5194ac0f9c46fe5230b97cde4acc40fe1cd604afac0595",
+          "backend/security/_baseline_loader.py": "8ba504d2a61421e6d7c5abbd80599ee4d8fdc97dd734c3d3473c8812f793b372",
+          "backend/security/baseline_policies.py": "c92883030eb6e47753cd1d71dd5c458ef9588056e6ebea1ad3bb677d11527cfe",
+          "backend/security/doubt/models.py": "3486029374af4081ed8dec234639c4e683f03054a7426f510d8315a1a53f4195",
+          "backend/security/doubt/observer.py": "bef07ecdc87902d1b91a6b02ae6fb43df67c66136ea5ca40a01fe6cecd19dfdc",
+          "backend/security/doubt/score.py": "cf9060b82e06d569ceb6bc524be2bb2f8a7bdfbbdd1cdd2e21bb7dfabdf33480",
+          "backend/security/m1_static/rules.py": "2bc423084fb9c2ca279b187a59db3bd7b0f7e9a667e6256688a30c2880852a50",
+          "backend/security/m2_traffic/baseline.py": "cb03c454770342d5070cf61e43f8d0a815cf3064424d9edf96f77540960a1f6a",
+          "backend/security/m2_traffic/detector.py": "f78e1d1d91479b1a811c7eb3f2c3766d3e8f6b0fdb03d2c5a0858b513e1fda97",
+          "backend/security/m2_traffic/evidence.py": "099e06bec08b877d1c9d208bb46598b5de7a48c3bd74d840ed36ba8ef82b6a9d",
+          "backend/security/m2_traffic/features.py": "dddacc317800cff6fa0b1e3b1609d5737161855a8209a99610fad8822f9be947",
+          "backend/security/m2_traffic/preprocessing.py": "749e7837b6b1ae7f85fe6d66c63d746fc50ef012cf11e7c1ca00ebe9cd94905b",
+          "backend/security/m2_traffic/windows.py": "8ec4da6534432043cf00f3c57599659be50bce32789962da4a9c9cd9969f593a",
+          "backend/security/m3_adaptive_trust/legacy.py": "44f3a875307f41ae25788d78ae919c453f45a69c0c4397312bb585bfe788c8c0",
+          "backend/security/m3_adaptive_trust/reputation.py": "6ce175346c44b8b6974ba193bfc46ea4c81b1a01088b0521b463510efad43d3f",
+          "backend/security/m4/assessment.py": "9bb172667f5ed9976a156360dec31b18ea2a24c047ae241db638c5247e454bdf",
+          "backend/security/m4/claims.py": "12503ca9d3b356a58472b40b8e775dc2668fff3e1067fa3ef1655bb821348ae9",
+          "backend/security/m4/collection.py": "bad2bda1f5f481f517024d0eb92aac7f0201ab17aeb4dab9be3e430162127712",
+          "backend/security/m4/corroboration.py": "67865668140dff42f83a3aa9dc6b8a9fb58ffe8aac572a4391321612a428d2d4",
+          "backend/security/m4/independence.py": "8ee6f254eed2936c2632ba861d246b7d579d0f4a7a56e80e1edac7bb43fc2fe1",
+          "backend/security/m4/ingress.py": "dc721ecf9ad4b2c0faa144402236ee0b49fdc2b8a90c02ac720b98d30c46981f",
+          "backend/security/m4/manager.py": "a35f726347953ec035859827f0b3153d535cdc34173498b8a23a7996f88c7448",
+          "backend/security/m4/messages.py": "905dad87df7e14af988b34af5fc495b4ec43d8e19a4ff2413018c1750a7db929",
+          "backend/security/m4/observation_store.py": "8a09268b8762a8826db664a7d60582e5debdd6ab1f269921b1f6a8663767f92d",
+          "backend/security/m4/observations.py": "29e8b2e1873081cb6cbe120a472d0ec9cb8667a41e07bacdd293ea92ebd7e4d3",
+          "backend/security/m4/outcomes.py": "1b73ddd50233ab2cae5e425ffff57c13e60b0210cfaef654238238bf0f17a447",
+          "backend/security/m4/registry.py": "250ba1880d302e9d8171ea80f613642e0f238d0d1edd1fc67cf20b903cd31b39",
+          "backend/security/m4/sessions.py": "6f197e4f9aed4fca1ca3310d0d73cdb2fa76405221905b423c03997d86a4fc6a",
+          "backend/security/m4/transport.py": "0498e9cad7fb2ba8cb6f55fcafc1a1bc72ce1dd70f051a63db4f18144f37d51b",
+          "backend/security/m4/witnesses.py": "48892350b8ac28a537ee20670c9f15c9ab375a3d5b6917910d71d9f15318fc91",
+          "backend/security/stage5/evidence.py": "01274ea5fd1b5b011b0a87ac6ee30e32570ceac86eb87f7ab6e97924b36b3e8a",
+          "backend/security/stage5/identity.py": "1d8914925f0e034353d75e5517cd79d5f7628827e5bbdc2e440eb8886c58d501",
+          "backend/security/stage5/models.py": "f85b706efd27b4ec6a1846fe8ad31d102196b058167c3709c45303b0792ab876",
+          "backend/security/stage5/region.py": "86c373cd8f4669e3c5e9664592a645d0e99e818c76d57bbf8c8bed47aac3019e",
+          "backend/security/stage5/runtime.py": "edb0a8e9fb979d531c010d3760d1e39d35598dacf43b47248397ab1803e23f93",
+          "backend/security/verification/models.py": "8ef00132fb5a37a027ed44f1303673d4d2270de72c8293410ee08c57570812c3",
+          "backend/security/verification/scheduler.py": "f5336c8e56a059c708e50db120059137d75c164a4d2b50a227a09ebcff892b63",
+          "backend/storage/trust_profiles.py": "928e838f0d123435d274f32bff4084f66250973bb88c4935bf5cbd3d8e0032ad",
+          "research/baselines/Methodology2/scripts/med2_config.py": "a4d9b75918dbdbdcd193a76b64d79aa2d8d9470ff2cd5321baa41eae60abc964",
+          "research/baselines/Methodology2/scripts/mobility_detector.py": "3c599b7ec18787bd0e6fc9b339c7ef4562730342d7336ff206828ee997d0478d",
+          "research/baselines/Methodology3/message_consistency.py": "639934aeff4f5af19ca2b753dfd3eae0b99b9677b63417694ef730e3bcf1e01a",
+          "research/baselines/Methodology3/reputation_engine.py": "231d0e3d40f39b93c71304fac4ef48cd54a7420a90e2305b47866ee9772dcd43",
+          "research/baselines/Methodology3/safety_messages.py": "fe383254f2187eb0f1617212757d76e9cfe5587ac59c5a20183fdcbaca298d53",
+          "research/benchmarks/core.py": "32d045a6a57c70565cd6b667ff8128080089ead12ae8f7019c99d895e9adeb12",
+          "research/experiments/dataset.py": "511c20b0c257b74a9141b1574bab9760ee5d7db72b421aec798557fa1ad505e2",
+          "research/experiments/export_features.py": "6ea9836e22772ff9c32f40aaaf401f2ef6aa9c0824386d59ae8753c233543997",
+          "research/experiments/run_experiments.py": "301ef82d0b978309def90a1412cfaecb9da3b8480a429d529b77227e4b9c8f21",
+          "research/experiments/validate_dataset.py": "b57f7987650f72beb65bdd9aecbc5b3e7fe2a3bb9406cdb74252e15bb93a518b",
+          "research/paths.py": "fb1fb436659360604ae2c26de6c863318cf422f9800f198dff740f3712768ffc"
+        }
+      }
+    }
+  },
+  "enforcement": {
+    "14-combined-adaptive": {
+      "classifications": {
+        "benign_mitigation_ticks": 100,
+        "fn": 2,
+        "fp": 100,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3350,
+        "tp": 148
+      },
+      "cpu_seconds": 0.625,
+      "eligible_to_scoped_read_us": null,
+      "first_alert_seconds": 0.3,
+      "first_mitigation_seconds": 0.3,
+      "mode": "adaptive",
+      "scenario": "combined",
+      "seed": 14,
+      "throughput_bps": 208382,
+      "tick_us": {
+        "n": 300,
+        "p50": 1905.5,
+        "p95": 4170.3,
+        "p99": 5347.3
+      },
+      "traffic": {
+        "delivered_bytes": 781432,
+        "offered_bytes": 5404980,
+        "safety_delivered": 1299,
+        "safety_offered": 1310
+      },
+      "trajectory": [
+        {
+          "confidence": 1.0,
+          "score": 0.8300000000000001,
+          "shadow_score": null,
+          "time": 5.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.0,
+          "shadow_score": null,
+          "time": 20.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.09,
+          "shadow_score": null,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "14-combined-candidate": {
+      "classifications": {
+        "benign_mitigation_ticks": 100,
+        "fn": 2,
+        "fp": 100,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3350,
+        "tp": 148
+      },
+      "cpu_seconds": 0.6406,
+      "eligible_to_scoped_read_us": {
+        "n": 702,
+        "p50": 52.4,
+        "p95": 97.4,
+        "p99": 134.2
+      },
+      "first_alert_seconds": 0.3,
+      "first_mitigation_seconds": 0.3,
+      "mode": "candidate",
+      "scenario": "combined",
+      "seed": 14,
+      "throughput_bps": 223947,
+      "tick_us": {
+        "n": 300,
+        "p50": 1829.15,
+        "p95": 4732.1,
+        "p99": 6133.7
+      },
+      "traffic": {
+        "delivered_bytes": 839800,
+        "offered_bytes": 5404980,
+        "safety_delivered": 1299,
+        "safety_offered": 1310
+      },
+      "trajectory": [
+        {
+          "confidence": 0.7330462965,
+          "score": 0.8300000000000001,
+          "shadow_score": 0.8300000000000001,
+          "time": 5.0
+        },
+        {
+          "confidence": 0.6121127423703662,
+          "score": 0.0,
+          "shadow_score": 0.0,
+          "time": 20.0
+        },
+        {
+          "confidence": 0.715785555,
+          "score": 0.048831695003065605,
+          "shadow_score": 0.048831695003065605,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "14-combined-legacy": {
+      "classifications": {
+        "benign_mitigation_ticks": 100,
+        "fn": 2,
+        "fp": 100,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3350,
+        "tp": 148
+      },
+      "cpu_seconds": 0.625,
+      "eligible_to_scoped_read_us": null,
+      "first_alert_seconds": 0.3,
+      "first_mitigation_seconds": 0.3,
+      "mode": "legacy",
+      "scenario": "combined",
+      "seed": 14,
+      "throughput_bps": 217120,
+      "tick_us": {
+        "n": 300,
+        "p50": 1776.95,
+        "p95": 4399.5,
+        "p99": 5908.2
+      },
+      "traffic": {
+        "delivered_bytes": 814200,
+        "offered_bytes": 5404980,
+        "safety_delivered": 1299,
+        "safety_offered": 1310
+      },
+      "trajectory": [
+        {
+          "confidence": null,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 5.0
+        },
+        {
+          "confidence": null,
+          "score": 0.0,
+          "shadow_score": null,
+          "time": 20.0
+        },
+        {
+          "confidence": null,
+          "score": 0.06,
+          "shadow_score": null,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "14-combined-shadow": {
+      "classifications": {
+        "benign_mitigation_ticks": 100,
+        "fn": 2,
+        "fp": 100,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3350,
+        "tp": 148
+      },
+      "cpu_seconds": 0.7188,
+      "eligible_to_scoped_read_us": {
+        "n": 702,
+        "p50": 64.4,
+        "p95": 101.9,
+        "p99": 116.0
+      },
+      "first_alert_seconds": 0.3,
+      "first_mitigation_seconds": 0.3,
+      "mode": "shadow",
+      "scenario": "combined",
+      "seed": 14,
+      "throughput_bps": 208382,
+      "tick_us": {
+        "n": 300,
+        "p50": 2038.8,
+        "p95": 5484.9,
+        "p99": 6642.6
+      },
+      "traffic": {
+        "delivered_bytes": 781432,
+        "offered_bytes": 5404980,
+        "safety_delivered": 1299,
+        "safety_offered": 1310
+      },
+      "trajectory": [
+        {
+          "confidence": 1.0,
+          "score": 0.8300000000000001,
+          "shadow_score": 0.8300000000000001,
+          "time": 5.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.0,
+          "shadow_score": 0.0,
+          "time": 20.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.09,
+          "shadow_score": 0.048831695003065605,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "14-normal-adaptive": {
+      "classifications": {
+        "benign_mitigation_ticks": 0,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3600
+      },
+      "cpu_seconds": 0.375,
+      "eligible_to_scoped_read_us": null,
+      "first_alert_seconds": null,
+      "first_mitigation_seconds": null,
+      "mode": "adaptive",
+      "scenario": "normal",
+      "seed": 14,
+      "throughput_bps": 129531,
+      "tick_us": {
+        "n": 300,
+        "p50": 938.95,
+        "p95": 2466.5,
+        "p99": 3655.7
+      },
+      "traffic": {
+        "delivered_bytes": 485740,
+        "offered_bytes": 489780,
+        "safety_delivered": 1305,
+        "safety_offered": 1310
+      },
+      "trajectory": [
+        {
+          "confidence": 1.0,
+          "score": 0.8300000000000001,
+          "shadow_score": null,
+          "time": 5.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.9800000000000002,
+          "shadow_score": null,
+          "time": 20.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "14-normal-candidate": {
+      "classifications": {
+        "benign_mitigation_ticks": 0,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3600
+      },
+      "cpu_seconds": 0.4844,
+      "eligible_to_scoped_read_us": {
+        "n": 705,
+        "p50": 47.3,
+        "p95": 93.8,
+        "p99": 147.5
+      },
+      "first_alert_seconds": null,
+      "first_mitigation_seconds": null,
+      "mode": "candidate",
+      "scenario": "normal",
+      "seed": 14,
+      "throughput_bps": 129531,
+      "tick_us": {
+        "n": 300,
+        "p50": 1202.9,
+        "p95": 3985.6,
+        "p99": 4819.5
+      },
+      "traffic": {
+        "delivered_bytes": 485740,
+        "offered_bytes": 489780,
+        "safety_delivered": 1305,
+        "safety_offered": 1310
+      },
+      "trajectory": [
+        {
+          "confidence": 0.7330462965,
+          "score": 0.8300000000000001,
+          "shadow_score": 0.8300000000000001,
+          "time": 5.0
+        },
+        {
+          "confidence": 0.9046493586,
+          "score": 1.0,
+          "shadow_score": 1.0,
+          "time": 20.0
+        },
+        {
+          "confidence": 0.9288407606,
+          "score": 1.0,
+          "shadow_score": 1.0,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "14-normal-legacy": {
+      "classifications": {
+        "benign_mitigation_ticks": 0,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3600
+      },
+      "cpu_seconds": 0.4688,
+      "eligible_to_scoped_read_us": null,
+      "first_alert_seconds": null,
+      "first_mitigation_seconds": null,
+      "mode": "legacy",
+      "scenario": "normal",
+      "seed": 14,
+      "throughput_bps": 129531,
+      "tick_us": {
+        "n": 300,
+        "p50": 1156.05,
+        "p95": 3176.2,
+        "p99": 4023.6
+      },
+      "traffic": {
+        "delivered_bytes": 485740,
+        "offered_bytes": 489780,
+        "safety_delivered": 1305,
+        "safety_offered": 1310
+      },
+      "trajectory": [
+        {
+          "confidence": null,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 5.0
+        },
+        {
+          "confidence": null,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 20.0
+        },
+        {
+          "confidence": null,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "14-normal-shadow": {
+      "classifications": {
+        "benign_mitigation_ticks": 0,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3600
+      },
+      "cpu_seconds": 0.4375,
+      "eligible_to_scoped_read_us": {
+        "n": 705,
+        "p50": 45.5,
+        "p95": 92.3,
+        "p99": 115.9
+      },
+      "first_alert_seconds": null,
+      "first_mitigation_seconds": null,
+      "mode": "shadow",
+      "scenario": "normal",
+      "seed": 14,
+      "throughput_bps": 129531,
+      "tick_us": {
+        "n": 300,
+        "p50": 1006.05,
+        "p95": 3377.8,
+        "p99": 4799.9
+      },
+      "traffic": {
+        "delivered_bytes": 485740,
+        "offered_bytes": 489780,
+        "safety_delivered": 1305,
+        "safety_offered": 1310
+      },
+      "trajectory": [
+        {
+          "confidence": 1.0,
+          "score": 0.8300000000000001,
+          "shadow_score": 0.8300000000000001,
+          "time": 5.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.9800000000000002,
+          "shadow_score": 1.0,
+          "time": 20.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 1.0,
+          "shadow_score": 1.0,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "31-combined-adaptive": {
+      "classifications": {
+        "benign_mitigation_ticks": 100,
+        "fn": 2,
+        "fp": 100,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3350,
+        "tp": 148
+      },
+      "cpu_seconds": 0.5312,
+      "eligible_to_scoped_read_us": null,
+      "first_alert_seconds": 0.3,
+      "first_mitigation_seconds": 0.3,
+      "mode": "adaptive",
+      "scenario": "combined",
+      "seed": 31,
+      "throughput_bps": 210230,
+      "tick_us": {
+        "n": 300,
+        "p50": 1715.2,
+        "p95": 3665.8,
+        "p99": 5235.1
+      },
+      "traffic": {
+        "delivered_bytes": 788364,
+        "offered_bytes": 5406060,
+        "safety_delivered": 1299,
+        "safety_offered": 1313
+      },
+      "trajectory": [
+        {
+          "confidence": 1.0,
+          "score": 0.8300000000000001,
+          "shadow_score": null,
+          "time": 5.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.0,
+          "shadow_score": null,
+          "time": 20.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.09,
+          "shadow_score": null,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "31-combined-candidate": {
+      "classifications": {
+        "benign_mitigation_ticks": 100,
+        "fn": 2,
+        "fp": 100,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3350,
+        "tp": 148
+      },
+      "cpu_seconds": 0.6562,
+      "eligible_to_scoped_read_us": {
+        "n": 699,
+        "p50": 47.5,
+        "p95": 95.6,
+        "p99": 121.3
+      },
+      "first_alert_seconds": 0.3,
+      "first_mitigation_seconds": 0.3,
+      "mode": "candidate",
+      "scenario": "combined",
+      "seed": 31,
+      "throughput_bps": 224703,
+      "tick_us": {
+        "n": 300,
+        "p50": 1697.1,
+        "p95": 4441.8,
+        "p99": 6752.6
+      },
+      "traffic": {
+        "delivered_bytes": 842636,
+        "offered_bytes": 5406060,
+        "safety_delivered": 1299,
+        "safety_offered": 1313
+      },
+      "trajectory": [
+        {
+          "confidence": 0.7330462965,
+          "score": 0.8300000000000001,
+          "shadow_score": 0.8300000000000001,
+          "time": 5.0
+        },
+        {
+          "confidence": 0.6028268373769763,
+          "score": 0.0,
+          "shadow_score": 0.0,
+          "time": 20.0
+        },
+        {
+          "confidence": 0.731859456,
+          "score": 0.04896408496109702,
+          "shadow_score": 0.04896408496109702,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "31-combined-legacy": {
+      "classifications": {
+        "benign_mitigation_ticks": 100,
+        "fn": 2,
+        "fp": 100,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3350,
+        "tp": 148
+      },
+      "cpu_seconds": 0.6094,
+      "eligible_to_scoped_read_us": null,
+      "first_alert_seconds": 0.3,
+      "first_mitigation_seconds": 0.3,
+      "mode": "legacy",
+      "scenario": "combined",
+      "seed": 31,
+      "throughput_bps": 218422,
+      "tick_us": {
+        "n": 300,
+        "p50": 1700.55,
+        "p95": 3956.6,
+        "p99": 5870.3
+      },
+      "traffic": {
+        "delivered_bytes": 819084,
+        "offered_bytes": 5406060,
+        "safety_delivered": 1299,
+        "safety_offered": 1313
+      },
+      "trajectory": [
+        {
+          "confidence": null,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 5.0
+        },
+        {
+          "confidence": null,
+          "score": 0.0,
+          "shadow_score": null,
+          "time": 20.0
+        },
+        {
+          "confidence": null,
+          "score": 0.08,
+          "shadow_score": null,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "31-combined-shadow": {
+      "classifications": {
+        "benign_mitigation_ticks": 100,
+        "fn": 2,
+        "fp": 100,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3350,
+        "tp": 148
+      },
+      "cpu_seconds": 0.6406,
+      "eligible_to_scoped_read_us": {
+        "n": 699,
+        "p50": 47.3,
+        "p95": 98.8,
+        "p99": 132.0
+      },
+      "first_alert_seconds": 0.3,
+      "first_mitigation_seconds": 0.3,
+      "mode": "shadow",
+      "scenario": "combined",
+      "seed": 31,
+      "throughput_bps": 210230,
+      "tick_us": {
+        "n": 300,
+        "p50": 1803.15,
+        "p95": 4346.0,
+        "p99": 6151.4
+      },
+      "traffic": {
+        "delivered_bytes": 788364,
+        "offered_bytes": 5406060,
+        "safety_delivered": 1299,
+        "safety_offered": 1313
+      },
+      "trajectory": [
+        {
+          "confidence": 1.0,
+          "score": 0.8300000000000001,
+          "shadow_score": 0.8300000000000001,
+          "time": 5.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.0,
+          "shadow_score": 0.0,
+          "time": 20.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.09,
+          "shadow_score": 0.04896408496109702,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "31-normal-adaptive": {
+      "classifications": {
+        "benign_mitigation_ticks": 0,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3600
+      },
+      "cpu_seconds": 0.4062,
+      "eligible_to_scoped_read_us": null,
+      "first_alert_seconds": null,
+      "first_mitigation_seconds": null,
+      "mode": "adaptive",
+      "scenario": "normal",
+      "seed": 31,
+      "throughput_bps": 129920,
+      "tick_us": {
+        "n": 300,
+        "p50": 994.0,
+        "p95": 2877.5,
+        "p99": 3862.2
+      },
+      "traffic": {
+        "delivered_bytes": 487200,
+        "offered_bytes": 490860,
+        "safety_delivered": 1304,
+        "safety_offered": 1313
+      },
+      "trajectory": [
+        {
+          "confidence": 1.0,
+          "score": 0.8300000000000001,
+          "shadow_score": null,
+          "time": 5.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.9800000000000002,
+          "shadow_score": null,
+          "time": 20.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "31-normal-candidate": {
+      "classifications": {
+        "benign_mitigation_ticks": 0,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3600
+      },
+      "cpu_seconds": 0.4219,
+      "eligible_to_scoped_read_us": {
+        "n": 703,
+        "p50": 46.1,
+        "p95": 94.0,
+        "p99": 135.5
+      },
+      "first_alert_seconds": null,
+      "first_mitigation_seconds": null,
+      "mode": "candidate",
+      "scenario": "normal",
+      "seed": 31,
+      "throughput_bps": 129920,
+      "tick_us": {
+        "n": 300,
+        "p50": 1072.65,
+        "p95": 4023.7,
+        "p99": 4915.5
+      },
+      "traffic": {
+        "delivered_bytes": 487200,
+        "offered_bytes": 490860,
+        "safety_delivered": 1304,
+        "safety_offered": 1313
+      },
+      "trajectory": [
+        {
+          "confidence": 0.7330462965,
+          "score": 0.8300000000000001,
+          "shadow_score": 0.8300000000000001,
+          "time": 5.0
+        },
+        {
+          "confidence": 0.9094997226,
+          "score": 1.0,
+          "shadow_score": 1.0,
+          "time": 20.0
+        },
+        {
+          "confidence": 0.9309343065,
+          "score": 1.0,
+          "shadow_score": 1.0,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "31-normal-legacy": {
+      "classifications": {
+        "benign_mitigation_ticks": 0,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3600
+      },
+      "cpu_seconds": 0.5,
+      "eligible_to_scoped_read_us": null,
+      "first_alert_seconds": null,
+      "first_mitigation_seconds": null,
+      "mode": "legacy",
+      "scenario": "normal",
+      "seed": 31,
+      "throughput_bps": 129920,
+      "tick_us": {
+        "n": 300,
+        "p50": 1186.8,
+        "p95": 3804.5,
+        "p99": 5095.0
+      },
+      "traffic": {
+        "delivered_bytes": 487200,
+        "offered_bytes": 490860,
+        "safety_delivered": 1304,
+        "safety_offered": 1313
+      },
+      "trajectory": [
+        {
+          "confidence": null,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 5.0
+        },
+        {
+          "confidence": null,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 20.0
+        },
+        {
+          "confidence": null,
+          "score": 1.0,
+          "shadow_score": null,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    },
+    "31-normal-shadow": {
+      "classifications": {
+        "benign_mitigation_ticks": 0,
+        "normal_source_mitigation_ticks": 0,
+        "tn": 3600
+      },
+      "cpu_seconds": 0.4375,
+      "eligible_to_scoped_read_us": {
+        "n": 703,
+        "p50": 46.5,
+        "p95": 89.9,
+        "p99": 128.1
+      },
+      "first_alert_seconds": null,
+      "first_mitigation_seconds": null,
+      "mode": "shadow",
+      "scenario": "normal",
+      "seed": 31,
+      "throughput_bps": 129920,
+      "tick_us": {
+        "n": 300,
+        "p50": 1067.3,
+        "p95": 3520.9,
+        "p99": 4553.6
+      },
+      "traffic": {
+        "delivered_bytes": 487200,
+        "offered_bytes": 490860,
+        "safety_delivered": 1304,
+        "safety_offered": 1313
+      },
+      "trajectory": [
+        {
+          "confidence": 1.0,
+          "score": 0.8300000000000001,
+          "shadow_score": 0.8300000000000001,
+          "time": 5.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 0.9800000000000002,
+          "shadow_score": 1.0,
+          "time": 20.0
+        },
+        {
+          "confidence": 1.0,
+          "score": 1.0,
+          "shadow_score": 1.0,
+          "time": 30.0
+        }
+      ],
+      "verification_offers": 0
+    }
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.7",
+  "runner_sha256": "dce8b66c75eb427bcff6abf9e84792d5d3689940251192a2de92abca5a8198f8",
+  "schema": "marsnet.stage6.pilot.v1"
+}

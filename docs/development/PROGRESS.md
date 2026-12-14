@@ -59,3 +59,10 @@ was tightened. Linux/Mininet and Graphify were outside the verified results.
   in legacy and adaptive modes. An additional adaptive pair held live M4,
   Stage 3 scheduling and Stage 2 evidence constant while toggling selected
   Stage 5 polling and reproduced their outcomes and random streams.
+
+## Stage 6
+
+The Stage 5 checkpoint is `de66a4e`. The [Stage 6 record](../research/STAGE6_PROTOCOL.md)
+contains the readiness protocol, datasets, paired and stress trials,
+scoped-result scaling proxy, and reproduction commands. Current enforcement
+remains the existing legacy/adaptive choice. The candidate is experimental.

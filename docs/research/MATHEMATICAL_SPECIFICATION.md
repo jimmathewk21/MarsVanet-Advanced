@@ -123,3 +123,8 @@ The incident key and root ledger retains entries for twice the configured
 regional half-life. Model work has one process-wide worker and at most
 two queued or active batches. With no fitted artifacts the runtime performs
 zero RF inference. Fresh runs clear private history.
+
+The [Stage 6 exploratory validation](STAGE6_PROTOCOL.md) reuses these
+definitions. Its isolated candidate engine reads the existing candidate
+confirmation and reputation gates for the simulator-only comparison.
+The serving application retains its existing enforcement.

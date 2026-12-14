@@ -1,0 +1,11 @@
+{
+  "artifact_bytes": 955566,
+  "missing": {
+    "outgoing_Bps_missing": 0,
+    "outgoing_burstiness_missing": 2,
+    "outgoing_mean_size_missing": 0,
+    "outgoing_peer_share_missing": 0,
+    "outgoing_pps_missing": 0
+  },
+  "rows": 300
+}

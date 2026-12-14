@@ -55,3 +55,10 @@ on Windows. Linux/Mininet validation was outside this run.
 
 No inferred truth or fitted weights are supplied. Graphify regeneration
 requires Graphify on the project host. Git publication remains with the owner.
+
+## Stage 6
+
+Resume from the [Stage 6 protocol and results](../research/STAGE6_PROTOCOL.md).
+The first reproducible pilot is available. Confirmatory fitting, held-out
+evaluation, native networking and live promotion have separate prerequisites.
+The local milestone commit policy is recorded in [AGENTS.md](../../AGENTS.md).

@@ -1,0 +1,205 @@
+{
+  "memory": [
+    {
+      "cpu_seconds": 0.0312,
+      "model_queue": 0,
+      "network_measurement": false,
+      "peak_traced_bytes": 108020,
+      "presence_us": {
+        "n": 200,
+        "p50": 68.3,
+        "p95": 134.6,
+        "p99": 200.9
+      },
+      "region_cells": 2,
+      "retained_identities": 12,
+      "retained_traced_bytes": 107072,
+      "rsus": 3,
+      "scoped_read_us": {
+        "n": 2400,
+        "p50": 0.9,
+        "p95": 1.9,
+        "p99": 2.1
+      },
+      "serving": {
+        "RSU-0": 4,
+        "RSU-1": 4,
+        "RSU-2": 4
+      },
+      "ticks": 200,
+      "vehicles": 12
+    },
+    {
+      "cpu_seconds": 0.0781,
+      "model_queue": 0,
+      "network_measurement": false,
+      "peak_traced_bytes": 411268,
+      "presence_us": {
+        "n": 200,
+        "p50": 187.25,
+        "p95": 391.8,
+        "p99": 455.2
+      },
+      "region_cells": 2,
+      "retained_identities": 48,
+      "retained_traced_bytes": 408672,
+      "rsus": 6,
+      "scoped_read_us": {
+        "n": 9600,
+        "p50": 0.8,
+        "p95": 1.7,
+        "p99": 1.9
+      },
+      "serving": {
+        "RSU-0": 8,
+        "RSU-1": 8,
+        "RSU-2": 8,
+        "RSU-3": 8,
+        "RSU-4": 8,
+        "RSU-5": 8
+      },
+      "ticks": 200,
+      "vehicles": 48
+    },
+    {
+      "cpu_seconds": 0.2344,
+      "model_queue": 0,
+      "network_measurement": false,
+      "peak_traced_bytes": 1077020,
+      "presence_us": {
+        "n": 200,
+        "p50": 647.9,
+        "p95": 1235.2,
+        "p99": 1329.8
+      },
+      "region_cells": 2,
+      "retained_identities": 128,
+      "retained_traced_bytes": 1068776,
+      "rsus": 12,
+      "scoped_read_us": {
+        "n": 25600,
+        "p50": 0.8,
+        "p95": 1.7,
+        "p99": 1.9
+      },
+      "serving": {
+        "RSU-0": 11,
+        "RSU-1": 11,
+        "RSU-10": 10,
+        "RSU-11": 10,
+        "RSU-2": 11,
+        "RSU-3": 11,
+        "RSU-4": 11,
+        "RSU-5": 11,
+        "RSU-6": 11,
+        "RSU-7": 11,
+        "RSU-8": 10,
+        "RSU-9": 10
+      },
+      "ticks": 200,
+      "vehicles": 128
+    }
+  ],
+  "scope": "presence and scoped-result proxy",
+  "timing": [
+    {
+      "cpu_seconds": 0.0,
+      "model_queue": 0,
+      "network_measurement": false,
+      "peak_traced_bytes": null,
+      "presence_us": {
+        "n": 200,
+        "p50": 48.7,
+        "p95": 55.4,
+        "p99": 156.7
+      },
+      "region_cells": 2,
+      "retained_identities": 12,
+      "retained_traced_bytes": null,
+      "rsus": 3,
+      "scoped_read_us": {
+        "n": 2400,
+        "p50": 0.3,
+        "p95": 0.4,
+        "p99": 0.5
+      },
+      "serving": {
+        "RSU-0": 4,
+        "RSU-1": 4,
+        "RSU-2": 4
+      },
+      "ticks": 200,
+      "vehicles": 12
+    },
+    {
+      "cpu_seconds": 0.0312,
+      "model_queue": 0,
+      "network_measurement": false,
+      "peak_traced_bytes": null,
+      "presence_us": {
+        "n": 200,
+        "p50": 100.1,
+        "p95": 202.2,
+        "p99": 286.8
+      },
+      "region_cells": 2,
+      "retained_identities": 48,
+      "retained_traced_bytes": null,
+      "rsus": 6,
+      "scoped_read_us": {
+        "n": 9600,
+        "p50": 0.2,
+        "p95": 0.4,
+        "p99": 0.4
+      },
+      "serving": {
+        "RSU-0": 8,
+        "RSU-1": 8,
+        "RSU-2": 8,
+        "RSU-3": 8,
+        "RSU-4": 8,
+        "RSU-5": 8
+      },
+      "ticks": 200,
+      "vehicles": 48
+    },
+    {
+      "cpu_seconds": 0.0781,
+      "model_queue": 0,
+      "network_measurement": false,
+      "peak_traced_bytes": null,
+      "presence_us": {
+        "n": 200,
+        "p50": 274.45,
+        "p95": 531.1,
+        "p99": 550.8
+      },
+      "region_cells": 2,
+      "retained_identities": 128,
+      "retained_traced_bytes": null,
+      "rsus": 12,
+      "scoped_read_us": {
+        "n": 25600,
+        "p50": 0.2,
+        "p95": 0.4,
+        "p99": 0.5
+      },
+      "serving": {
+        "RSU-0": 11,
+        "RSU-1": 11,
+        "RSU-10": 10,
+        "RSU-11": 10,
+        "RSU-2": 11,
+        "RSU-3": 11,
+        "RSU-4": 11,
+        "RSU-5": 11,
+        "RSU-6": 11,
+        "RSU-7": 11,
+        "RSU-8": 10,
+        "RSU-9": 10
+      },
+      "ticks": 200,
+      "vehicles": 128
+    }
+  ]
+}

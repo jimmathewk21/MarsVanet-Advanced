@@ -28,3 +28,9 @@ Candidate scores run alongside existing enforcement for evaluation. Replacing
 the enforcement baseline requires separately validated eligibility and policy.
 The bounded offline comparisons exercise formula behavior and availability.
 Stage 6 effectiveness evaluation remains separate.
+
+The [Stage 6 exploratory pilot](STAGE6_PROTOCOL.md) found forwarding parity for
+shadow mode and no observed improvement in safety delivery or mitigation
+timing for candidate enforcement. Retain the candidate in shadow mode.
+Independent model targets, regional Beta definitions, and weighted audit
+selection remain open.
