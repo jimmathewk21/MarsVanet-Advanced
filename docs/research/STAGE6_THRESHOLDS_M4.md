@@ -112,7 +112,8 @@ Joint-8 restricted the actor during 4.0 s of recurring false-report windows
 versus 14.5 s for serving adaptive in both intermittent cases. It yielded
 identical legitimate delivered bytes, identical faithful safety delivery,
 and the same recovery-transfer delivery as serving adaptive. It denied
-128,000 fewer flood bytes per seed, about 9.7 percentage points fewer.
+128,000 fewer flood bytes in seed 81 and 126,976 fewer in seed 82, equivalent
+to 9.77 and 9.69 percentage points, respectively.
 The Stage 5 reference showed the same denial loss. Both fail the
 predeclared no-worse-denial gate. The legacy baseline denied the most flood
 bytes and accumulated the most faithful-window restrictions. Its

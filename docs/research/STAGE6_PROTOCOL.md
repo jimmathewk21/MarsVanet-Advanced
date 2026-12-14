@@ -1,5 +1,10 @@
 # Stage 6 experiment protocol and record
 
+The exploratory program is conditionally closed at `28f2a97`. The
+[closure report](STAGE6_CLOSURE.md) consolidates the results and records when
+to reopen independent evaluation, fitting, confirmation or native validation.
+This protocol and the linked artifacts preserve the original selection rules.
+
 ## 6A checkpoint and protocol
 
 Stage 5 was checkpointed locally at `de66a4e`. Its reported benchmark and
@@ -238,9 +243,9 @@ Machine records are [the joint sweep](stage6-results/joint.json) and
 The native Linux recheck found the WSL binary with no installed distro,
 and no Docker, Podman, VMware or VirtualBox CLI on PATH. An authorized
 isolated Linux testbed with Mininet-WiFi, OVS and Ryu is still needed.
-On that testbed, verify the prerequisites with the read-only import and
-version checks in the [benchmark runbook](../../research/benchmarks/README.md).
-Run its one-repetition isolated baselines before scoped native validation.
+On that testbed, verify the prerequisites with the import and version checks
+in the [native Linux checklist](STAGE6_CLOSURE.md#native-linux-validation-checklist).
+Run the existing one-repetition isolated baselines before scoped native validation.
 Current native benchmark coverage is M1–M3 and does not demonstrate Stage 5
 publication over a physical network.
 

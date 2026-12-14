@@ -59,37 +59,16 @@ requires Graphify on the project host.
 
 ## Stage 6
 
-Resume from the [Stage 6 protocol and results](../research/STAGE6_PROTOCOL.md).
-The first reproducible pilot is available. Confirmatory fitting, held-out
-evaluation, native networking and live promotion have separate prerequisites.
-Continue through uncommitted work. At each validated milestone give the
-user the file inventory, commit boundaries and suggested commit message.
+Exploratory research is conditionally closed at the verified `28f2a97`
+checkpoint. Start with the [closure report](../research/STAGE6_CLOSURE.md)
+for the serving configuration, archived evidence and reopening criteria.
+Preserve legacy and deterministic adaptive enforcement, opt-in Stage 5 shadow
+research, the regional fallback and opt-in live M4. No candidate qualified.
+Keep calibration and final held-out allocations sealed and reuse archived runs.
 
-The joint follow-up is complete for its exploratory budget. Before unsealing
-held-out workloads, establish independent regional adjudication and evidence
-coverage and a supported candidate that improves the predeclared control
-objective. Continue to use the documented fallback for regional Beta.
-An isolated Linux testbed is still needed for Mininet-WiFi, OVS, and Ryu.
-
-The [causal diagnostic](../research/STAGE6_CAUSAL.md) explains the tie.
-Preserve the longer recovery window and owner-specific packet counters.
-Do not expand the parameter grid or open held-out data without independent
-regional inputs and a measurable candidate advantage.
-
-The [targeted recovery follow-up](../research/STAGE6_CAUSAL.md#targeted-recovery-window-follow-up)
-now measures the candidate release differences beyond the prior cutoff.
-Other parameter combinations and confirmation runs remain outside this
-bounded follow-up. A delivery-benefit test needs independently justified
-legitimate service demand during recovery.
-
-Resume from the [threshold and M4 report](../research/STAGE6_THRESHOLDS_M4.md).
-Preserve the no-worse-denial gate and benchmark the tradeoff between
-over-restriction and recurring denial on independently justified workloads.
-Correlated witness validation needs evidence of shared causes across
-installations. The existing local fixtures supply adverse controls and
-do not supply field evidence or eligible training targets.
-
-The [recurrence and dependency milestone](../research/STAGE6_RECURRENCE_DEPENDENCY.md)
-closes the bounded candidate tests. Further evaluation needs independently
-validated post-incident service demand and trustworthy observation-domain
-provenance. Keep held-out data unopened until a candidate qualifies.
+The [native Linux checklist](../research/STAGE6_CLOSURE.md#native-linux-validation-checklist)
+is ready for an authorized isolated testbed. Native publication also needs a
+transport and correlated remote-read instrumentation. Stage 7 engineering awaits
+the applicable approved scope and separate authorization. Independent recurrence,
+service-demand, regional and witness evidence remains open for their respective
+research or promotion decisions.

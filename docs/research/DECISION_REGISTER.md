@@ -88,3 +88,11 @@ in only one. The experimental dependency gate also rejected genuine
 support and retained the hidden-coordination failure. Keep serving
 policies and the regional fallback. Neither result qualifies for fitting
 or opening held-out data.
+
+### Stage 6 conditional closure
+
+No candidate met its predefined selection criteria. Retain the existing serving
+configuration, regional fallback, Stage 5 shadow path and opt-in live M4. Preserve
+the offline alternatives and their archived evidence. Calibration and final
+confirmation remain unopened. The [closure report](STAGE6_CLOSURE.md) records
+the triggers for new evidence, model eligibility, and separate native validation.

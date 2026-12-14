@@ -99,3 +99,9 @@ fixtures, and four regional evidence controls. The hold increased
 restriction, and the evidence gate did not resolve hidden coordination.
 Both remain experimental. Serving enforcement, regional fallback,
 and live M4 are unchanged.
+
+**Exploratory research conditionally closed.** The [closure report](../research/STAGE6_CLOSURE.md)
+consolidates the archived milestones through `28f2a97`, the current serving
+configuration, and requirements for reopening. Independent evidence, candidate
+confirmation, native Linux and actual cross-RSU publication remain open.
+Calibration and final held-out allocations remain sealed. Stage 7 has not begun.
