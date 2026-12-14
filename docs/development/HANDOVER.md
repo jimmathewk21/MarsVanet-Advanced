@@ -68,7 +68,17 @@ Keep calibration and final held-out allocations sealed and reuse archived runs.
 
 The [native Linux checklist](../research/STAGE6_CLOSURE.md#native-linux-validation-checklist)
 is ready for an authorized isolated testbed. Native publication also needs a
-transport and correlated remote-read instrumentation. Stage 7 engineering awaits
-the applicable approved scope and separate authorization. Independent recurrence,
-service-demand, regional and witness evidence remains open for their respective
+transport and correlated remote-read instrumentation. Independent recurrence,
+service-demand, regional and witness evidence remain open for their respective
 research or promotion decisions.
+
+## Stage 7
+
+Stage 7A architecture and readiness is complete. The verified input was `5c7bbea`
+with Stage 6 conditional closure. Use the [architecture specification](../architecture/STAGE7_DISTRIBUTED_NETWORK.md)
+and [7A–7J roadmap](STAGE7_ROADMAP.md) for component placement, current gaps,
+native provisioning, budgets, acceptance gates and open decisions. Distributed
+Network Integration and System Validation is the approved title. Implementation
+and guest operations remain pending. The preferred first environment is an
+authorized isolated Ubuntu guest. Its exact compatibility tuple needs 7B
+qualification. Preserve serving defaults, sealed data and the research record.

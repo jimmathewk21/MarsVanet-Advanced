@@ -104,4 +104,21 @@ and live M4 are unchanged.
 consolidates the archived milestones through `28f2a97`, the current serving
 configuration, and requirements for reopening. Independent evidence, candidate
 confirmation, native Linux and actual cross-RSU publication remain open.
-Calibration and final held-out allocations remain sealed. Stage 7 has not begun.
+Calibration and final held-out allocations remain sealed.
+
+## Stage 7
+
+7A architecture and readiness completed from the verified clean `5c7bbea`
+checkpoint. The [architecture](../architecture/STAGE7_DISTRIBUTED_NETWORK.md)
+and [roadmap](STAGE7_ROADMAP.md) document the proposed controller-mediated
+distribution, native compatibility gaps, implementation gates and budgets.
+Native Linux, actual cross-RSU publication and performance remain unverified.
+7B–7J implementation awaits direction. Stage 6 candidates, archives and sealed
+groups remain governed by the conditional closure record.
+
+7A validation passed 41 benchmark integration tests with
+`python -B -m unittest discover -s tests/integration/benchmarks -q`.
+`python -B -m research.benchmarks.compatibility` reported source compatibility
+and identified native runtime validation as unperformed. The documentation check
+verified 100 local links and anchors and the 7A–7J effort totals. Full regression
+and native execution were outside this documentation milestone.

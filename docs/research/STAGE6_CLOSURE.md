@@ -166,6 +166,12 @@ provide a native inter-RSU deployment of the Stage 5 scoped publication contract
 
 ## Stage 7 readiness
 
+The paragraphs below record the Stage 6 closure assessment. The subsequent
+[Stage 7A architecture](../architecture/STAGE7_DISTRIBUTED_NETWORK.md) and
+[roadmap](../development/STAGE7_ROADMAP.md) record the approved Stage 7 title,
+the completed planning scope and the implementation gates. Stage 6 reopening
+criteria remain applicable.
+
 The available architecture handbook (*MarsNet 3.0 Architecture and Research
 Handbook*, p. 35, “Roadmap and Sources”) defines work through Stage 6 and lists
 later topics including identity-ledger exhaustion, short candidate deadlines,

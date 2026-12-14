@@ -96,3 +96,13 @@ configuration, regional fallback, Stage 5 shadow path and opt-in live M4. Preser
 the offline alternatives and their archived evidence. Calibration and final
 confirmation remain unopened. The [closure report](STAGE6_CLOSURE.md) records
 the triggers for new evidence, model eligibility, and separate native validation.
+
+## Stage 7A architecture decisions
+
+The user approved Distributed Network Integration and System Validation and
+authorized the 7A architecture milestone. The [proposed architecture](../architecture/STAGE7_DISTRIBUTED_NETWORK.md)
+uses controller authority, local OVS enforcement and scoped RSU caches. No
+serving or research decision changed. The exact native version tuple, wire and
+credential contracts, handover bindings, outage policy and qualified native
+budgets remain open. See the [authorization and progression gates](../development/STAGE7_ROADMAP.md#open-decisions-and-approvals)
+before implementing or exposing these interfaces.

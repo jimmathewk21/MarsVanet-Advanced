@@ -1,0 +1,278 @@
+# Stage 7 distributed network integration and system validation
+
+Stage 7A architecture and readiness, 14 December 2026. Baseline `5c7bbea` is
+the direct successor of `28f2a97` and contains the Stage 6 conditional closure.
+Stage 7A authorizes architecture and planning. The design and budgets below
+are proposals for evaluation. The [implementation roadmap](../development/STAGE7_ROADMAP.md)
+defines delivery gates. Stage 7B and later implementation await separate direction.
+
+## Existing implementation and gaps
+
+| Area | Reusable implementation and evidence | Remaining integration work |
+| --- | --- | --- |
+| Vehicles, RSUs, mobility | `backend.network.vehicle` and `backend.core.engine` model per-vehicle enforcement state, RSU association, handover, independent policy budgets and shared capacity. Built-in mobility and `backend.mobility.sumo` use the existing mobility contract. Windows SUMO 1.27.1 has recorded reconnect, handover and reset coverage. | RSUs in the integrated application are simulated objects. There is no standalone RSU service, native association-to-policy adapter or deployed handover ownership protocol. Native SUMO supplies movement through TraCI. Its modeled handover does not prove native OpenFlow forwarding or wireless association. [Project structure](PROJECT_STRUCTURE.md) · [SUMO evidence](../progress/SUMO_RELIABILITY.md) |
+| Native enforcement | The separate Mininet-WiFi benchmark builds two APs and a wired OVS backbone, checks OpenFlow 1.3, DPIDs, ofports and associations, and launches supported historical Ryu trials individually. Existing controller code and retained artifacts cover useful antecedents. The repository records user-reported Ubuntu connectivity for the older M3 topology after manual intervention. | The common adapter's startup and runtime behavior still need target-host confirmation. The historical controllers have different match, pipeline and telemetry contracts. The repository lacks a validated combined native M1–M3 adapter for the integrated policy. Source compatibility and barrier acknowledgements do not establish receiver outcomes. [Benchmark](../../research/benchmarks/README.md) · [Historical M3 evidence](../../research/baselines/Methodology3/README.md) |
+| Security and evidence | M1 rule selection, M2 rate enforcement and optional structured evidence, M3 legacy/adaptive scoring, Stage 3 doubt and scheduler, M4 delivered claims and typed witness query/reply, provenance grouping and bounded passive-first sessions all exist. Existing incident admission separates qualified evidence from simulated truth. | Add native observation, authority and actuation adapters when the verified native inputs exist. Modeled M4 wire records and simulation correspondent checks do not provide network authentication. Native evidence still requires compatible scopes and provenance. [Project structure](PROJECT_STRUCTURE.md) · [Live M4](../methodologies/M4_LIVE_HYBRID_VERIFICATION.md) |
+| Intelligence and synchronization | Stage 5 has immutable revisioned candidate snapshots, bounded identity and incident state, cached regional publications, a serving-RSU scope check, and in-process adjudication. The engine owns synchronization. M4 stages work outside the engine lock and validates generation, scope and freshness before committing the result. Regional profile snapshots can be published offline. | `stage5_component_result` accepts a modeled RSU name from a trusted in-process caller. There is no remote principal, authenticated publication transport, per-scope replay protection, cross-process cache reconciliation or timed remote read. The local locks, revisions and caches remain useful; their semantics need explicit network boundaries. [Stage 5 handover](../development/HANDOVER.md) · [Stage 6 closure](../research/STAGE6_CLOSURE.md) |
+| APIs, dashboard and measurement | The loopback server projects selected M2, Stage 3, M4 and Stage 5 records through the serial state poll. The benchmark retains controller logs and packet evidence separately. Existing pure metric definitions and reproducible local experiments can be reused. | Keep existing APIs local. A separate internal read path needs scope enforcement, correlation identifiers across producers and consumers, clock uncertainty, queue/transport/remote-read cut points, and reason-coded missingness. Native monitoring may project the same bounded read models with clear simulated/native provenance after the contract is validated. [User guide](../USER_GUIDE.md) · [Benchmark metrics](../../research/benchmarks/README.md#metrics-and-collection) |
+
+## Recommended placement and coordination
+
+Use one logical controller authority and a controller-mediated intelligence
+service for the first native slice. Keep forwarding at OVS and retain scoped
+read caches at authorized RSU components. Start with one controller process,
+two emulated AP/RSU domains and one OVS backbone. An RSU component means an
+adapter with a configured principal and scope. Its transport can be exercised
+as a separate process before any dedicated physical hardware is introduced.
+
+| Coordination model | Availability and complexity | Proposed use |
+| --- | --- | --- |
+| Central processing and reads | Single source of order and authority. Continuous remote reads unnecessarily couple consumers and enforcement to link and controller latency. | Use central authority for ownership, authorization, rule compilation and reconciliation. |
+| Direct RSU distribution | Can avoid a network hop for peer exchange. Introduces peer ACL and trust configuration, replay state, overlapping scopes and conflict handling at each receiver. | Defer peer exchange until measured demand and availability justify the complexity. |
+| Controller-mediated publication with local caches | One authority for each stream, bounded scope fan-out and local availability for admitted results, with a clear controller failure boundary. | Recommended first design. Introduce a second controller only with an explicit single-writer fencing design and demonstrated need. |
+
+```mermaid
+flowchart LR
+    V[Vehicles and mobility] --> A[RSU ingress and OpenFlow switches]
+    A -->|Qualified observations and association| C[Controller and policy authority]
+    C -->|Versioned rules and meters| A
+    C --> E[Evidence, doubt and optional M4]
+    E --> P[Scoped publication service]
+    C --> P
+    P --> R[Authorized RSU result caches]
+    P --> M[Local monitoring and research measurements]
+```
+
+| Component | Responsibility |
+| --- | --- |
+| Vehicles and mobility | Send the existing safety and opted-in factual application messages. Supply movement and association test inputs. A vehicle can report observations; it cannot publish authoritative policy, trust, incident or ownership state. Mobility/test truth stays outside runtime evidence. |
+| RSU adapters | Bind ingress and association to configured ports and an authorized scope. Timestamp and qualify local observations, report counters, and cache only currently authorized summaries. Requests and reports carry measured ingress context and provenance. |
+| OVS/OpenFlow switches | Enforce installed flow rules and meters, report statistics, and honor explicit rule lifetime behavior. The adapter must confirm matching, precedence and actual packet treatment. Multiple owners' rate budgets and safety exceptions must remain equivalent to the agreed policy for the supported slice, including burst behavior. A single strictest rate alone does not demonstrate that equivalence. |
+| Controller and M1–M3 | Keep the approved M1 rule selection and M2 meter/block semantics in the controller policy layer. Reuse existing M2 detector and M3 checking/reputation logic through narrow adapters. One authoritative writer per subject and policy plane coordinates state and programs OVS. Maintain per-rule owner and revision correlation for reconciliation. |
+| Evidence, scheduling and M4 | Retain bounded evidence by purpose and provenance. Stage 3 decides eligibility, priority, expiry and budgets. Live M4, when opted in, uses delivered claims and passive-first collection and issues advisory dispositions. Schedule collection and computation separately from enforcement and retain offline adjudication outside runtime. |
+| Publication and Stage 5 | Publish ready scoped results asynchronously from immutable snapshots. Stage 5 remains an opt-in shadow producer; regional Beta retains the deterministic fallback. Publish an admitted result independently of unrelated M4 work or optional inference. |
+| Monitoring and research | Reuse bounded read projections, preserve the localhost dashboard control boundary, record source and observation cut points, and export aggregate or approved scoped records. Keep exploratory fixtures, experiment labels and final held-out data outside serving. |
+
+A fresh run still enables M1, M2 and legacy M3. M1 applies existing enabled
+rules; its bundled example remains inactive. Deterministic adaptive M3 remains
+selectable. Stage 3 and live M4 keep their current opt-ins, Stage 5 continues
+in shadow, and rejected candidates remain offline. The native slice advances
+only where it preserves the existing policy for the selected traffic classes.
+The parity checks must preserve static DROP precedence, the M2 monitored
+traffic scope, and the existing M3 safety-traffic meter exception. An explicit
+static rule can still apply to safety traffic under the existing M1 contract.
+
+## Distributed intelligence contract
+
+1. **Authorization and data minimization.** Use mutually authenticated service
+   sessions over an isolated management network and an explicit role, publisher,
+   record-type and scope allowlist. Map the authenticated identity to an RSU or
+   controller role; verify current serving ownership per subject read and write.
+   Keep vehicle identity separate from infrastructure credentials. The initial
+   contract admits only scoped summaries and region aggregates. Raw evidence and
+   detailed histories stay with the authority under a separate, audited access
+   policy. The receiving RSU gets the minimum state required for its current
+   authorized duty. Caches cannot grant access after scope changes. Dashboard
+   polling uses read projections rather than a distribution endpoint.
+2. **Envelope and ordering.** Use a typed, bounded schema with schema version,
+   issuer and role, record kind, scope and opaque subject or regional key,
+   controller-issued epoch and owner generation, monotonic authority revision per
+   stream, observation and issue times, expiry, origin/evidence provenance or
+   reference, and validity state. Include base revision for incremental patches.
+   Serving enforcement state and shadow or advisory results have distinct types
+   and permissions. Bind envelope integrity to the authenticated authority and
+   session. An RSU may submit scoped inputs; the controller issues authoritative
+   revisions. The controller alone advances an authorized epoch. Persist the
+   authority generation outside ephemeral caches, or require a deliberately
+   reissued authenticated epoch and complete reconciliation before serving after
+   state loss. Timestamp order does not confer authority. Define clock uncertainty
+   and treat ambiguous expiry conservatively. Preserve original observation
+   freshness when reforwarding.
+3. **Update and cache semantics.** Send current state on change and bounded
+   freshness/status updates. Prefer compact whole-record replacements first;
+   introduce field-level patches only when measured bytes justify them. Exact
+   authenticated duplicates are idempotent. Discard old epoch/revision and reject
+   a different payload under the same accepted revision. A patch with a missing
+   base or a revision gap in a stream that requires ordered deltas marks that
+   stream stale and requests a scoped snapshot. An independently valid complete
+   replacement can close a gap, with gap diagnostics retained. Apply updates
+   atomically to the local scoped view; do not merge independent writers by wall
+   time. Store only the latest authorized entry per key and a bounded replay and
+   resync record. Coalesce superseded summaries, count dropped and coalesced
+   records, and preserve control capacity for revocation/ownership changes and
+   deadline-bearing policy actions.
+4. **Expiry, recovery and resource limits.** Enforce per-kind freshness and
+   configured maxima independently of message arrival. Invalidate remote cache
+   authorization when a lease ends, scope changes or an epoch is revoked. A lost
+   revocation cannot extend the old lease. Retain a bounded replay watermark or
+   require a new authenticated snapshot before reaccepting state after eviction.
+   On reconnect reauthenticate, reacquire roles and current scope, and request a
+   versioned current snapshot for authorized keys. Replace that partition at a
+   validated snapshot boundary, report stale/unavailable for omissions, and then
+   apply newer deltas. Use bounded retries, jitter and queue limits. Do not
+   persist authorization indefinitely or use stale state to lift an active rule.
+
+The transports and schema are proposals. Start with one direct client/service
+connection per authorized component using standard library or existing
+maintained facilities where practical. Choose exact framing, TLS library,
+credential lifecycle and revocation with the owner before network exposure.
+Existing project version fields and scope models should inform the adapter.
+
+## Mobility and handover
+
+- **Identity.** Use an authorized enrollment/session binding for the first
+  testbed. Keep the observed MAC/IP, modeled subject, infrastructure principal
+  and physical identity distinct. Physical plausibility can flag continuity
+  questions but cannot authorize inheritance. Without an eligible binding,
+  apply the existing provisional identity semantics and explicitly record
+  continuity as unavailable. Binding all aliases or identifying a human is
+  outside the initial design.
+- **Ownership.** Use controller-issued serving ownership per subject, epoch and
+  generation. Separate association observed, ownership granted, rules applied,
+  and authorized state readable. The target stages the remaining active policy
+  state and confirms it against the new generation. The controller fences old
+  writes and revokes old cache scope. Overlap supports scoped staging with a
+  short expiry and no grant to publish before activation. Maintain a single
+  authoritative reputation revision. OVS rules may overlap briefly as an explicit
+  transition, subject to the safety and independent-budget contract.
+- **Continuity and deadlines.** Carry applicable rule ownership and original
+  deadlines, M2 detection/mitigation context required by the supported adapter,
+  M3 current reputation/policy and required recovery state, and authorized
+  evidence confidence as a separate optional field with its observation times.
+  Stale evidence stays stale; handover does not reset penalties or refresh
+  support. Test whether meter state can be transferred faithfully or requires
+  an explicitly approved bounded reconciliation policy. The controller keeps
+  the authoritative subject state to avoid copying raw history between RSUs.
+- **Interruption.** If the old RSU disappears, reconcile from the controller's
+  admitted state and mark unavailable information explicitly. If ownership or
+  confirmation cannot be established, withhold remote state, report the
+  incomplete handover and apply the documented local policy. Once the target
+  is confirmed, resume from the authority's revision and remaining timers.
+  Reject stale and conflicting source/target updates instead of choosing by
+  receipt time. Test native association change and scoped policy continuity
+  separately from simulated mobility.
+
+## Failure resilience and security boundaries
+
+| Failure | Expected behavior and recovery requirement |
+| --- | --- |
+| RSU loss or temporary disconnection | Other RSUs keep their own forwarding and authorized functions. The missing RSU's scope/leases expire. Reauthenticate and resynchronize against current owner generation on return. An incomplete transfer has its own observable status. |
+| Controller unavailability | Installed, previously authorized OVS rules continue subject to their deadlines and the selected fail mode. Local components can enforce only the checks and gates they can perform with valid local state. A controller-resident M2 escalation, M3 transition or new ownership grant may be unavailable. Avoid default Ethernet fallback or indefinite retention of an expired rule. Require a reviewed per-traffic-class policy for unknown flows and planned outage behavior before native acceptance. On return compare ownership, rules, lifetimes and counters before declaring normal. |
+| Delay, loss, duplicate or out-of-order publication | Keep M1–M3 enforcement free of waits on distribution, M4 and inference. Apply expiry locally. Existing acknowledged controls retain their lawful deadlines. Handle duplicates and gaps with scoped recovery as specified above. Report independent queue and transport failures. |
+| Restart, stale or conflicting intelligence | Reconcile installed rules and authorized epoch before asserting readiness. Fence earlier writers and refuse conflicting records. Preserve active mitigation state with its remaining deadline where the authority can verify it. Report missing visibility and unsupported evidence to monitoring. |
+| Cache or queue exhaustion | Reject or coalesce low-priority summaries with counters and explicit reasons. Reserve bounded capacity for required control events. Evict expired/unneeded scoped data first; eviction cannot create authority or silently relax an active policy. Request a bounded snapshot only when current necessary data cannot be recovered from admitted local state. |
+
+Trust boundaries separate vehicle ingress, authorized RSU input, controller
+policy authority, OVS management, local/dashboard readers and offline evidence
+reviewers. Treat all incoming reports and parameters as untrusted until schema,
+size, scope, role, epoch, freshness and rate checks pass. Separate OpenFlow
+control credentials and the workload network from publication, telemetry and
+dashboard access. Use authenticated integrity and access logging for service
+messages. Record only minimum audit identifiers and decisions. A compromised
+authorized component may fabricate observations within its own privileges.
+Constrain damage with least privilege, bounded admission, detector/evidence
+separation, revocation and independent evidence provenance. A compromised
+controller is outside the fault tolerance of a single-controller deployment.
+Controller outage drills test policy continuity, not resistance to controller
+compromise. Separate logged identity, evidence roots, shared sources/conditions
+and uncertainty. Hidden witness coordination can still yield apparently
+independent evidence. Stage 6 supplied no cryptographic guarantee or basis
+for promoting witness safeguards. [Stage 6 closure](../research/STAGE6_CLOSURE.md)
+
+## Native Linux testbed recommendation
+
+The Windows read-only inventory found System32 WSL with no installed distribution,
+the VirtualBox executable, and SUMO 1.27.1 and `netconvert`. Mininet, OVS and Ryu
+executables did not resolve on the inspected Windows PATH. An available executable
+does not establish a provisioned VM or usable virtualization. Historical M2 notes
+describe stale `mac80211_hwsim` and interface state after earlier runs. Use a fresh
+guest snapshot and verify kernel and wireless readiness instead of assuming that a
+working prior association will repeat. [Historical connectivity notes](../../research/baselines/Methodology2/CONNECTIVITY_FIX.md)
+
+| Environment | Readiness decision |
+| --- | --- |
+| Dedicated Ubuntu 24.04 LTS guest | Preferred first candidate, based on the historical Ubuntu target and existing Windows hypervisor footprint. Verify virtualization, kernel modules and the complete user-space tuple before freezing it. Use a disposable guest with an isolated emulation segment. The project has yet to qualify a specific guest image or dependency combination. [Mininet-WiFi VM guidance](https://mininet-wifi.github.io/get-started/) |
+| WSL2 | Consider only after verifying a provisioned distribution with compatible wireless simulation, OVS datapath, namespaces, kernel modules and isolation. Microsoft exposes custom kernels and modules through global WSL2 settings. Any relevant host-level change requires approval. [WSL configuration](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) · [Mininet-WiFi kernel prerequisites](https://mininet-wifi.github.io/faq/) |
+| Isolated Linux machine | Acceptable if already authorized and provisioned. Prefer it for repeat benchmark cohorts if VM scheduling or kernel constraints obscure results. Use a dedicated lab segment with no production or external workload targets. |
+
+### Future 7B provisioning sequence
+
+1. Obtain authorization for the guest/host, its resource budget, installation,
+   privileged guest-only operations and the network boundary. A starting
+   allocation is 4 vCPUs, 8 GiB RAM and a 40 GiB virtual disk for the first
+   small topology. Keep management and workload segments separate, with no bridge
+   to production interfaces and no workload egress. Allow dependency acquisition
+   only through the approved setup path. Keep the Windows host, original repository
+   and existing research evidence outside the writable guest workload scope.
+2. Start from a checksummed Ubuntu image or already qualified guest. Record the
+   distribution, image hash, kernel/config and installed module versions. Qualify
+   network namespaces, Linux OVS datapath and `mac80211_hwsim`/wireless stack for
+   the exact booted kernel. Approved guest setup would prepare those dependencies,
+   Mininet-WiFi and its Mininet-compatible API, wireless tooling and OVS
+   user/kernel components before the app. Verify negotiated OpenFlow 1.3 and
+   meter behavior in the actual OVS datapath. [OVS OpenFlow support](https://docs.openvswitch.org/en/stable/topics/openflow/)
+3. Pin the Mininet-WiFi revision and OVS package/datapath tuple after compatibility
+   checks. Use an isolated Ryu environment with pinned Python, Ryu, eventlet and
+   transitive dependencies; keep repository test Python at 3.10 or newer per
+   `pyproject.toml`. Qualify Ryu imports, controller startup and the chosen OF1.3
+   pipeline before relying on it. Ryu upstream reports it is unmaintained. Use it
+   initially for isolated baseline parity. A maintained controller migration
+   would be a separate architecture decision. Qualify the headless SUMO,
+   `netconvert` and TraCI pair if required by the native mobility milestone.
+   [Ryu upstream status](https://github.com/faucetsdn/ryu/blob/master/README.rst)
+4. Run the [Stage 6 non-privileged preflight and bounded native checklist](../research/STAGE6_CLOSURE.md#native-linux-validation-checklist)
+   inside the approved guest. Record Python imports, environment/package versions,
+   logical ports, OVS datapath, radio/association capabilities, clock metadata and
+   artifact hashes. Follow the [existing benchmark runbook](../../research/benchmarks/README.md#ubuntu-live-trial)
+   for runner-owned topology startup and one baseline forwarding smoke. Confirm
+   same-AP and cross-AP delivery on that image before attempting policy parity.
+   Record failures with reasons. Use a new artifact directory for each repeat and
+   a clean snapshot for recovery. In guest teardown clean up runner-owned state
+   and retain independent controller, switch and receiver observations.
+
+No image, package, network or host configuration was changed in Stage 7A.
+
+## Provisional performance and resource budgets
+
+Use the [recorded Stage 5/6 baselines](../development/PERFORMANCE_BUDGET.md) and
+the [closure benchmark definitions](../research/STAGE6_CLOSURE.md#recorded-computational-benchmarks)
+as context. Stage 5 representative tick p99 stayed below 7 ms and selected
+dashboard payload increment was 945–1,366 JSON bytes. Stage 6 recorded 550.8 µs
+p99 and 1,077,020 traced Python bytes at 128 modeled identities/12 scopes in a
+separate scale proxy, and up to 391.2 µs in-process availability p99 in the
+recurrence study. These are simulator/local observations on Windows. Native
+transport, native Linux workload costs and production performance remain open.
+
+The proposed pilot budget assumes one isolated 4-vCPU guest, one controller,
+two RSUs and a small backbone, with a moderate reference workload of 12 modeled
+subjects where the adapter supports it. Start native smoke on the existing
+smaller topology. Progress to 32 authorized subjects per RSU and toward a
+128-subject/12-scope process proxy in bounded increments. Make actual wireless
+scale a separate approved cohort. Use identical workloads and offered traffic in
+matched integration-enabled and baseline runs. At pilot scale, cap initial
+benchmark attempts to three matched short runs, up to 3 minutes per run and
+100 MiB of aggregate diagnostic artifacts per attempt. A limit hit produces an
+incomplete measurement with a recorded reason before scaling. These limits are
+engineering starting points and need native qualification.
+
+| Metric | Provisional pilot target and measurement boundary |
+| --- | --- |
+| CPU and memory | Control/RSU services combined mean CPU at most one vCPU over the healthy pilot window, with at most 25% incremental process CPU in matched comparable controller runs enabling distribution. Report OVS, mobility and capture costs separately as well as total guest use. Cap incremental retained service memory at 32 MiB combined over the same warmed-up baseline. Measure per-process RSS/PSS where supported, Python allocations separately, and check repeated reconnect/expiry cycles for growth. |
+| Evidence processing | p99 at most 1 ms from an admitted routine observation to immutable ready result with tracing disabled, leaving headroom over the archived local measurements. Report optional M4 computation and session time separately. |
+| Native intelligence publication | Healthy p99 at most 50 ms from ready result to authorized remote availability for eligible, non-coalesced updates on the isolated management segment. Record observation-to-ready separately and report gap, drop, expiry and coalescing rates with denominators. Compare effective time through an actual authorized read. |
+| Mitigation latency | p99 at most 100 ms from a committed enforceable decision to switch confirmation and separately to first receiver-observed changed treatment when the test probe cadence supports measurement. Record detector-window and onset-to-decision time independently. A switch barrier provides no evidence of receiver treatment. Use a declared probe cadence and clock resolution sufficient for the proposed bound; preserve censored/no-event cases. |
+| Handover | Healthy p99 at most 250 ms from verified target association to both policy confirmation and authorized target availability. Report association readiness and the best/worst parts of the interval separately, preserve old-scope fencing and original mitigation deadlines. Count interrupted/unavailable cases separately with a deadline. |
+| Communication and growth | Pilot envelope at most 768 encoded bytes per routine record, with up to 32 actively updated subjects per RSU and nominal one routine update per subject per second. Give policy/ownership events separate priority. Target mean 32 KiB/s wire traffic per RSU in healthy operation and a 64 KiB/s burst allowance over a 2 s recovery window, with measured connection and resync overhead in the denominator. Cap summary cache at 128 subject and 32 regional entries per RSU, 4 MiB accounted decoded cache/queue/replay state, and 256 outstanding publication entries. Count records, bytes, evictions and rejected inputs. |
+| Recovery and scalability | Restore an authorized 32-subject scope within 2 s p99 after transport and authority become reachable on the pilot network. Record outage length separately and require expiry, no stale acceptance and bounded retries during outages. At larger proxy cohorts report per-subject update cost, fan-out, throughput, queues and tail latency; stop when any correctness or budget gate fails. |
+
+Capture observation, decision, ready, enqueue, send, receive, accepted/read,
+actuation and receiver timestamps with a common correlation identifier. Use
+monotonic time within a clock domain and a calibrated mapping with uncertainty
+across hosts. A one-way latency is unavailable when clock uncertainty prevents
+resolving the target. Measure safety PDR, legitimate service, attack denial and
+state continuity against the approved matched baseline. Preserve required safety
+and policy invariants first. Freeze margins and offered workload after the
+initial baseline, before judging candidate engineering performance. Report
+sample counts with p50/p95/p99 and report sparse tails as descriptive. Separate
+wall time from simulation time, modeled application bytes from wire bytes,
+and host/guest measurements from local Python traces.
