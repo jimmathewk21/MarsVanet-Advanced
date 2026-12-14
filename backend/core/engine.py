@@ -314,6 +314,7 @@ class SimEngine:
                     near = current  # 12-m overlap hysteresis; never extends coverage.
             next_rsu = near["id"] if near else None
             if next_rsu != v.rsu:
+                v.association_epoch += 1
                 prev = v.rsu
                 previous_rsu = prev or (v.last_rsu if v.disconnected_at is not None
                                        and self.t - v.disconnected_at <= 5.0 else None)

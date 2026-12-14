@@ -176,6 +176,61 @@ maintained facilities where practical. Choose exact framing, TLS library,
 credential lifecycle and revocation with the owner before network exposure.
 Existing project version fields and scope models should inform the adapter.
 
+### Stage 7D portable publication
+
+`backend.core.rsu_intelligence.open_rsu_publisher` is the trusted simulator
+entry point. The controller opens one stream for a fixed RSU, run generation,
+reader capability, explicit record keys and a lease of at most 120 simulation
+seconds. Individual subjects must currently belong to the RSU. A modeled
+association change advances an internal epoch and fences old subject grants,
+including a departure and return to the same RSU. A run reset fences the old
+generation. Regional reads require their own explicit grant. Authorization
+checks current ownership at capture and read. The caller serializes stream
+operations in the simulator clock domain.
+
+The `marsnet.rsu.intelligence.v1` envelope carries issuer, RSU, stream and
+generation identifiers, revision, issue time, and either a full scoped
+snapshot or a single complete replacement or withdrawal. Typed keys and
+closed scalar projections determine classification. Every retained record
+has an expiry and Stage 7C observation provenance (source, generation,
+source revision and observation time).
+
+| Record | Classification and projected data |
+| --- | --- |
+| Serving | Existing M3 mode, score/confidence where present, M2 state and deadline, and M3 rate cap. This describes modeled subject state. It supplies no new enforcement command. |
+| Traffic | Research. Existing Stage 2C scoped evidence status, quality, coverage and validity. No per-feature values or history. |
+| Candidate | Research. Existing opt-in Stage 5 score, published confidence and outcome. |
+| Regional | Research. Existing Stage 5 regional rate, Alpha and status where already published. Missing regional support remains missing. |
+| M4 | Advisory. Latest retained session disposition for the claimant's current episode, with a decision reference. Claim text, evidence roots and witness histories stay with the authority. |
+
+The controller invokes `refresh(key)` when a relevant result becomes available
+or at a bounded freshness check. There is no worker or continuous poll. Stable
+serving samples are coalesced until halfway through their lease. Other kinds
+retain their source time and expiry, so repeating a source read does not renew
+it. Serving expiry is at most two seconds and no later than an active M2
+deadline. Candidate expiry is two seconds from publication, traffic uses its
+existing window width, regional uses two configured publication intervals, and
+M4 advisory expires after five seconds. All are clipped by the scoped lease.
+
+Prepare the permitted keys and request a snapshot to initialize or recover.
+An update gap or same-revision conflict hides cached records until a sufficiently
+recent authoritative snapshot replaces the scope. Duplicates return before
+payload processing. Old source evidence also has a per-key watermark. Expired
+reads evict their record and return unavailable, and withdrawals remove entries.
+Retained watermarks prevent old revisions from re-adding removed entries. The
+grant caps each stream at 128 subject records and 32 regional records. Admission
+uses closed, bounded fields and retains at most one last accepted envelope in
+addition to latest records and watermarks. There is no pending queue.
+
+The publication service and cache are opt-in in-process objects. Scope
+capabilities and publisher identity checks rely on trusted Python callers.
+They do not authenticate a remote component or establish evidence truth.
+No route, socket or external listener exposes this interface. Stage 7E needs
+transport framing, credential and revocation handling, cross-process time
+semantics and end-to-end instrumentation. Stage 7F still needs native ownership
+transfer and equivalent handover evidence. M1–M3 have no dependency on a
+publisher, subscriber, resynchronization or an M4 result.
+
 ## Mobility and handover
 
 - **Identity.** Use an authorized enrollment/session binding for the first

@@ -111,7 +111,19 @@ SUMO suite, set `RUN_NATIVE_SUMO=1` and run
 `python -B -m scripts.check_replay`.
 
 The [7C enforcement boundary](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7c-portable-enforcement-boundary)
-shares policy evaluation between preview and the simulator. Portable 7D is next
-when authorized. Keep actual OpenFlow startup, switch handshakes, native meter
-and expiry behavior, receiver evidence and native parity pending. Preserve the
-serving configuration and Stage 6 research restrictions.
+shares policy evaluation between preview and the simulator. Keep OpenFlow
+startup, switch handshakes, native meter and expiry behavior, receiver evidence
+and native parity pending. Preserve serving behavior and Stage 6 restrictions.
+
+**7D portable publication.** The [publication contract](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7d-portable-publication)
+is available through `open_rsu_publisher` for trusted components. Open a bounded
+grant with a dedicated reader capability. Refresh permitted keys, take an
+authoritative snapshot, and deliver record replacements or withdrawals to
+`RSUIntelligenceCache`. On a gap, refresh and take a new snapshot. Cache reads
+require explicit classification. No worker, polling endpoint or browser
+control was added. Run `python -B -m unittest tests.unit.test_rsu_intelligence -q`
+and `python -B -m scripts.benchmark_stage7d` for the portable contract and
+local costs. 7E, when authorized, can use issuer, scope, stream, generation
+and revision as correlation keys. Agree transport authentication, clock/expiry
+mapping and revocation before deployment. Inter-process and native latency
+remain open.

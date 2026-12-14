@@ -45,6 +45,7 @@ class Vehicle:
     delivered: int = 0
     dropped: int = 0
     handovers: int = 0
+    association_epoch: int = 0
     last_rsu: str | None = None
     last_report: dict | None = None
     last_safety_valid: bool = True

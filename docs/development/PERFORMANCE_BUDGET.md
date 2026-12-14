@@ -1,5 +1,38 @@
 # Stage 5 performance and measurements
 
+## Stage 7D portable RSU intelligence
+
+Run `python -B -m scripts.benchmark_stage7d` on Windows. The matched seed-14
+combined workload used 12 modeled subjects and 600 × 0.1 s ticks. The
+baseline had the publisher disabled. The enabled run checked the initially
+authorized keys once per modeled second across the serving scopes, including
+withdrawals when associations changed. All simulator counters matched.
+
+| Local operation | Samples | p50 / p95 / p99 (µs) |
+| --- | ---: | --- |
+| Prepare or suppress publication | 720 | 17.7 / 40.2 / 65.1 |
+| Cache admission | 340 | 13.0 / 22.5 / 34.9 |
+| Authorized cache read | 720 | 2.8 / 5.6 / 7.6 |
+| Duplicate admission attempt | 340 | 3.6 / 6.9 / 12.8 |
+
+The controller emitted 340 updates, including withdrawals, over 60 modeled
+seconds (5.67 updates/s across the workload). Another 380 checks emitted no
+update. All deliberately redelivered messages were suppressed. The encoded
+updates were 282–545 bytes against a 768-byte routine encoding budget.
+
+Process CPU was 1.3125 s both off and on in one paired Windows CPython
+3.12.7 UCRT sample. Enabled CPU includes admission, redelivery checks and size
+diagnostics. Engine-only tick p99 was 5.428 ms off and 5.024 ms on. This sample
+does not establish a speedup. Separate Python allocation traces started after
+simulator initialization. Retained allocations after collection were 662,451
+bytes off and 681,794 bytes on (+19,699 bytes). Peaks were 727,250 and 994,294
+bytes and include benchmark sampling and encoding allocations.
+
+Cache availability is an in-process measurement. Encoded size excludes
+transport framing and is not wire traffic. Inter-process, native cross-RSU
+and production-scale availability and overhead remain unmeasured. Existing
+budget thresholds and their measurement boundaries remain in force.
+
 ## Stage 7C portable enforcement
 
 Windows 11 build 26300, CPython 3.12.7 UCRT. Compared the engine from

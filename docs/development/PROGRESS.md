@@ -173,3 +173,16 @@ summary. The current boundary/engine/adaptive targeted suite passed 40
 tests and the dashboard suite passed 31. A direct run of the Windows SUMO
 handover test exited zero, and 134 historical M2/M3 tests passed. No Linux
 validation ran.
+
+**Stage 7D portable RSU intelligence.** Verified clean `f5e9c4a`, the direct
+successor to `535dc43`. Implemented opt-in authoritative summaries, scoped
+cache reads, duplicate and stale evidence rejection, and snapshot recovery
+from gaps or conflicts. Association epochs fence subject grants. The Windows
+source launch served live state and all seven dashboard assets with Linux
+network packages blocked. All four legacy/adaptive replay fingerprints and
+matched benchmark counters were unchanged. Direct PowerShell invocation with
+`exit $LASTEXITCODE` returned 0 for the 107 Python compatibility tests and the
+separate Windows SUMO handover test, isolating the earlier filtered-wrapper
+discrepancy. The 31 dashboard tests passed. No full regression was rerun.
+See [local benchmarks](PERFORMANCE_BUDGET.md#stage-7d-portable-rsu-intelligence).
+7B and native 7C/7D acceptance are pending. Stage 7E awaits authorization.
