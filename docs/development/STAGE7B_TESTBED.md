@@ -9,6 +9,12 @@ Stage 6 remains [conditionally closed](../research/STAGE6_CLOSURE.md).
 
 ## Execution checkpoint
 
+**Current schedule.** Native qualification is temporarily deferred and remains
+incomplete. Preserve the powered-off clone without changes. The host-memory
+gate and guest procedure below apply when the user directs native qualification
+to resume. The [Windows-first roadmap](STAGE7_ROADMAP.md#platform-gates-and-revised-execution-order)
+defines work that can proceed independently.
+
 | Check | Observed result |
 | --- | --- |
 | Source and full clone | The owner-session VirtualBox registry confirmed `Ubuntu-SDN-VANET-Old-but-Matching` was powered off. VirtualBox 7.2.22 r175245 created `MarsNet-Stage7-Testbed` in `B:/MarsNet-Stage7-Testbed` using `clonevm "Ubuntu-SDN-VANET-Old-but-Matching" --name=MarsNet-Stage7-Testbed --basefolder=B:/ --mode=machine --register`. The clone's VDI was verified as a standalone base medium (`Parent UUID: base`). The source configuration SHA-256, source disk size and source disk last-write timestamp matched before and after the operation. |
@@ -395,8 +401,8 @@ experiments, broad workload trials or comparative defense experiments here.
 
 ## Resume and portable work
 
-The next user action is to make at least 6 GiB of host RAM available for the
-existing 4 GiB clone and indicate when to recheck. Once the gate passes, Codex can
+When the user directs native qualification to resume, make at least 6 GiB of
+host RAM available for the existing 4 GiB clone. Once the gate passes, Codex can
 boot the configured clone, inventory guest versions, prepare the dependency
 ledger, run the bounded authorized checks and record results. If a guest login
 requires the owner, ask the owner to sign in without sharing credentials.

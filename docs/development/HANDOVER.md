@@ -88,7 +88,14 @@ defaults, sealed data and the research record.
 `MarsNet-Stage7-Testbed` is registered at `B:/MarsNet-Stage7-Testbed` with 4 vCPUs
 and 4096 MiB RAM. All eight NICs are detached and shared folders, clipboard,
 drag-and-drop and remote display are disabled. The source VM's configuration
-hash and disk metadata matched before and after. The latest boot gate failed
-with 1.64 GiB available. Recheck the 6 GiB gate, boot only the clone once it
-passes, and resume at guest inventory in the [runbook](STAGE7B_TESTBED.md#execution-checkpoint).
-No additional VM or Stage 7C implementation has been authorized.
+hash and disk metadata matched before and after. Native qualification is
+temporarily deferred. Keep the existing clone powered off and unchanged.
+When native qualification resumes, apply the 6 GiB gate and guest preflight
+in the [runbook](STAGE7B_TESTBED.md#execution-checkpoint).
+
+**Next implementation.** When authorized, start with the 7C portable enforcement
+boundary and Windows standalone acceptance baseline. Use the [platform
+gates](STAGE7_ROADMAP.md#platform-gates-and-revised-execution-order) to select
+follow-up work and keep native acceptance outcomes separate. Normal Windows
+operation has no VM, WSL or Docker dependency. Preserve the serving configuration
+and Stage 6 research restrictions.

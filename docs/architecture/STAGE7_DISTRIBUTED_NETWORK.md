@@ -6,6 +6,40 @@ Stage 7A authorizes architecture and planning. The design and budgets below
 are proposals for evaluation. The [implementation roadmap](../development/STAGE7_ROADMAP.md)
 defines delivery gates. Stage 7B and later implementation await separate direction.
 
+## Standalone operation and native integration
+
+The normal MarsNet application starts and runs directly on Windows. Its normal
+entry point, built-in mobility, simulated RSUs and controller, forwarding and
+enforcement, local API and dashboard must work without a VM, WSL, Docker, remote
+controller or opt-in research component. Native SUMO remains an optional
+mobility provider. Verify fresh defaults and the ordinary Windows launch and
+workload through their existing entry points at portable integration milestones.
+
+The approved single policy/publication authority, local OVS enforcement and
+bounded authorized RSU caches still define the native integration. Normal
+Windows operation uses the existing modeled forwarding and policy path.
+Virtualization or a Linux host is reserved for integration and scientific
+validation that needs the native networking stack. The existing powered-off
+testbed remains available for deferred 7B qualification.
+
+| Portable boundary | Keep outside the standalone dependency chain |
+| --- | --- |
+| Observations and policy decisions | Use small typed observation and decision contracts with explicit scope, version and timing. Reuse the existing engine and policy helpers. Put Ryu events, OpenFlow messages, OVS port/counter reads and kernel association events in optional adapters. Test both supported fields and explicit unavailable inputs. |
+| Actuation and evidence | Distinguish an emitted decision, switch acknowledgement and receiver-observed effect. The simulator or a double implements portable tests. Real OVS flow and meter effects, other switch semantics and wireless receiver results require the native adapter and lab evidence. |
+| Publication and ownership | Keep authorization, revision checks, bounded cache and resync logic independent of the host OS. Exercise the same contract in process and over optional loopback transport. Actual infrastructure identities, association binding and remote delivery require the native integration. |
+| Mobility and instruments | Preserve built-in mobility and the optional TraCI provider. Inject association observations and timestamp/correlation data through their interfaces. Clock quality, timestamps and packet observations must retain their origin, especially across hosts. |
+
+Install or load Mininet, Mininet-WiFi, its Linux wireless modules and namespaces,
+OVS, and the historical Ryu/Python/Eventlet controller environment only for the
+applicable native lane. Ryu/Python/Eventlet compatibility is a controller-runtime
+requirement for that lane. It is separate from the Windows application's Python
+runtime. Cross-RSU transport and timing instrumentation can be implemented
+portably. Acceptance of integrated native publication still requires an actual
+authorized remote read under the declared native workload. Keep Linux results,
+Windows loopback results and simulation results separately labeled. This
+boundary changes dependencies and sequencing while preserving the serving
+contracts, security gates and [budget definitions](#provisional-performance-and-resource-budgets).
+
 ## Existing implementation and gaps
 
 | Area | Reusable implementation and evidence | Remaining integration work |
@@ -180,6 +214,11 @@ independent evidence. Stage 6 supplied no cryptographic guarantee or basis
 for promoting witness safeguards. [Stage 6 closure](../research/STAGE6_CLOSURE.md)
 
 ## Native Linux testbed recommendation
+
+7B qualification is deferred. Keep the existing powered-off clone available
+and apply the [execution checkpoint](../development/STAGE7B_TESTBED.md#execution-checkpoint)
+when native qualification resumes. The native acceptance requirements below
+still apply to the Linux testbed.
 
 The Windows read-only inventory found System32 WSL with no installed distribution,
 the VirtualBox executable, and SUMO 1.27.1 and `netconvert`. Mininet, OVS and Ryu

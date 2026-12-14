@@ -6,11 +6,12 @@ records the proposed placement, serving invariants, exchange and handover
 contracts, Linux readiness and provisional engineering budgets. The input
 checkpoint is `5c7bbea` on `main`, the direct successor of `28f2a97`. Its tree
 was clean and its local `origin/main` reference matched. The authorized Stage
-7B [full clone is provisioned](STAGE7B_TESTBED.md#execution-checkpoint). Its boot
-and native qualification are pending at the host memory gate. Stage 7C–7J
-implementation has not begun. This roadmap grants no installation, privileged,
-remote or Git write permissions. Start later implementation only when directed
-by the user.
+7B [full clone is provisioned](STAGE7B_TESTBED.md#execution-checkpoint). Native
+qualification is temporarily deferred and incomplete. The clone stays powered
+off and untouched during this planning milestone. Normal MarsNet operation
+remains standalone on Windows, with no dependency on a VM, WSL, Docker, or a
+remote controller. Stage 7C–7J implementation has not begun. Start implementation
+only when directed by the user.
 
 ## Milestones and gates
 
@@ -33,20 +34,51 @@ commit contents. Apply [the project Git policy](../../AGENTS.md) throughout.
 | **7I · Security validation** | 7C–7H for the integrated surface. Verify authorization, rule separation, integrity, stale/replayed/invalid record rejection, evidence isolation and documented degraded behavior. Maintain a least-privilege configuration and credential lifecycle record. | Threat-to-control traceability, negative-access fixtures, configuration checks and isolated tests for known failure modes. Verify unauthorized inputs cannot publish or actuate, evidence integrity gates hold, and hidden coordination limitations remain explicit. | Use bounded synthetic fixtures and already authorized lab scope. No tests against external systems. Missing transport authorization, unmitigated violations of serving invariants or unjustified security claims block release. |
 | **7J · Final system evaluation** | Accepted native 7B–7I deliverables plus a frozen evaluation and measurement plan. Run agreed matched baseline cases covering forwarding, handover, results and resilience with existing safety/efficacy gates. | Reproducible reports with config and hashes, run-level data, regression outcomes, limits and open decisions. Final acceptance needs native evidence for its claims, documentation and no regression of required serving invariants. | Reuse evidence where workloads match and keep evaluation bounded. Agree the final resource envelope and sign-off. No live promotion, production deployment, ML or sealed Stage 6 use is implied. Missing native acceptance stays open. |
 
-**Dependency order.** The native path is `7B → 7C → 7D/7E native integration →
-7F → 7G → 7H/7I → 7J`. After separate authorization, portable policy seams and
-tests for 7C, schema, cache and authorization fixtures for 7D, local timing for
-7E, ownership and resync state-machine cases for 7F/7G, proxy scale for 7H and
-negative-access checks for 7I can run without Linux when their immediate
-dependencies are satisfied. Native readiness and remote availability claims
-still require the qualified lab. Implement independent work when permitted and
-record anything blocked, rather than repeating completed Stage 6 studies.
+## Platform gates and revised execution order
+
+The Windows column identifies work whose own acceptance can be completed on
+Windows. The middle column identifies work that can start on Windows and
+remains open until the corresponding native acceptance. The last column covers
+work that needs the authorized native Linux networking environment.
+
+| Stage | Complete and validate on Windows | Prepare on Windows, accept with native evidence | Native Linux networking required |
+| --- | --- | --- | --- |
+| 7C | Standalone launch, built-in mobility, pure policy decisions, precedence, deadlines and simulator regression. Exercise observation and action contracts with deterministic fixtures. | Build and test Ryu-facing mappings for rule ownership, acknowledgements and unsupported actions. | Verify actual OpenFlow 1.3 negotiation, DPIDs/ofports, M1 precedence, independent meter and burst behavior, M2 expiry, M3 recovery and receiver-observed enforcement and safety. |
+| 7D | Versioned scoped snapshots, authorization with fixture principals, bounded cache and ordering, expiry, replay rejection and reconnect/resync. Verify with two Windows processes on loopback. | Keep fixture identities separate from actual association and service identities. Prepare authenticated envelopes and integration for approved identity/scope bindings. | Verify bindings to actual RSU associations, native policy results and the isolated management network. |
+| 7E | Instrument observation, decision, ready, queue, send, receive and authorized read. Verify correlation, clock handling and local timing in Windows processes. | Prepare trace collection and clock-quality checks for the integrated result and receiver path. | Measure actual remote authorized availability and native decision-to-switch and decision-to-receiver latency under the approved topology and workload. |
+| 7F | Test ownership generations, stale-state rejection, alias handling, retention of mitigation deadlines and interrupted handovers with modeled mobility. Windows SUMO is an optional mobility check. | Implement scoped transfer and real association/actuation boundaries using fixtures. | Verify wireless association changes, target-rule and meter continuity, old scope fencing and receiver behavior during actual handover. |
+| 7G | Test loss, delay, reordering, cache exhaustion, timeout, restart and recovery in portable processes with bounded fixtures. | Implement reconciliation with a switch double and a reviewed degraded-policy contract. | Verify outage behavior of installed OVS rules, switch/controller reconnect and safety and delivery during native recovery. |
+| 7H | Measure bounded process proxies for cache growth, CPU, memory, queue depths and loopback latency. Optimize portable bottlenecks against matched Windows baselines. | Prepare load profiles and instrumentation for the approved lab budgets. | Measure supported native scale, wire overhead, packet outcomes and resource limits on the qualified topology. |
+| 7I | Validate access boundaries, stale/replayed/invalid records, integrity handling, least privilege with fixture identities and offline-evidence separation. | Prepare credential lifecycle and configuration checks for deployed identities and network boundaries. | Validate native isolation, approved credentials and scopes, unauthorized actuation prevention and degraded behavior in the integrated lab. |
+| 7J | Produce a standalone Windows acceptance record covering normal operation, serving regressions, local budgets and scoped evidence. | Freeze the integrated evaluation protocol, matched baselines, metrics, manifests and reproduction steps. | Complete integrated native evaluation. Final Stage 7 system acceptance still requires applicable native 7B–7I evidence. |
+
+1. **Next, 7C portable enforcement boundary.** With implementation authorization,
+   establish the Windows standalone acceptance baseline and the smallest shared
+   observation, decision and action boundary that preserves current serving
+   behavior. Validate it through the normal Windows app and bounded adapter
+   fixtures.
+2. **Advance portable work by dependency.** Follow with 7D scoped publication
+   and 7E local instrumentation. Build the 7F ownership and handover contracts
+   and 7G recovery on those seams. Run targeted 7I security checks throughout.
+   Run 7H Windows resource proxies after portable timing and recovery checks
+   are stable, then assemble the 7J Windows acceptance record.
+3. **Resume the native path separately when directed and the host gate passes.**
+   Qualify 7B, then verify 7C enforcement and 7D native binding. Measure 7E remote
+   availability and 7F handover before validating 7G outage recovery. Complete
+   7H and 7I native gates before 7J integrated acceptance. Track portable and
+   native acceptance independently.
+
+Retain the [approved budget framework](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#provisional-performance-and-resource-budgets)
+and its measurement definitions. Keep Windows-process and native-network results
+separate, including timing boundaries and workload provenance. A Windows proxy
+cannot establish radio, switch, receiver or remote-RSU timing in the integrated
+native topology.
 
 ## Open decisions and approvals
 
 | Decision | Resolve before |
 | --- | --- |
-| Approve guest or isolated host, privilege and network boundary, installation, and resource allocation. Exact compatible Mininet-WiFi/kernel, OVS and Ryu/Python/eventlet tuple is still to be qualified. | Provisioning or privileged guest validation in 7B. Host changes require separate explicit approval. |
+| Resume deferred qualification of the approved clone when directed and after verifying the host memory gate. The exact Mininet-WiFi/kernel, OVS and Ryu/Python/eventlet tuple still needs qualification. | Native 7B validation. Host changes require separate explicit approval. |
 | Agree the first native traffic classes and equivalence tests for independent meters, timers, forwarding exceptions and unsupported actions. Select switch fail mode and accepted degraded policy for each traffic class. | 7C native parity and 7G outage acceptance. Any serving contract change needs explicit approval. |
 | Assign policy owner and scoped identities, the credential issuer and trust root, rotation/revocation policy, initial transport boundaries, and retention/access rules for subject results. | 7D native exposure and 7I sign-off. Portable contract work can use fixture identities. |
 | Approve subject binding and serving ownership on the target, overlap/revocation deadline, and behavior when valid state or meter continuity cannot be transferred. | 7F native handover. Physical similarity can remain research context only. |
@@ -55,7 +87,7 @@ record anything blocked, rather than repeating completed Stage 6 studies.
 
 ## Remaining effort and resume point
 
-Planning estimate in focused engineering days after testbed access, excluding
+Planning estimate in focused engineering days, excluding
 waiting for approvals, failed dependency combinations, field evidence and
 production hardening. Substages may overlap; the row sum is engineering effort.
 
@@ -70,10 +102,10 @@ production hardening. Substages may overlap; the row sum is engineering effort.
 | 7H | 2–4 | Capacity envelope, workload limits and bottlenecks |
 | 7I | 2–3 | Authorization and evidence-boundary validation |
 | 7J | 2–3 | Matched runs, regression and final evidence packaging |
-| **Total** | **20–34** | Scope and estimates should be refined after 7B and 7C. |
+| **Total** | **20–34** | Reassess after the portable 7C milestone and native 7B qualification. |
 
-Next, recheck the [7B host-memory gate](STAGE7B_TESTBED.md#execution-checkpoint),
-then boot only the existing authorized clone and run the guest preflight before
-native smoke.
+Next, authorize the portable 7C enforcement boundary and Windows standalone
+acceptance baseline. The [7B host-memory gate](STAGE7B_TESTBED.md#execution-checkpoint)
+applies when native qualification resumes.
 Stage 6 stays conditionally closed. Its research, candidate promotion and
 held-out gates remain independently governed by the [closure report](../research/STAGE6_CLOSURE.md).

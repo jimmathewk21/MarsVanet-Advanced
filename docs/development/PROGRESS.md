@@ -144,4 +144,14 @@ both shared folders. Original configuration and disk metadata checks matched.
 Host memory was 1.64 GiB available at the final recheck against the 6 GiB boot
 minimum. Verified the offline VM configuration and all 45 local documentation
 links. No guest or native test ran and no snapshot was taken. Resume from the
-existing clone using the [execution checkpoint](STAGE7B_TESTBED.md#execution-checkpoint).
+existing clone using the [execution checkpoint](STAGE7B_TESTBED.md#execution-checkpoint)
+when native qualification is directed to resume.
+
+**Windows-first planning revision.** The approved roadmap now prioritizes the
+standalone Windows application and portable engineering. 7B native
+qualification is deferred and incomplete. The testbed clone was left powered
+off and untouched during this planning milestone. The [platform gates and
+execution order](STAGE7_ROADMAP.md#platform-gates-and-revised-execution-order)
+retain all native acceptance requirements. The recommended next milestone is
+the 7C portable enforcement boundary and standalone Windows acceptance
+baseline, pending implementation authorization.
