@@ -93,9 +93,25 @@ temporarily deferred. Keep the existing clone powered off and unchanged.
 When native qualification resumes, apply the 6 GiB gate and guest preflight
 in the [runbook](STAGE7B_TESTBED.md#execution-checkpoint).
 
-**Next implementation.** When authorized, start with the 7C portable enforcement
-boundary and Windows standalone acceptance baseline. Use the [platform
-gates](STAGE7_ROADMAP.md#platform-gates-and-revised-execution-order) to select
-follow-up work and keep native acceptance outcomes separate. Normal Windows
-operation has no VM, WSL or Docker dependency. Preserve the serving configuration
-and Stage 6 research restrictions.
+**Windows standalone.** From the repository root, run `python main.py` with a
+Windows Python interpreter version 3.10 or later. Use
+`python main.py --no-browser --port 8765` to open the browser manually at
+`http://127.0.0.1:8765`. The default built-in mobility backend serves the local
+dashboard and APIs without Linux networking packages, a VM, WSL or Docker.
+The tested interpreter was Windows CPython 3.12.7 UCRT. The executable must
+resolve to an installed interpreter, including when Windows exposes a Store
+alias. Optional native SUMO mobility uses a host installation with
+`sumo`, `netconvert` and compatible TraCI. This procedure runs from source and
+does not represent desktop packaging.
+
+Verify the dashboard and API with `python -B -m unittest tests.integration.test_http_api -q`
+and `node --test tests/frontend/test_dashboard_ui.js`. For the optional Windows
+SUMO suite, set `RUN_NATIVE_SUMO=1` and run
+`python -B -m unittest tests.native.test_sumo_native -q`. Confirm replay with
+`python -B -m scripts.check_replay`.
+
+The [7C enforcement boundary](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7c-portable-enforcement-boundary)
+shares policy evaluation between preview and the simulator. Portable 7D is next
+when authorized. Keep actual OpenFlow startup, switch handshakes, native meter
+and expiry behavior, receiver evidence and native parity pending. Preserve the
+serving configuration and Stage 6 research restrictions.

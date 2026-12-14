@@ -22,6 +22,7 @@ from backend.mobility.layout import (
 from backend.network.vehicle import Vehicle, dist
 from backend.security.doubt.models import DoubtResult, DoubtSettings
 from backend.security.doubt.observer import DoubtObserver
+from backend.security.enforcement import Meter, decide
 from backend.security.m1_static.rules import (
     NODE_IPS, PORTS, PRECEDENCE, analyze_rules, matches, packet_for, validate_packet, validate_rule,
 )
@@ -1041,34 +1042,40 @@ class SimEngine:
             if matches(rule,packet): return rule
         return None
 
+    def _installed_decision(self, source, traffic, monitored, static, *, static_disabled):
+        """Project live simulator state into the portable policy evaluator."""
+        meters = []
+        block_id = block_deadline = None
+        if static and static['action'] == 'METER':
+            meters.append(Meter(static['id'], 'm1', static['rate_kbps']))
+        if monitored and self.config['m2_enabled']:
+            if source.m2_stage == 'METER' and self.t < source.meter_expires:
+                meters.append(Meter('m2-meter:' + source.id, 'm2',
+                                    self.config['m2_meter_kbps'], source.meter_expires))
+            if self.t < source.blocked_until:
+                block_id, block_deadline = 'm2-block:' + source.id, source.blocked_until
+        if source and self.config['m3_enabled'] and traffic != 'SAFETY':
+            rate, _ = self._m3_policy(source)
+            if rate:
+                meters.append(Meter('m3-meter:' + source.id, 'm3', rate))
+        return decide(static, tuple(meters), block_id, block_deadline,
+                      safety=traffic == 'SAFETY', static_disabled=static_disabled)
+
     def _policy_plan(self, packet):
-        """Pure evaluation of installed state. Does not forecast new detection."""
-        matching=[r for r in sorted(self.rules,key=lambda r:(-r['priority'],r['id'])) if matches(r,packet)]
-        static=matching[0] if matching and self.config['m1_enabled'] else None
-        source=self.vehicles.get(packet['source'])
-        monitored=packet['protocol']=='UDP' and self._m2_matches(source,packet['destination'],packet['traffic'])
-        meters=[]
-        if static and static['action']=='METER':meters.append(dict(id=static['id'],owner='m1',rate_kbps=static['rate_kbps']))
-        if monitored and self.config['m2_enabled'] and source.m2_stage=='METER' and self.t<source.meter_expires:
-            meters.append(dict(id='m2-meter:'+source.id,owner='m2',rate_kbps=self.config['m2_meter_kbps']))
-        if source and self.config['m3_enabled'] and packet['traffic']!='SAFETY':
-            rate,_=self._m3_policy(source)
-            if rate:meters.append(dict(id='m3-meter:'+source.id,owner='m3',rate_kbps=rate))
-        action='METER' if meters else 'ALLOW'
-        winner=min(meters,key=lambda m:m['rate_kbps'])['id'] if meters else (
-            'system-safety' if packet['traffic']=='SAFETY' else static['id'] if static else 'system-forward')
-        reason='All applicable independent budgets must admit the packet.' if meters else 'No applicable dynamic restriction.'
-        if static and static['action']=='DROP':
-            action,winner,reason='DROP',static['id'],'Selected static DROP precedes detection and dynamic protection.'
-        elif monitored and self.config['m2_enabled'] and self.t<source.blocked_until:
-            action,winner,reason='DROP','m2-block:'+source.id,'M2 temporary block is active until its simulation deadline.'
-        if matching and not self.config['m1_enabled']:
-            reason+=' Matching static rules are inactive because M1 is disabled.'
+        """Read-only API projection of installed state."""
+        matching = [r for r in sorted(self.rules, key=lambda r: (-r['priority'], r['id'])) if matches(r, packet)]
+        static = matching[0] if matching and self.config['m1_enabled'] else None
+        source = self.vehicles.get(packet['source'])
+        monitored = packet['protocol'] == 'UDP' and self._m2_matches(source, packet['destination'], packet['traffic'])
+        decision = self._installed_decision(source, packet['traffic'], monitored, static,
+                                            static_disabled=bool(matching and not static))
         return dict(scope='installed-policy preview; no packet observation or token debit',packet=dict(packet),
                     matching_rules=[r['id'] for r in matching],selected_static_rule=static['id'] if static else None,
-                    static_gate_enabled=self.config['m1_enabled'],action=action,deciding_rule=winner,reason=reason,
-                    meter_rate_kbps=min(m['rate_kbps'] for m in meters) if meters and action!='DROP' else None,
-                    meters=meters,precedence=PRECEDENCE)
+                    static_gate_enabled=self.config['m1_enabled'],action=decision.action,
+                    deciding_rule=decision.rule_id,reason=decision.reason,
+                    meter_rate_kbps=decision.rate_kbps if decision.action!='DROP' else None,
+                    meters=[dict(id=m.rule_id,owner=m.owner,rate_kbps=m.rate_kbps) for m in decision.meters],
+                    precedence=PRECEDENCE)
 
     def preview_packet(self,data):
         with self.lock:
@@ -1186,33 +1193,36 @@ class SimEngine:
         source_rsu = source.rsu if source else src
         packet = packet_for(src,dst,traffic,size,source_rsu,
                             destination_port=APPLICATION_PORT if application else None)
-        rule = self._matching_static_rule(src, traffic, source_rsu,packet)
+        first_match = next((rule for rule in sorted(self.rules, key=lambda r: (-r['priority'], r['id']))
+                            if matches(rule, packet)), None)
+        rule = first_match if self.config['m1_enabled'] else None
         monitored = self._m2_matches(source, dst, traffic)
         if monitored and not (rule and rule['action'] == 'DROP'):
             self._detect_attack(source, observe=True)
-        plan=self._policy_plan(packet)
+        decision = self._installed_decision(source, traffic, monitored, rule,
+                                            static_disabled=bool(first_match and not rule))
         executed=[]
         if rule:
             self._hit_flow(rule['id'],rule.get('rate_kbps'));executed.append(rule['id'])
-        meter_candidates=[(m['rate_kbps'],m['owner']) for m in plan['meters']]
         drop_reason = None
-        determining_rule=plan['deciding_rule']
-        if plan['action']=='DROP':
+        determining_rule=decision.rule_id
+        if decision.action=='DROP':
             drop_reason='M1_STATIC_DROP' if rule and rule['action']=='DROP' else 'M2_TEMP_BLOCK'
             if drop_reason=='M2_TEMP_BLOCK':
                 self._hit_flow(determining_rule);executed.append(determining_rule)
-        meter, meter_source = min(meter_candidates, key=lambda pair: pair[0]) if meter_candidates else (None, None)
+        meter = decision.rate_kbps
         if not path and not drop_reason: drop_reason = "NO_ROUTE"
         if drop_reason is None and meter:
-            for entry in plan['meters']:
-                if entry['id'] not in executed:
-                    self._hit_flow(entry['id'],entry['rate_kbps'])
-                    executed.append(entry['id'])
+            for entry in decision.meters:
+                if entry.rule_id not in executed:
+                    self._hit_flow(entry.rule_id, entry.rate_kbps)
+                    executed.append(entry.rule_id)
             # Keep independent policy budgets: an unrelated unmetered packet
             # must not reset a flood meter or replenish a shared M3 source cap.
             budgets = []
             meter_buckets = source.meter_buckets if source else self.rsu_meter_buckets[src]
-            for rate, owner in meter_candidates:
+            for entry in decision.meters:
+                rate, owner = entry.rate_kbps, entry.owner
                 scope = (owner, rule["id"] if owner == "m1" else owner)
                 capacity = max(2048, rate * 125 * .25)
                 bucket = meter_buckets.get(scope)
@@ -1229,7 +1239,7 @@ class SimEngine:
             if exhausted:
                 drop_reason = "RATE_LIMIT"
                 self.totals[f"{exhausted[0][1]}_meter_drops"] += 1
-                determining_rule=next(m['id'] for m in plan['meters'] if m['owner']==exhausted[0][1])
+                determining_rule=next(m.rule_id for m in decision.meters if m.owner==exhausted[0][1])
             else:
                 for bucket, owner in budgets:
                     bucket["tokens"] -= size
@@ -1253,10 +1263,10 @@ class SimEngine:
         if self.traffic_preprocessing is not None and drop_reason == 'M1_STATIC_DROP':
             self.traffic_preprocessing.flag(self.t, src)
         self.last_decisions[src]=dict(scope='actual simulated packet',sequence=self.totals['sent'],time=round(self.t,6),
-            packet=packet,policy_action=plan['action'],deciding_rule=determining_rule,
-            reason=f'{determining_rule}: independent token budget exhausted.' if drop_reason=='RATE_LIMIT' else plan['reason'],
+            packet=packet,policy_action=decision.action,deciding_rule=determining_rule,
+            reason=f'{determining_rule}: independent token budget exhausted.' if drop_reason=='RATE_LIMIT' else decision.reason,
             outcome=drop_reason or 'FORWARDED',received=drop_reason is None,
-            matched_rules=executed,meter_rate_kbps=plan['meter_rate_kbps'])
+            matched_rules=executed,meter_rate_kbps=meter if decision.action!='DROP' else None)
         return drop_reason is None
 
     def _tick_vehicle(self, v: Vehicle, dt: float):

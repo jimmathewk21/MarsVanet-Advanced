@@ -1,5 +1,41 @@
 # Stage 5 performance and measurements
 
+## Stage 7C portable enforcement
+
+Windows 11 build 26300, CPython 3.12.7 UCRT. Compared the engine from
+`git show 535dc43:backend/core/engine.py` loaded in a separate module in the
+same process with the current engine. Each pair ran 600 × 0.1 s steps of the
+combined simulator scenario, legacy mobility for legacy trust and lane_v2
+for adaptive trust. Swapped the before/after order for seed 31. Measured CPU
+with `time.process_time()` around the steps and p99 (600 samples, rank 594)
+with `time.perf_counter_ns()` per step. All per-run traffic and enforcement
+counters matched. Run `python -B -m scripts.check_replay` for the independent
+status and report fingerprints.
+
+| Trust / seed | Process CPU before → after (s) | Tick p99 before → after (ms) |
+| --- | ---: | ---: |
+| Legacy / 14 | .9062 → .8438 | 3.667 → 3.459 |
+| Legacy / 31 | .8438 → .8281 | 3.599 → 3.267 |
+| Adaptive / 14 | 1.2031 → 1.1719 | 3.560 → 3.605 |
+| Adaptive / 31 | 1.3906 → 1.2188 | 4.925 → 3.978 |
+
+The first timing pass overlapped the full regression and saw tick p99 outliers
+up to 143.5 ms before and 764.9 ms after. The short repeat above ran under lower
+host contention. Neither pass establishes a production performance guarantee.
+In separately traced seed-14 runs from the first pass, garbage-collected retained
+Python allocations were 711,497 → 712,476 bytes (legacy) and 863,886 → 862,689
+bytes (adaptive). Peaks were 744,299 → 744,735 and 911,493 → 910,210 bytes.
+Start `tracemalloc` before constructing the engine and collect after the steps
+while retaining the simulation to reproduce this measurement.
+
+An installed M2 meter decision measured 5.30 / 9.50 / 14.80 µs p50/p95/p99
+in 4,000 local calls with V07 associated, no static rule, and the M2 meter
+deadline at 10 s. The same packet's preview including projection took
+7.80 / 12.00 / 16.70 µs. These timings cover modeled policy resolution, not
+observation-to-ready native evidence, adapter delivery or switch enforcement.
+Native Linux, cross-RSU availability, actual meters and production scale remain
+unmeasured. The Stage 7 budgets retain their original measurement boundaries.
+
 ## Stage 5C checkpoint
 
 Windows 11 26300, CPython 3.12.7 UCRT AMD64, GenuineIntel family 6 model 183

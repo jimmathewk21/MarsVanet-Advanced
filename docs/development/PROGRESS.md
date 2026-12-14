@@ -154,4 +154,22 @@ off and untouched during this planning milestone. The [platform gates and
 execution order](STAGE7_ROADMAP.md#platform-gates-and-revised-execution-order)
 retain all native acceptance requirements. The recommended next milestone is
 the 7C portable enforcement boundary and standalone Windows acceptance
-baseline, pending implementation authorization.
+baseline, subsequently authorized.
+
+**Stage 7C portable implementation.** Verified roadmap checkpoint `535dc43`.
+The simulator and preview now share typed enforcement decisions while keeping
+simulator counters, independent budgets and packet outcomes in the engine.
+The optional submission boundary rejects wrong-scope, stale, expired and
+unsupported actions and distinguishes adapter receipts from independent evidence.
+The Windows source launch served live state and seven dashboard assets with
+Ryu, Eventlet, Mininet, Mininet-WiFi and OVS imports blocked. Four replay
+fingerprints matched the checkpoint. 7B and native 7C remain open, and 7D has
+not begun. See [handover](HANDOVER.md#stage-7) and
+[measurements](PERFORMANCE_BUDGET.md#stage-7c-portable-enforcement).
+
+Windows unittest discovery with SUMO enabled reported 381 tests and OK.
+The PowerShell output-filter wrapper returned nonzero despite the unittest
+summary. The current boundary/engine/adaptive targeted suite passed 40
+tests and the dashboard suite passed 31. A direct run of the Windows SUMO
+handover test exited zero, and 134 historical M2/M3 tests passed. No Linux
+validation ran.

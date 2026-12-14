@@ -10,8 +10,8 @@ was clean and its local `origin/main` reference matched. The authorized Stage
 qualification is temporarily deferred and incomplete. The clone stays powered
 off and untouched during this planning milestone. Normal MarsNet operation
 remains standalone on Windows, with no dependency on a VM, WSL, Docker, or a
-remote controller. Stage 7C–7J implementation has not begun. Start implementation
-only when directed by the user.
+remote controller. The user authorized portable 7C. Native 7C acceptance and
+7D–7J implementation remain separate milestones.
 
 ## Milestones and gates
 
@@ -94,7 +94,7 @@ production hardening. Substages may overlap; the row sum is engineering effort.
 | Stage | Days | Main uncertainty |
 | --- | ---: | --- |
 | 7B | 1–2 | Guest, kernel/wireless and Ryu package compatibility |
-| 7C | 3–5 | OpenFlow match, independent meter and timeout equivalence |
+| 7C native remainder | 2–4 | OpenFlow match, independent meter and timeout equivalence |
 | 7D | 3–5 | Scoped transport, credential and cache/recovery semantics |
 | 7E | 2–3 | Correlation, clock quality and instrumentation cost |
 | 7F | 3–5 | Native association, state fencing and meter continuity |
@@ -102,10 +102,13 @@ production hardening. Substages may overlap; the row sum is engineering effort.
 | 7H | 2–4 | Capacity envelope, workload limits and bottlenecks |
 | 7I | 2–3 | Authorization and evidence-boundary validation |
 | 7J | 2–3 | Matched runs, regression and final evidence packaging |
-| **Total** | **20–34** | Reassess after the portable 7C milestone and native 7B qualification. |
+| **Remaining estimate** | **19–33** | Planning estimate after portable 7C. Reassess after native 7B qualification. |
 
-Next, authorize the portable 7C enforcement boundary and Windows standalone
-acceptance baseline. The [7B host-memory gate](STAGE7B_TESTBED.md#execution-checkpoint)
+After portable 7C acceptance, the next recommended implementation is the
+portable 7D scoped publication contract once authorized. Reuse the 7C
+observation identity and outcome boundaries. Specify authenticated principal
+binding, scoped subscriptions, expiry and replay handling before native
+exposure. The [7B host-memory gate](STAGE7B_TESTBED.md#execution-checkpoint)
 applies when native qualification resumes.
 Stage 6 stays conditionally closed. Its research, candidate promotion and
 held-out gates remain independently governed by the [closure report](../research/STAGE6_CLOSURE.md).

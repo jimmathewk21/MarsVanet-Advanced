@@ -40,6 +40,30 @@ Windows loopback results and simulation results separately labeled. This
 boundary changes dependencies and sequencing while preserving the serving
 contracts, security gates and [budget definitions](#provisional-performance-and-resource-budgets).
 
+### Stage 7C portable enforcement boundary
+
+The simulator and its read-only packet preview use
+`backend.security.enforcement.decide` to resolve already-qualified M1, M2 and
+M3 inputs. The engine still supplies packet and behavioral observations through
+the existing packet validation, M2 detector and M3 plausibility paths. It owns
+association, its simulation clock, mitigation expiry, independent token debits
+and packet outcomes. The shared decision records the winning rule, independent
+meters and applicable deadline. Preview retains its existing HTTP shape. A
+simulated delivery result describes modeled packet treatment.
+
+`ObservationRef` carries admitted producer, generation, sequence and observation
+time. `ActionRequest` adds a target, rule, action, optional rate and exclusive
+deadline. `ActionBoundary.submit` is a synchronous seam for a future optional
+adapter. The caller authenticates and authorizes the producer, assigns clock and
+scope, serializes the stream and fences the previous generation. The boundary
+checks scope, deadline and one bounded sequence watermark before calling the
+adapter. A valid new sequence is consumed even on failure. A single submission
+targets one action. Any native expansion of a multi-meter decision must
+preserve each independent budget. A request, an ACCEPTED receipt and an APPLIED
+receipt are distinct. Independent receiver evidence remains a separate input.
+The serving hot path uses the shared evaluator directly under the engine's
+existing synchronization.
+
 ## Existing implementation and gaps
 
 | Area | Reusable implementation and evidence | Remaining integration work |
