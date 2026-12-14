@@ -78,7 +78,10 @@ Stage 7A architecture and readiness is complete. The verified input was `5c7bbea
 with Stage 6 conditional closure. Use the [architecture specification](../architecture/STAGE7_DISTRIBUTED_NETWORK.md)
 and [7A–7J roadmap](STAGE7_ROADMAP.md) for component placement, current gaps,
 native provisioning, budgets, acceptance gates and open decisions. Distributed
-Network Integration and System Validation is the approved title. Implementation
-and guest operations remain pending. The preferred first environment is an
-authorized isolated Ubuntu guest. Its exact compatibility tuple needs 7B
-qualification. Preserve serving defaults, sealed data and the research record.
+Network Integration and System Validation is the approved title. [Stage 7B
+read-only preparation](STAGE7B_TESTBED.md) verified `cbff3ad`, found an existing
+Ubuntu 24 LTS VM candidate, and recorded the exact authorization and guest
+qualification sequence. Current Windows memory headroom blocks guest startup.
+Resume by obtaining approval for the disposable guest, its privileges and
+networking, then recheck host resources. The native dependency tuple and baseline
+remain unqualified. Preserve serving defaults, sealed data and the research record.

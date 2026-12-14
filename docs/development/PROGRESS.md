@@ -122,3 +122,16 @@ groups remain governed by the conditional closure record.
 and identified native runtime validation as unperformed. The documentation check
 verified 100 local links and anchors and the 7A–7J effort totals. Full regression
 and native execution were outside this documentation milestone.
+
+**Stage 7B preparation complete. Native qualification is pending.** The verified
+input was `cbff3ad`. [Host inventory and qualification runbook](STAGE7B_TESTBED.md)
+records VirtualBox 7.2.22, an existing Ubuntu 24 LTS VM reuse candidate, proposed
+dependency pins, isolation and baseline checks. No guest was booted or modified.
+The host reported 0.64–0.94 GiB available RAM across checks. The next step needs
+an authorized disposable guest, guest-only provisioning privileges and sufficient
+memory headroom. Serving defaults and Stage 6 research restrictions remain in force.
+
+Preparation validation passed 41 benchmark tests and static controller
+compatibility. Checked 43 local links and anchors, parsed the Bash and Python
+qualification examples without executing them, and verified the selected native
+SUMO test name. Full regression and native execution were outside this milestone.
