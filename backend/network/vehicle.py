@@ -12,6 +12,15 @@ def dist(a: dict, b: dict) -> float:
     return math.hypot(a["x"] - b["x"], a["y"] - b["y"])
 
 
+@dataclass(frozen=True, slots=True)
+class AssociationChange:
+    previous_rsu: str | None
+    simulated_at: float
+    triggered_ns: int
+    transfer_initiated_ns: int
+    fenced_ns: int
+
+
 @dataclass
 class Vehicle:
     id: str
@@ -46,6 +55,7 @@ class Vehicle:
     dropped: int = 0
     handovers: int = 0
     association_epoch: int = 0
+    association_change: AssociationChange | None = None
     last_rsu: str | None = None
     last_report: dict | None = None
     last_safety_valid: bool = True

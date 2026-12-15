@@ -273,8 +273,8 @@ freshness conservatively by elapsed wall time and withholds state after two
 seconds without a fresh sample. The first frame after that silence requires
 snapshot recovery. A scope withdrawal takes effect on receipt.
 This bounded freshness window is not instantaneous cross-process revocation.
-Portable 7F still needs ownership-transfer and native 7F needs the qualified
-physical handover path.
+Stage 7F binds each new stream to the current controller ownership stamp.
+Native 7F requires the qualified physical handover path.
 
 All timings use Python `perf_counter_ns()` on the same Windows host. After
 authentication, startup compares clock implementations and checks a signed worker timestamp lies
@@ -321,6 +321,60 @@ describe Windows loopback and exclude physical network evidence.
   Reject stale and conflicting source/target updates instead of choosing by
   receipt time. Test native association change and scoped policy continuity
   separately from simulated mobility.
+
+### Stage 7F portable handover
+
+Built-in mobility and SUMO through TraCI both feed `SimEngine._associate`.
+The existing coverage rule and lane-model overlap hysteresis still choose the
+modeled association. The authority is the engine. Its current ownership scope
+is the logical subject, run generation, association epoch and RSU. The move
+advances the epoch and commits the new RSU under the engine lock. A disconnect
+has no RSU owner. A return to the same RSU gets a new epoch, and run reset
+advances the generation. Previous ownership is invalidated at the same
+modeled commit that updates the authoritative scope.
+
+`HandoverController` is an optional trusted in-process interface. A current
+stamp begins synchronization for a dedicated reader. It opens a Stage 7D
+grant for that subject and target RSU with a two-simulated-second lease.
+The default grant contains the serving summary. The caller may explicitly
+request traffic, M4 or Stage 5 candidate summaries with their existing
+classification and provenance. No scope is created in advance of association.
+Pass a current ticket to `deliver_local` for the Stage 7D cache, or to `offer`
+with an optional `LoopbackPublisher` bound to the same grant. `offer` enqueues
+without waiting for network I/O. The caller owns the loopback worker lifetime.
+
+| Portable transition | Evidence and behavior |
+| --- | --- |
+| Associated and fenced | The controller recognizes only the current subject/run/epoch/RSU stamp. Packets continue through existing engine enforcement immediately. |
+| Waiting for intelligence | `begin` accepts the current stamp. A duplicate from the same reader and scope returns the same ticket. The controller retains at most one attempt per modeled subject with up to four summary keys. |
+| Modeled completion | `poll` verifies the ticket, a readable unexpired cache admission or authenticated receipt, and agreement with the current serving summary. The engine projects the incoming telemetry, flood and safety policy under its lock. `Completion` records those policy probes and the modeled timing. |
+| Stale, missing, expired, conflicting or unavailable | `poll` exposes the failure without changing forwarding. Retry with the still-current ticket and reader opens a new stream and fresh snapshot. A superseded ticket or late receipt cannot complete ownership synchronization. A reader that lost its process closes it before recovery. |
+
+The in-process cache checks the live association. A loopback worker can retain
+an earlier copy until withdrawal or its existing lease expires. The receipt
+carries the read deadline on the shared monotonic clock, and the controller
+still checks the live ownership stamp and simulated expiry before accepting
+completion. Cache state and tickets convey no action rights. Modeled identity
+is the existing network subject; physical similarity has no role in transferring
+reputation or confidence. Cryptographic vehicle binding requires native evidence.
+
+The same logical vehicle retains M2 detector state, independent meter buckets,
+original mitigation deadlines, M3 reputation and confidence, and evidence
+and scheduling state at the controller. Existing M1 ingress matching, M2
+monitoring scope and safety exceptions determine which policies apply at the
+target. The grant does not copy detector state, budgets, raw claims or histories.
+The M4 fixture confirms one admitted claim and one observation through a move
+and replay, and returns only the advisory disposition to the new cache.
+
+Each transition records simulation time and `perf_counter_ns()` at trigger,
+ownership transfer initiation and authoritative update. The latter is also
+previous ownership invalidation. Coordination records sync initiation,
+authorized availability, modeled policy readiness and final completion.
+For remote availability, the receipt reports the receiver's admission time
+on the Stage 7E same-host clock. Physical handover acceptance still requires
+verified wireless association and deployed principals, previous- and
+target-switch fencing and rule confirmation, meter and expiry continuity,
+receiver observations and qualified clocks. [Stage 7F measurements](../development/PERFORMANCE_BUDGET.md#stage-7f-portable-handover)
 
 ## Failure resilience and security boundaries
 

@@ -203,3 +203,25 @@ and matched benchmark enforcement counters were unchanged. Full discovery
 and native Linux qualification were skipped. The [performance record](PERFORMANCE_BUDGET.md#stage-7e-loopback-publication)
 records local budget results and process-memory observations. The testbed
 remains powered off and untouched. Stage 7F was not started.
+
+**Stage 7F portable mobility and handover (2026-12-15).** Verified clean
+`3fe721c`, the direct successor to `1e0f806` and the local `origin/main`
+reference. Implemented controller-owned association fencing and an optional
+coordinator reusing Stage 7D cache admission and authenticated Stage 7E
+receipts. Detector and trust state stay with the existing logical vehicle.
+Target scopes use the installed M1–M3 policy and original mitigation expiry.
+Tests cover late ownership updates, disconnect and return, duplicate tickets,
+overlap, independent meter budgets, safety, expiry and fresh snapshot
+recovery, stale transport receipts, logical-identity isolation, and M4/Stage 5
+published evidence with original provenance.
+
+Windows validation passed 178 targeted Python tests, 10 Windows SUMO tests
+and 31 dashboard tests. Standalone startup served changing live state, 12
+vehicles, 3 RSUs and 7 assets with handover, loopback and native networking
+imports blocked. All four status/report replay fingerprints are unchanged.
+Each matched 60-second replay preserved legitimate delivery, safety and flood
+denial. In-process completion was at most 3.390 ms p99. Cold same-host worker
+completion was 650.229 ms p99, above 250 ms. Full discovery was not repeated
+because forwarding and serving semantics were unchanged. Native Linux and
+physical 250 ms compliance are deferred. The 7E whole-process memory budget
+remains open. The VM was untouched. Stage 7G requires authorization. [Stage 7F measurements](PERFORMANCE_BUDGET.md#stage-7f-portable-handover)

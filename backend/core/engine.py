@@ -12,6 +12,7 @@ import math
 import json
 import random
 import threading
+from time import perf_counter_ns
 from typing import Any
 
 from backend.mobility.lanes import plan_vehicle, resolve_junctions, resolve_merges
@@ -19,7 +20,7 @@ from backend.mobility.layout import (
     HEIGHT, JUNCTION_GROUPS, JUNCTION_INTERVALS, LANE_ROUTES, ROUTES, RSUS, WIDTH,
     position_on_route, route_length,
 )
-from backend.network.vehicle import Vehicle, dist
+from backend.network.vehicle import AssociationChange, Vehicle, dist
 from backend.security.doubt.models import DoubtResult, DoubtSettings
 from backend.security.doubt.observer import DoubtObserver
 from backend.security.enforcement import Meter, decide
@@ -314,8 +315,10 @@ class SimEngine:
                     near = current  # 12-m overlap hysteresis; never extends coverage.
             next_rsu = near["id"] if near else None
             if next_rsu != v.rsu:
-                v.association_epoch += 1
+                triggered = perf_counter_ns()
                 prev = v.rsu
+                transfer_initiated = perf_counter_ns()
+                v.association_epoch += 1
                 previous_rsu = prev or (v.last_rsu if v.disconnected_at is not None
                                        and self.t - v.disconnected_at <= 5.0 else None)
                 if previous_rsu is not None and next_rsu is not None and previous_rsu != next_rsu:
@@ -332,6 +335,8 @@ class SimEngine:
                 else:
                     v.last_rsu, v.disconnected_at = next_rsu, None
                 v.rsu = next_rsu
+                v.association_change = AssociationChange(prev, self.t, triggered, transfer_initiated,
+                                                         perf_counter_ns())
 
     def _collect_traffic_motion(self):
         if self.traffic_features is None:

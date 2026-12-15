@@ -138,8 +138,28 @@ and snapshot under an authorized grant. Keep this facility outside normal
 standalone startup. The [performance record](PERFORMANCE_BUDGET.md#stage-7e-loopback-publication)
 contains the loopback results and process footprint.
 
-After authorization, 7F can use the scoped stream and monotonic measurement
-boundaries for portable ownership, handover and fencing. Define how controller
-ownership changes revoke the previous RSU scope. Native work still requires
-authenticated deployed identities, live association and physical receiver
-evidence, measurement clock correlation and the approved testbed.
+**7F portable mobility and handover.** Use `HandoverController(engine)` from
+trusted controller code. Call `ownership(subject)` after a mobility tick and
+`begin(stamp, reader)` for an incoming scope. Use `deliver_local(ticket)` and
+`poll(ticket)` for in-process availability and modeled policy readiness. For
+an optional scoped process, use `grant(ticket)` to create a `LoopbackPublisher`,
+pass it to `offer(ticket, link)` and poll without waiting on the packet path.
+Keep that link open through completion and close it when finished. After a
+failed sync on the current epoch, call `begin(stamp, reader, retry=ticket)`
+and send a fresh snapshot. Check `is_current(stamp)` whenever interpreting
+a historical completion against live ownership. The controller enforces
+existing policy while synchronization is incomplete. Use the Stage 7D
+publication contract for a subsequent ongoing subscription to that scope.
+
+Reproduce with `python -B -m unittest tests.unit.test_handover tests.unit.test_intelligence_transport tests.unit.test_rsu_intelligence -q`,
+`python -B -m scripts.benchmark_stage7f` and `python -B -m scripts.check_replay`.
+For Windows SUMO, set `$env:RUN_NATIVE_SUMO='1'` and run
+`python -B -m unittest tests.native.test_sumo_native -q`. Windows SUMO feeds
+position and presence into modeled association. Native Linux qualification,
+wireless association, enrolled identity and deployed controller/switch
+fencing, independent meter/expiry continuity, receiver evidence and mapped
+clocks remain pending. [Contract](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7f-portable-handover) · [Measurements](PERFORMANCE_BUDGET.md#stage-7f-portable-handover)
+
+Stage 7G portable recovery can build on these seams after authorization. Stage
+7H should compare shared-process, grouped-worker and independent-process RSUs
+for cold start, healthy latency and the unresolved whole-process memory budget.

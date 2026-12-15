@@ -1,5 +1,68 @@
 # Stage 5 performance and measurements
 
+## Stage 7F portable handover
+
+Run `python -B -m scripts.benchmark_stage7f` on Windows. The recorded run used
+Windows 11 build 26300 and CPython 3.12.7. Each paired replay used seed 14,
+12 subjects, the combined scenario and 600 × 0.1 simulated seconds. Legacy
+used legacy motion and adaptive used the lane model. Each pair compared the
+same configuration with coordination off and with an in-process snapshot on
+each connected scope change. The benchmark synchronized after each tick and
+included reconnects. The safety counts include both controller and peer
+delivery. Legitimate traffic includes all non-flood packets in the benchmark.
+
+| Mode | Legitimate delivered / offered | Safety delivered / offered | Flood denied / offered | Counted handovers / incoming syncs | Controller CPU off / on (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Legacy | 3,549 / 3,584 | 2,503 / 2,525 | 18,795 / 19,200 | 14 / 18 | 1.031 / .969 |
+| Adaptive | 3,697 / 3,730 | 2,617 / 2,636 | 18,788 / 19,200 | 10 / 14 | 1.484 / 1.344 |
+
+Within one simulated second of direct moves, legacy delivered 20/20 telemetry
+and 61/63 safety packets and adaptive delivered 13/14 telemetry and 38/39
+safety packets. Each mode denied 320/320 flood packets in that window. All
+counts, status and complete replay reports matched their own baseline. One
+snapshot was admitted per sync. The 18 and 14 duplicate delivery attempts
+were suppressed without a second admission. This is .30 and .23 snapshots
+per simulated second across all RSUs. The CPU point estimates stayed below
+the provisional 25% increase allowance. Per-tick coordination timing was
+below timer resolution in aggregate for legacy and .031 s for adaptive.
+The timed comparison retains association instrumentation in both arms and
+the CPU differences in this small sample do not establish a speedup.
+
+Wall milliseconds from the modeled association trigger, nearest-rank p50 / p95 / p99:
+
+| Path | Samples | Authoritative update and previous-scope fence | Authorized intelligence | Incoming simulated policy ready | Modeled completion |
+| --- | ---: | --- | --- | --- | --- |
+| Local legacy | 18 | .008 / .017 / .017 | 1.250 / 3.278 / 3.278 | 1.294 / 3.387 / 3.387 | 1.296 / 3.390 / 3.390 |
+| Local adaptive | 14 | .007 / .019 / .019 | .997 / 3.137 / 3.137 | 1.031 / 3.168 / 3.168 | 1.033 / 3.170 / 3.170 |
+| Cold same-host worker | 20 | .017 / .027 / .037 | 615.004 / 639.912 / 649.231 | 615.718 / 641.158 / 650.226 | 615.721 / 641.160 / 650.229 |
+
+The local modeled duration was within 250 ms p99. The cold path started
+one Stage 7E worker after each of 20 modeled scope changes. It included
+process spawn, clock authentication, delivery and the final controller poll.
+All 20 requests completed and the cold path exceeded 250 ms p99. Its tails
+describe this sample and do not substitute for a warmed cross-RSU workload.
+The [7E steady availability measurements](#stage-7e-loopback-publication)
+describe a warmed stream for an already granted scope. The 7F completion
+metric includes controller fencing, authorized availability and engine policy
+projection. Physical 250 ms acceptance is open until live target-rule
+confirmation and wireless association evidence are available on qualified clocks.
+
+Cold worker use averaged 456 encoded snapshot bytes and 826 total framed
+socket bytes per completed exchange, including the authenticated receipt and
+excluding setup, shutdown and TCP/IP headers. Controller process CPU was
+.156 s and worker serving-loop CPU was .031 s across the 20 transfers, with
+child bootstrap outside the worker CPU interval. The worker working set at
+shutdown was 30.3–31.4 MiB per process. In a separate 120-move trace, enabling
+the local coordinator added 3,657 retained Python bytes and 58,817 peak
+traced bytes over the same move-only baseline, for one subject repeatedly
+changing RSUs. Expiry recovery to a fresh in-process snapshot took
+.095 / .206 / .208 ms across 20 cases, timed from expiry detection. Transport
+failure recovery was checked for correctness with a fresh authenticated stream.
+No permanent worker is needed for the default standalone path. Combined
+whole-process memory remains an open 7E budget. Stage 7H must compare shared,
+grouped-worker and independent-process placements and measure cold and ready
+paths separately with equivalent authorization boundaries.
+
 ## Stage 7E loopback publication
 
 Run `python -B -m scripts.benchmark_stage7e`. Windows 11 build 26300, CPython

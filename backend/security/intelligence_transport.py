@@ -125,6 +125,9 @@ class ReplicaClock:
             return float("inf")
         return self.logical + max(0, now - self.stamp) / 1e9
 
+    def read_deadline_ns(self, expires_at):
+        return min(self.sample_stamp + READ_LEASE_NS, self.stamp + int((expires_at - self.logical) * 1e9))
+
 
 def _memory():
     gc.collect()
@@ -200,6 +203,8 @@ def _worker(sock, key, grant, trace, consume):
                     report = dict(status=status, arrived=arrived, authenticated=authenticated,
                                   decoded=decoded, decoded_end=decoded_end, admitted=admitted,
                                   available=admitted if status == "APPLIED" else None, read=read,
+                                  readable_until=clock.read_deadline_ns(min(record.expires_at for _, record in delivered))
+                                  if delivered else None,
                                   present=len(delivered))
                 else:
                     raise ProtocolError("Unexpected message type")
@@ -230,6 +235,7 @@ class LoopbackPublisher:
         self.high_water = 0
         self.stats = None
         self.worker_exitcode = None
+        self._grant = grant
         self.rsu = grant.rsu
         local, remote = socket.socketpair(socket.AF_INET)
         self._socket = local
@@ -258,6 +264,14 @@ class LoopbackPublisher:
             remote.close()
         self._thread = Thread(target=self._run, name="marsnet-rsu-publication", daemon=True)
         self._thread.start()
+
+    @property
+    def grant(self):
+        return self._grant
+
+    @property
+    def connected(self):
+        return self._failure is None and not self._closing
 
     @property
     def failure(self):

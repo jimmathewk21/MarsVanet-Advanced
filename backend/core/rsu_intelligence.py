@@ -52,31 +52,37 @@ def open_rsu_publisher(engine, rsu, reader, keys, *, expires_at):
                                  expires_at, lambda: engine.t, visible, capture)
 
 
+def serving_values(engine, subject, rsu, now):
+    """Project the current serving summary under the engine lock."""
+    vehicle = engine.vehicles[subject]
+    config = engine.config
+    mode = config.get("trust_mode", "legacy")
+    score = confidence = rate = None
+    if config["m3_enabled"]:
+        rate, _ = engine._m3_policy(vehicle)
+        trust = vehicle.adaptive_trust
+        if mode == "legacy":
+            score = vehicle.reputation
+        elif trust is not None:
+            score, confidence = trust.score, trust.confidence
+    m2, deadline = "DISABLED", None
+    if config["m2_enabled"] and config["m2_monitored_rsu"] in ("*", rsu):
+        m2 = "NORMAL"
+        if now < vehicle.blocked_until:
+            m2, deadline = "BLOCK", vehicle.blocked_until
+        elif vehicle.m2_stage == "METER" and now < vehicle.meter_expires:
+            m2, deadline = "METER", vehicle.meter_expires
+    return mode, score, confidence, m2, deadline, rate
+
+
 def _capture(engine, key, rsu, now):
     generation = engine.traffic_generation
     subject, kind = key.subject, key.kind
     if kind == "serving":
-        vehicle = engine.vehicles[subject]
-        config = engine.config
-        mode = config.get("trust_mode", "legacy")
-        score = confidence = rate = None
-        if config["m3_enabled"]:
-            rate, _ = engine._m3_policy(vehicle)
-            trust = vehicle.adaptive_trust
-            if mode == "legacy":
-                score = vehicle.reputation
-            elif trust is not None:
-                score, confidence = trust.score, trust.confidence
-        m2, deadline = "DISABLED", None
-        if config["m2_enabled"] and config["m2_monitored_rsu"] in ("*", rsu):
-            m2 = "NORMAL"
-            if now < vehicle.blocked_until:
-                m2, deadline = "BLOCK", vehicle.blocked_until
-            elif vehicle.m2_stage == "METER" and now < vehicle.meter_expires:
-                m2, deadline = "METER", vehicle.meter_expires
+        values = serving_values(engine, subject, rsu, now)
+        deadline = values[4]
         expiry = min(now + SERVING_TTL, deadline) if deadline is not None else now + SERVING_TTL
-        return Summary(ObservationRef("sim-policy", generation, engine.tick_index, now),
-                       expiry, (mode, score, confidence, m2, deadline, rate))
+        return Summary(ObservationRef("sim-policy", generation, engine.tick_index, now), expiry, values)
     if kind == "candidate":
         candidate = engine.stage5_component_result(rsu, subject)
         if candidate is not None:

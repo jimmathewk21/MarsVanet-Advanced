@@ -12,6 +12,7 @@ from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 from backend.core.engine import SimEngine
+from backend.core.handover import Completion, HandoverController
 from backend.mobility.sumo import build_sumo, find_program
 from backend.security.m4.collection import CollectionSettings
 from backend.api.m4_dashboard import capture_dashboard, dashboard_view
@@ -316,10 +317,24 @@ class NativeSumoIntegrationTests(unittest.TestCase):
             rules = [dict(rule) for rule in sim.rules]
             for vehicle in sim.vehicles.values():
                 vehicle.reputation, vehicle.m2_stage, vehicle.meter_expires = .37, 'METER', 999
+            coordinator = HandoverController(sim)
+            reader = object()
             try:
                 for _ in range(600):
+                    previous = sim.totals['handovers']
+                    owners = {v.id: coordinator.ownership(v.id) for v in sim.vehicles.values()}
                     sim.t += .1
                     sim._move(.1)
+                    if sim.totals['handovers'] == previous:
+                        continue
+                    for vehicle in sim.vehicles.values():
+                        old = owners[vehicle.id]
+                        current = coordinator.ownership(vehicle.id)
+                        if current != old and current.rsu:
+                            self.assertFalse(coordinator.is_current(old))
+                            ticket = coordinator.begin(current, reader)
+                            self.assertIsNotNone(coordinator.deliver_local(ticket))
+                            self.assertIsInstance(coordinator.poll(ticket), Completion)
                 self.assertGreater(sim.totals['handovers'], 0)
                 self.assertTrue(all((v.reputation, v.m2_stage, v.meter_expires)
                                     == (.37, 'METER', 999) for v in sim.vehicles.values()))
