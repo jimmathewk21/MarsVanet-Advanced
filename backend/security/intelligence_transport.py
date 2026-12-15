@@ -19,7 +19,8 @@ from time import get_clock_info, monotonic, perf_counter_ns, process_time, threa
 import tracemalloc
 
 from .intelligence import (
-    CLASSIFICATION, IntelligenceScope, RSUIntelligenceCache, decode_publication, encode_publication,
+    CLASSIFICATION, IntelligenceKey, IntelligenceScope, Publication, RSUIntelligenceCache,
+    decode_publication, encode_publication,
 )
 
 MAX_FRAME = 96 * 1024
@@ -271,6 +272,7 @@ class LoopbackPublisher:
         self.worker_exitcode = None
         self._group = group
         self._grant = grant
+        self._allowed_keys = frozenset(grant.keys)
         self.rsu = grant.rsu
         local, remote = socket.socketpair(socket.AF_INET)
         self._socket = local
@@ -339,12 +341,21 @@ class LoopbackPublisher:
             pass
 
     def submit(self, message, *, logical_now, ready_ns, prepared_ns, prepare_started_ns=None):
-        """Return a Future, or None on explicit overload or disconnection."""
+        """Return a receipt future, or None on overload or disconnection.
+
+        Check the destination grant before any bytes can leave the controller.
+        The authenticated receiver independently checks admission and freshness.
+        """
         sample_ns = perf_counter_ns()
         with self._guard:
             if self._failure is not None or self._closing:
                 return None
             future = Future()
+            rejection = self._scope_rejection(message)
+            if rejection:
+                future.set_result(dict(status=rejection, available=None, present=0, application_bytes=0,
+                                       frame_bytes=0))
+                return future
             future.set_running_or_notify_cancel()
             try:
                 self._queue.put_nowait((message, logical_now, ready_ns, prepare_started_ns or ready_ns,
@@ -354,6 +365,21 @@ class LoopbackPublisher:
                 return None
             self.high_water = max(self.high_water, self._queue.qsize())
             return future
+
+    def _scope_rejection(self, message):
+        grant = self._grant
+        if (type(message) is not Publication or type(message.generation) is not int
+                or (message.issuer, message.rsu, message.stream_id, message.generation)
+                != (grant.issuer, grant.rsu, grant.stream_id, grant.generation)
+                or type(message.records) is not tuple or len(message.records) > len(self._allowed_keys)):
+            return "INVALID"
+        for row in message.records:
+            if (type(row) is not tuple or len(row) != 2 or type(row[0]) is not IntelligenceKey
+                    or type(row[0].subject) is not str or type(row[0].kind) is not str):
+                return "INVALID"
+            if row[0] not in self._allowed_keys:
+                return "UNAUTHORIZED"
+        return None
 
     def _run(self):
         future = None
@@ -392,6 +418,7 @@ class LoopbackPublisher:
                         self._fail("TRANSPORT_FAILED")
         finally:
             self._socket.close()
+            self._channel.key = b""  # Drop the sender's key reference when the session ends.
             if future is not None:
                 future.set_exception(ProtocolError(self._failure or "CLOSED"))
             while True:

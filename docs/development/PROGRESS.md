@@ -269,3 +269,22 @@ or Linux imports. Full discovery was skipped because serving paths were
 unchanged. Graphify regeneration was unavailable on this host. Native Linux
 qualification remains deferred. The VM was untouched. Stage 7I awaits
 authorization. [Stage 7H measurements](PERFORMANCE_BUDGET.md#stage-7h-portable-scale-and-worker-placement)
+
+**Stage 7I portable security (2026-12-16).** Verified clean `d3f9c08`, the
+direct successor to `f552fda` and the local `origin/main` reference. Applied the
+dashboard's local browser boundary across supported routes, bounded request I/O
+outside the serving lock, fenced outgoing publications before serialization,
+and tightened typed authority input checks. Grouped worker trust and the
+single-controller authority model are retained. The bounded assessment found no
+unresolved high-severity repository defect in the supported portable scope.
+[Threat model and test matrix](../research/STAGE7I_PORTABLE_SECURITY.md)
+
+Windows consolidation passed 421 Python tests with SUMO enabled and 31
+dashboard tests. All four replay fingerprints matched. Startup from two
+working directories passed with optional imports blocked. Matched legacy and
+adaptive workloads preserved packet outcomes. Secure-group handover and
+32-subject recovery measured 21.943 ms and 110.358 ms p99. The live visual
+check was inconclusive after the Chrome rendering failure and browser helper
+timeout. Graphify and dependency advisory scanners were unavailable. The VM
+was untouched, native qualification is deferred and Stage 7J awaits approval.
+[Performance evidence](PERFORMANCE_BUDGET.md#stage-7i-portable-security-overhead)

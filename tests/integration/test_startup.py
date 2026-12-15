@@ -20,9 +20,16 @@ class StartupTests(unittest.TestCase):
             port = listener.getsockname()[1]
         # Run the real entry point and server while isolating persistent data.
         startup = f"""
-import runpy, sys
+import importlib.abc, runpy, sys
 from pathlib import Path
 sys.path.insert(0, {str(ROOT)!r})
+class BlockOptional(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if (fullname.split('.')[0] in ('ryu', 'mininet', 'mn_wifi', 'ovs', 'traci', 'sumolib')
+                or fullname in ('backend.security.rsu_worker_group', 'backend.security.intelligence_transport',
+                                'backend.core.handover', 'backend.core.rsu_recovery')):
+            raise AssertionError('Unexpected optional import: ' + fullname)
+sys.meta_path.insert(0, BlockOptional())
 from backend.api import server
 server.SETTINGS = Path({str(state_dir / 'controller_settings.json')!r})
 server.TRUST_DB = Path({str(state_dir / 'trust_profiles.sqlite3')!r})

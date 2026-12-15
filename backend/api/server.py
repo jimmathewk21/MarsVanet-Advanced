@@ -10,6 +10,7 @@ from copy import deepcopy
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import mimetypes
 import os
 import socket
@@ -46,11 +47,45 @@ class LocalHTTPServer(ThreadingHTTPServer):
     # Windows SO_REUSEADDR can allow two HTTP servers to bind the same port.
     # Exclusive binding makes an occupied application port fail predictably.
     allow_reuse_address = False
+    request_timeout = 3.0
+    request_limit = 24
+
+    def __init__(self, server_address, handler, bind_and_activate=True):
+        self._request_slots = threading.BoundedSemaphore(self.request_limit)
+        super().__init__(server_address, handler, bind_and_activate)
 
     def server_bind(self):
+        if self.server_address[0] != "127.0.0.1":
+            raise ValueError("Dashboard requires the IPv4 loopback address")
         if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
+        port = self.server_port
+        self.local_origins = {f"{name}:{port}": f"http://{name}:{port}" for name in ("127.0.0.1", "localhost")}
+        if port == 80:
+            self.local_origins = {host: f"http://{host}" for host in ("127.0.0.1", "localhost")}
+            self.local_origins.update({f"{host}:80": origin for host, origin in tuple(self.local_origins.items())})
+
+    def get_request(self):
+        request, address = super().get_request()
+        request.settimeout(self.request_timeout)
+        return request, address
+
+    def process_request(self, request, client_address):
+        if not self._request_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._request_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._request_slots.release()
 
 
 def load_profile():
@@ -148,63 +183,91 @@ def run_engine(stop_event=None):
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _local_stage5_request(self):
-        host = self.headers.get("Host")
-        port = self.server.server_address[1]
-        allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
-        if port == 80:
-            allowed.update(("127.0.0.1", "localhost"))
-        return host in allowed and self.headers.get("Origin") in (None, f"http://{host}")
     server_version = "MarsVanetVisual/1.0"
+
+    def _local_request(self):
+        hosts = self.headers.get_all("Host", ())
+        origins = self.headers.get_all("Origin", ())
+        sites = self.headers.get_all("Sec-Fetch-Site", ())
+        referrers = self.headers.get_all("Referer", ())
+        if len(hosts) != 1:
+            return False
+        expected = self.server.local_origins.get(hosts[0].lower())
+        return (self.path.startswith("/") and expected is not None and (not origins or origins == [expected])
+                and (not sites or sites in (["same-origin"], ["none"]))
+                and (not referrers or len(referrers) == 1
+                     and (referrers[0] == expected or referrers[0].startswith(expected + "/"))))
 
     def log_message(self, format_string, *args):
         # Avoid flooding terminal with routine polling requests.
         if not self.path.startswith("/api/state"):
             super().log_message(format_string, *args)
 
-    def _headers(self, status: int, content_type: str, length: int):
+    def _headers(self, status: int, content_type: str, length: int, attachment=None):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Referrer-Policy", "same-origin")
+        if attachment:
+            self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
         self.end_headers()
 
     def _json(self, value, status=200, attachment=None):
         data = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        if attachment:
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-        else:
-            self._headers(status, "application/json; charset=utf-8", len(data))
+        self._headers(status, "application/json; charset=utf-8", len(data), attachment)
         self.wfile.write(data)
 
     def _read_json(self):
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            raise ValueError("Invalid request length") from None
-        if length < 0 or length > 32768:
+        lengths = self.headers.get_all("Content-Length", ())
+        if (len(lengths) != 1 or self.headers.get_all("Transfer-Encoding")
+                or not lengths[0].isascii() or not lengths[0].isdecimal() or len(lengths[0]) > 5):
+            raise ValueError("Invalid request length")
+        length = int(lengths[0])
+        if length > 32768:
             raise ValueError("Request is too large")
-        if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
+        if len(self.headers.get_all("Content-Type", ())) != 1 or self.headers.get_content_type() != "application/json":
             raise ValueError("Content-Type must be application/json")
+        body = bytearray()
+        timeout = self.server.request_timeout
+        deadline = time.monotonic() + timeout
         try:
-            value = json.loads(self.rfile.read(length))
-        except (json.JSONDecodeError, UnicodeDecodeError):
+            while len(body) < length:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError
+                self.connection.settimeout(remaining)
+                chunk = self.rfile.read1(length - len(body))
+                if not chunk:
+                    raise ValueError("Incomplete JSON payload")
+                body.extend(chunk)
+        finally:
+            self.connection.settimeout(timeout)
+        try:
+            value = json.loads(body, object_pairs_hook=_unique_fields, parse_constant=_reject_json_constant,
+                               parse_float=_finite_json_float)
+        except (ValueError, RecursionError):
             raise ValueError("Invalid JSON payload") from None
         if not isinstance(value, dict):
             raise ValueError("Expected a JSON object")
         return value
 
     def do_GET(self):
-        url = urlparse(self.path)
+        if not self._local_request():
+            return self._json({"error": "Local dashboard request required"}, 403)
+        try:
+            url = urlparse(self.path)
+        except ValueError:
+            return self._json({"error": "Invalid request path"}, 400)
         path = url.path
         if path == "/api/state":
-            params = parse_qs(url.query, keep_blank_values=True)
+            try:
+                params = parse_qs(url.query, keep_blank_values=True, max_num_fields=32)
+            except ValueError:
+                return self._json({"error": "Too many query parameters"}, 400)
             for key, message in (("m2_vehicle", "Expected one selected M2 vehicle"),
                                  ("dv_vehicle", "Expected one selected doubt vehicle"),
                                  ("m4_vehicle", "Expected one selected M4 vehicle"),
@@ -213,8 +276,6 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"error": message}, 400)
             if "m4_claim" in params and (len(params["m4_claim"]) != 1 or not 1 <= len(params["m4_claim"][0]) <= 84):
                 return self._json({"error": "Expected one bounded M4 claim identity"}, 400)
-            if "stage5_vehicle" in params and not self._local_stage5_request():
-                return self._json({"error": "Stage 5 requires the local dashboard origin"}, 403)
             with ENGINE.lock:
                 snapshot = ENGINE.status()
                 if "m2_vehicle" in params:
@@ -243,7 +304,9 @@ class Handler(BaseHTTPRequestHandler):
             snapshot=ENGINE.status()
             return self._json({'flows':snapshot['flow_table'],'warnings':snapshot['rule_warnings']})
         if path == '/api/events':
-            with ENGINE.lock:return self._json({'events':list(ENGINE.events),'limit':ENGINE.events.maxlen})
+            with ENGINE.lock:
+                result = {'events': list(ENGINE.events), 'limit': ENGINE.events.maxlen}
+            return self._json(result)
         filename = UI_FILES.get(path)
         if filename is None:
             return self._json({"error": "Not found"}, 404)
@@ -255,27 +318,37 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_POST(self):
+        if not self._local_request():
+            return self._json({"error": "Local dashboard request required"}, 403)
+        try:
+            path = urlparse(self.path).path
+            data = self._read_json()
+        except ValueError as exc:
+            return self._json({"error": str(exc)}, 400)
+        except TimeoutError:
+            return self._json({"error": "Request body timed out"}, 408)
+        except ConnectionError:
+            return
         # Serialize mutations and their persisted snapshots as one operation.
         # Separate request threads must not race on controller_settings.json.tmp.
         with ENGINE.lock:
-            return self._post_locked()
+            status, response = self._post_locked(path, data)
+        return self._json(response, status)
 
-    def _post_locked(self):
+    def _post_locked(self, path, data):
         global M4_DEMO
-        path = urlparse(self.path).path
         backup=None
         try:
-            data = self._read_json()
             if path == '/api/policy-preview':
-                return self._json(ENGINE.preview_packet(data))
+                return 200, ENGINE.preview_packet(data)
             if path == '/api/rules-analyze':
-                return self._json(ENGINE.analyze_rule(data))
+                return 200, ENGINE.analyze_rule(data)
             if path == '/api/m2/settings':
                 settings = parse_settings(data, ENGINE.next_traffic_settings or ENGINE.traffic_settings())
                 backup = {"next_traffic_settings": ENGINE.next_traffic_settings}
                 ENGINE.next_traffic_settings = settings
                 save_profile()
-                return self._json(settings_view(ENGINE))
+                return 200, settings_view(ENGINE)
             if path == '/api/doubt/settings':
                 settings = doubt_verification.parse_settings(
                     data, ENGINE.next_verification_settings or ENGINE.verification_settings())
@@ -284,22 +357,20 @@ class Handler(BaseHTTPRequestHandler):
                 backup = {"next_verification_settings": ENGINE.next_verification_settings}
                 ENGINE.next_verification_settings = settings
                 save_profile()
-                return self._json(doubt_verification.settings_view(ENGINE))
+                return 200, doubt_verification.settings_view(ENGINE)
             if path == '/api/m4/settings':
                 settings = m4_dashboard.parse_settings(data, ENGINE.next_m4_settings or ENGINE.m4_settings(),
                                                       ENGINE.next_verification_settings or ENGINE.verification_settings())
                 backup = {"next_m4_settings": ENGINE.next_m4_settings}
                 ENGINE.next_m4_settings = settings
                 save_profile()
-                return self._json(m4_dashboard.settings_view(ENGINE))
+                return 200, m4_dashboard.settings_view(ENGINE)
             if path == "/api/stage5/settings":
-                if not self._local_stage5_request():
-                    return self._json({"error": "Stage 5 requires the local dashboard origin"}, 403)
                 enabled = stage5.parse_settings(data)
                 backup = {"next_stage5_enabled": ENGINE.next_stage5_enabled}
                 ENGINE.next_stage5_enabled = enabled
                 save_profile()
-                return self._json(stage5.settings(ENGINE))
+                return 200, stage5.settings(ENGINE)
             if path.startswith('/api/rules') or path == '/api/config':
                 names=('config','rules','next_rule','vehicles','rsu_meter_buckets','events',
                        'event_sequence','flow_stats','last_decisions','m2_config','handover_times')
@@ -338,24 +409,42 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/rules-delete":
                 result = ENGINE.delete_rule(data.get("id", ""))
             else:
-                return self._json({"error": "Not found"}, 404)
+                return 404, {"error": "Not found"}
             if path.startswith("/api/rules") or path == "/api/config":
                 save_profile()
         except (ValueError, TypeError) as exc:
             if backup is not None:
                 for name,value in backup.items():setattr(ENGINE,name,value)
-            return self._json({"error": str(exc)}, 400)
+            return 400, {"error": str(exc)}
         except OSError as exc:
             if backup is not None:
                 for name,value in backup.items():setattr(ENGINE,name,value)
-            print('Profile persistence error:',repr(exc),flush=True)
-            return self._json({'error':'Profile save failed; controller update was rolled back.'},500)
+            print('Profile persistence error:', type(exc).__name__, flush=True)
+            return 500, {'error': 'Profile save failed; controller update was rolled back.'}
         except Exception as exc:
             if backup is not None:
                 for name,value in backup.items():setattr(ENGINE,name,value)
-            print("Request error:", repr(exc), flush=True)
-            return self._json({"error": "Internal error"}, 500)
-        return self._json(result)
+            print("Request error:", type(exc).__name__, flush=True)
+            return 500, {"error": "Internal error"}
+        return 200, result
+
+
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Repeated JSON field")
+    return fields
+
+
+def _reject_json_constant(_value):
+    raise ValueError("Nonfinite JSON value")
+
+
+def _finite_json_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        _reject_json_constant(value)
+    return number
 
 
 def main():

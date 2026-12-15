@@ -5,7 +5,7 @@ import sys
 import os
 import subprocess
 from unittest.mock import patch
-from contextlib import redirect_stderr
+from contextlib import closing, redirect_stderr
 import io
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -55,6 +55,106 @@ class HttpTests(unittest.TestCase):
             status,body,ctype=self.request('GET',path)
             self.assertEqual(status,200)
             self.assertGreater(len(body),100)
+
+    def test_dashboard_scope_and_response_headers(self):
+        local = f'http://localhost:{self.port}'
+        for method, path, headers, wanted in (
+            ('GET', '/api/report', {'Host': f'localhost:{self.port}', 'Origin': local}, 200),
+            ('GET', '/api/state', {'Host': 'outside.invalid'}, 403),
+            ('GET', '/api/state', {'Origin': 'https://outside.invalid'}, 403),
+            ('GET', '/', {'Sec-Fetch-Site': 'cross-site'}, 403),
+            ('POST', '/api/run', {'Origin': 'null'}, 403),
+            ('POST', '/api/run', {'Referer': 'https://outside.invalid/'}, 403),
+        ):
+            with self.subTest(method=method, path=path, headers=headers):
+                with self.connection() as client:
+                    headers = dict(headers, **{'Content-Type': 'application/json'})
+                    client.request(method, path, body=b'{"running":false}' if method == 'POST' else None,
+                                   headers=headers)
+                    response = client.getresponse()
+                    self.assertEqual(response.status, wanted)
+                    self.assertEqual(response.getheader('X-Frame-Options'), 'DENY')
+                    self.assertEqual(response.getheader('Cross-Origin-Resource-Policy'), 'same-origin')
+                    self.assertEqual(response.getheader('Cache-Control'), 'no-store')
+                    self.assertIsNone(response.getheader('Access-Control-Allow-Origin'))
+                    response.read()
+        self.assertTrue(run.ENGINE.running)
+        self.assertFalse(run.SETTINGS.exists())
+        with self.connection() as client:
+            client.request('POST', '/api/run', b'{"running":false}',
+                           {'Host': f'localhost:{self.port}', 'Origin': local, 'Sec-Fetch-Site': 'same-origin',
+                            'Content-Type': 'application/json'})
+            self.assertEqual(client.getresponse().status, 200)
+        self.assertFalse(run.ENGINE.running)
+
+    def test_bounded_request_data_validation(self):
+        for body in (b'{"running":true,"running":false}', b'{"running":NaN}',
+                     b'{"running":1e999}', b'[' * 1200 + b']' * 1200, b' ' * 32769):
+            with self.subTest(size=len(body)):
+                with self.connection() as client:
+                    client.request('POST', '/api/run', body, {'Content-Type': 'application/json'})
+                    response = client.getresponse()
+                    self.assertEqual(response.status, 400)
+                    self.assertIn('error', json.loads(response.read()))
+        self.assertEqual(self.request('GET', '/api/state?' + '&'.join(f'v{i}=1' for i in range(33)))[0], 400)
+        self.assertTrue(run.ENGINE.running)
+
+    def test_post_body_read_and_response_do_not_hold_engine_lock(self):
+        read, write = threading.Event(), threading.Event()
+        accept_body, send_response = threading.Event(), threading.Event()
+        original_read, original_json = run.Handler._read_json, run.Handler._json
+
+        def paused_read(handler):
+            read.set()
+            if not accept_body.wait(2):
+                raise TimeoutError
+            return original_read(handler)
+
+        def response(handler, *args, **kwargs):
+            if handler.command == 'POST':
+                write.set()
+                send_response.wait(2)
+            return original_json(handler, *args, **kwargs)
+
+        with patch.object(run.Handler, '_read_json', paused_read), patch.object(run.Handler, '_json', response):
+            with self.connection() as client:
+                client.request('POST', '/api/run', b'{"running":false}', {'Content-Type': 'application/json'})
+                try:
+                    self.assertTrue(read.wait(2))
+                    self.assertTrue(run.ENGINE.lock.acquire(timeout=.5))
+                    run.ENGINE.lock.release()
+                    accept_body.set()
+                    self.assertTrue(write.wait(2))
+                    self.assertTrue(run.ENGINE.lock.acquire(timeout=.5))
+                    run.ENGINE.lock.release()
+                    self.assertEqual(self.request('GET', '/api/state')[0], 200)
+                finally:
+                    accept_body.set()
+                    send_response.set()
+                self.assertEqual(client.getresponse().status, 200)
+
+    def test_dashboard_slots_are_bounded_and_released(self):
+        class SingleSlotServer(run.LocalHTTPServer):
+            request_limit = 1
+
+        with SingleSlotServer(('127.0.0.1', 0), run.Handler) as server:
+            with patch.object(ThreadingHTTPServer, 'process_request') as dispatch, \
+                    patch.object(ThreadingHTTPServer, 'process_request_thread') as complete, \
+                    patch.object(server, 'shutdown_request') as refuse:
+                address = ('127.0.0.1', 0)
+                first, rejected, third = object(), object(), object()
+                server.process_request(first, address)
+                server.process_request(rejected, address)
+                refuse.assert_called_once_with(rejected)
+                dispatch.assert_called_once_with(first, address)
+                server.process_request_thread(first, address)
+                complete.assert_called_once_with(first, address)
+                server.process_request(third, address)
+                self.assertEqual(dispatch.call_args.args, (third, address))
+                server.process_request_thread(third, address)
+
+    def connection(self):
+        return closing(HTTPConnection('127.0.0.1', self.port, timeout=5))
 
     def test_stage5_opt_in_local_scope_reset_and_persistence(self):
         path = '/api/state?stage5_vehicle=V01'

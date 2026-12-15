@@ -203,8 +203,20 @@ memory. Keep heavy driver imports behind the launcher guard for cold-start
 experiments. The recorded evidence distinguishes host bootstrap, warm socket
 binding, and snapshot availability. [Placement contract](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7h-portable-rsu-placement) · [Measurements](PERFORMANCE_BUDGET.md#stage-7h-portable-scale-and-worker-placement)
 
-Stage 7I requires authorization. Start with the updated group boundary and
-verify scope isolation on every channel, lifecycle, bounds and fail-closed
-readiness after group loss. Native process, wireless, switch and wire claims
-still depend on qualified isolated evidence. The prestarted 250 ms handover
-result and two-second scope recovery result use portable fixtures.
+**7I portable security.** The dashboard accepts direct IPv4 loopback binds
+and validates local browser request context. The HTTP resource bounds keep
+request reads and response writes outside the engine lock. A publisher checks
+its destination grant before queueing and serialization. Keep the receiving
+cache's authenticated and scoped admission checks, and replace the session
+key and stream after disconnection. A grouped worker is a shared trust and
+failure boundary. Use independent workers only where the study needs separate
+process failure domains. [Threat model and test matrix](../research/STAGE7I_PORTABLE_SECURITY.md)
+
+Run `python -B -m unittest discover -v`, `node --test tests/frontend/test_dashboard_ui.js`,
+`python -B -m scripts.check_replay`, and
+`python -B -c "from scripts.benchmark_stage7i import main; main()"`. Set
+`$env:RUN_NATIVE_SUMO='1'` for installed Windows SUMO. The smoke test launches
+the real Windows server with optional worker and native networking modules
+blocked. Stage 7J portable evaluation requires authorization. Keep native
+actuation, deployed credentials, physical timing and actual controller-loss
+enforcement open until independently qualified. [Overhead record](PERFORMANCE_BUDGET.md#stage-7i-portable-security-overhead)

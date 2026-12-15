@@ -1,5 +1,47 @@
 # Stage 5 performance and measurements
 
+## Stage 7I portable security overhead
+
+Run `python -B -c "from scripts.benchmark_stage7i import main; main()"`.
+The host was Windows 11 build 26300 with CPython 3.12.7, 16 logical CPUs and
+2.11 GiB available RAM at the start. The gate timings use valid fixture
+requests and verified private loopback traffic. Stage 7H used the same
+handover and rebind workloads and launch form for the timing comparison.
+
+| Metric | Samples | p50 / p95 / p99 |
+| --- | ---: | --- |
+| Local dashboard context check | 4,000 | 2.9 / 3.0 / 4.6 µs |
+| Outbound 12-row snapshot scope check | 4,000 | 2.8 / 2.9 / 3.1 µs |
+| Outbound routine scope check | 120 | 1.4 / 1.9 / 3.9 µs |
+| Receiver frame authentication | 120 | 6.7 / 11.8 / 13.0 µs |
+| Receiver cache admission | 120 | 17.5 / 22.6 / 49.6 µs |
+| Prepared routine record to authorized availability | 120 | 152.4 / 266.2 / 325.7 µs |
+| Prestarted grouped modeled handover | 12 | 3.678 / 21.943 / 21.943 ms |
+| Authorized 32-subject recovery on a healthy group | 12 | 107.112 / 110.358 / 110.358 ms |
+
+The 4,000-call dashboard and snapshot checks each used .016 s of measured
+process CPU, near the Windows CPU timer granularity. The 12-key grant index
+held 728 bytes plus references to existing keys. The warmed worker used
+24.78 MiB working set and 15.08 MiB private commit in the publication fixture.
+The process was reaped and there were no new frame fields. Routine encoded
+records peaked at 531 bytes, with 893.1 framed bytes per exchange on average
+and 3,666 framed bytes for the initial 12-row snapshot. A mis-scoped request
+is rejected before it contributes to the queue or frame-byte count.
+
+Stage 7H's lightweight grouped handover and healthy-group recovery p99 were
+15.640 ms and 109.543 ms. Stage 7I remained within 250 ms and two seconds on
+those portable paths. The short tail cohorts are sensitive to scheduling.
+Stage 7I did not repeat the standard-entry cold comparison or larger memory
+cohorts. The Stage 7H cold-worker handover miss, independent and two-group
+memory violations, inconclusive healthy one-vCPU budget, publication-only
+250-subject scale, and unmeasured native wire overhead remain open.
+
+The matched legacy/adaptive packet runs had identical full simulator status,
+reports and per-pair serving counters against the transport-off runs. Safety
+delivery was 2,503/2,525 and 2,617/2,636; flood denial was 18,795/19,200 and
+18,788/19,200. Scope checks add no computation to the default packet path.
+[Validation scope](../research/STAGE7I_PORTABLE_SECURITY.md)
+
 ## Stage 7H portable scale and worker placement
 
 The Windows 11 build 26300 host ran CPython 3.12.7 on 16 logical Intel CPUs

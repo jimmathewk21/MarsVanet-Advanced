@@ -483,6 +483,23 @@ when launching bounded worker research on Windows. The slim benchmark entry
 and prestarted groups have distinct startup, idle memory and failure costs.
 [Stage 7H measurements](../development/PERFORMANCE_BUDGET.md#stage-7h-portable-scale-and-worker-placement)
 
+### Stage 7I portable security boundary
+
+The supported dashboard listener is `127.0.0.1`. Requests validate the host
+and the browser context for the running port. In-process API mutations keep
+the same controller authority and persist settings under the engine lock.
+Request reads and response writes run outside that lock. A bounded listener
+and body deadline limit concurrent HTTP resource use. The local app trusts
+native clients on that host and provides no multi-user service boundary.
+
+The private publication sender now checks its destination grant before
+queueing a frame. Receiver-side MAC, directional sequence, scope and
+revision validation remain independent, including during recovery. Grouped
+workers maintain logical channel isolation within a trusted worker process.
+Native least-privilege deployment, authenticated infrastructure identities,
+controller-loss policy, and independent switch and receiver observations
+require separate evidence. [Portable threat model and validation](../research/STAGE7I_PORTABLE_SECURITY.md)
+
 ## Native Linux testbed recommendation
 
 7B qualification is deferred. Keep the existing powered-off clone available

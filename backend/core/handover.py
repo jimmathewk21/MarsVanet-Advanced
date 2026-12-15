@@ -77,6 +77,8 @@ class HandoverController:
             self._incarnation = engine._ownership_incarnation
 
     def _ownership(self, subject):
+        if type(subject) is not str:
+            return None
         vehicle = self._engine.vehicles.get(subject)
         if vehicle is None:
             return None
@@ -132,9 +134,11 @@ class HandoverController:
             return handover
 
     def _current(self, handover):
+        if type(handover) is not Handover or not self.is_current(handover.ownership):
+            return None
         ownership = handover.ownership
         attempt = self._attempts.get(ownership.subject)
-        if attempt and attempt.handover is handover and self.is_current(ownership):
+        if attempt and attempt.handover is handover:
             return attempt
         return None
 

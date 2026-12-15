@@ -51,6 +51,14 @@ class EnforcementBoundaryTest(unittest.TestCase):
                 self.assertEqual(boundary.submit(request, now, adapter).reason, reason)
         adapter.assert_not_called()
 
+    def test_untyped_request_and_boolean_generation_cannot_actuate(self):
+        adapter = Mock(return_value=ActionResult("APPLIED", 9.1))
+        for request in ({}, replace(self.request, evidence=None),
+                        replace(self.request, evidence=replace(self.request.evidence, generation=True))):
+            self.assertEqual(self.boundary.submit(request, 9., adapter).status, "REJECTED")
+        adapter.assert_not_called()
+        self.assertEqual(self.boundary.submit(self.request, 9., adapter).status, "APPLIED")
+
     def test_failed_unavailable_and_late_results(self):
         for adapter, expected in (
             (None, "UNAVAILABLE"),

@@ -33,6 +33,13 @@ class FrameTests(unittest.TestCase):
         with self.assertRaisesRegex(ProtocolError, "authentication"):
             Channel(receiver, token_bytes(32), controller=False).receive()
 
+    def test_same_direction_does_not_authenticate(self):
+        sender, receiver = self.pair()
+        key = token_bytes(32)
+        Channel(sender, key, controller=True).send(b"C")
+        with self.assertRaisesRegex(ProtocolError, "authentication"):
+            Channel(receiver, key, controller=True).receive()
+
     def test_oversized_and_replayed_frames_rejected_at_header(self):
         for header, pattern in ((HEADER.pack(MAX_FRAME + 1, 0), "size"),
                                 (HEADER.pack(1, 0), "sequence")):
@@ -85,6 +92,23 @@ class ProcessTests(unittest.TestCase):
 
     def send(self, link, message):
         return self.enqueue(link, message).result(timeout=6)
+
+    def test_sender_keeps_foreign_scope_data_off_channel_and_releases_key(self):
+        self.source.refresh(self.key)
+        snapshot = self.source.snapshot(self.reader)
+        with LoopbackPublisher(self.source.grant) as link:
+            with patch.object(link._channel, 'send', wraps=link._channel.send) as send:
+                revoked = replace(snapshot, stream_id="previous-stream")
+                subject = replace(snapshot, records=((IntelligenceKey("V09", "serving"), snapshot.records[0][1]),))
+                region = replace(snapshot, records=((IntelligenceKey("other-zone", "regional"), snapshot.records[0][1]),))
+                for message, status in ((revoked, "INVALID"), (subject, "UNAUTHORIZED"), (region, "UNAUTHORIZED")):
+                    receipt = self.send(link, message)
+                    self.assertEqual((receipt["status"], receipt["frame_bytes"]), (status, 0))
+                send.assert_not_called()
+                self.assertEqual(self.send(link, snapshot)["status"], "APPLIED")
+                send.assert_called_once()
+        self.assertTrue(link.reaped)
+        self.assertEqual(link._channel.key, b"")
 
     def test_schema_requires_exact_fields_and_round_trips(self):
         update = self.source.refresh(self.research)

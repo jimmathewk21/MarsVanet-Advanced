@@ -90,9 +90,12 @@ class ActionBoundary:
         self, request: ActionRequest, now: float,
         execute: Callable[[ActionRequest], ActionResult] | None,
     ) -> ActionResult:
+        if type(request) is not ActionRequest or type(request.evidence) is not ObservationRef:
+            return ActionResult("REJECTED", now, "INVALID_OBSERVATION")
         evidence = request.evidence
-        if (evidence.producer != self.producer or evidence.generation != self.generation
-                or request.target != self.target):
+        if (type(evidence.producer) is not str or evidence.producer != self.producer
+                or type(evidence.generation) is not int or evidence.generation != self.generation
+                or type(request.target) is not str or request.target != self.target):
             return ActionResult("REJECTED", now, "SCOPE")
         if (type(evidence.sequence) is not int or evidence.sequence < 0
                 or not all(type(value) in (int, float) and -float("inf") < value < float("inf")

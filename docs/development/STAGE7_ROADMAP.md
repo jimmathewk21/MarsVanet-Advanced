@@ -10,8 +10,8 @@ was clean and its local `origin/main` reference matched. The authorized Stage
 qualification is temporarily deferred and incomplete. The clone stays powered
 off and untouched while qualification is deferred. Normal MarsNet operation
 remains standalone on Windows, with no dependency on a VM, WSL, Docker, or a
-remote controller. Portable 7C–7H are complete. Native enforcement parity,
-native RSU identity binding and 7I–7J remain separate milestones.
+remote controller. Portable 7C–7I are complete. Native enforcement parity,
+native RSU identity binding and Stage 7J remain separate milestones.
 
 ## Milestones and gates
 
@@ -49,7 +49,7 @@ work that needs the authorized native Linux networking environment.
 | 7F | Test ownership generations, stale-state rejection, alias handling, retention of mitigation deadlines and interrupted handovers with modeled mobility. Windows SUMO is an optional mobility check. | Implement scoped transfer and real association/actuation boundaries using fixtures. | Verify wireless association changes, target-rule and meter continuity, old scope fencing and receiver behavior during actual handover. |
 | 7G | Portable publication gap, conflict, queue exhaustion, timeout, worker crash, scope revocation and restart fencing are validated with bounded fixtures. | Qualify switch reconciliation with a double after reviewing the degraded-enforcement contract. | Verify outage behavior of installed OVS rules, switch/controller reconnect and safety and delivery during native recovery. |
 | 7H | Portable shared, grouped and independent worker comparison is complete. Capacity evidence covers 250 subjects / 25 scopes in a shared publication proxy and 50 / 5 grouped before the memory gate. | Carry the bounded workload and complete handover and recovery timing to the qualified lab. | Measure supported native scale, wire overhead, packet outcomes and resource limits on the qualified topology. |
-| 7I | Validate access boundaries, stale/replayed/invalid records, integrity handling, least privilege with fixture identities and offline-evidence separation. | Prepare credential lifecycle and configuration checks for deployed identities and network boundaries. | Validate native isolation, approved credentials and scopes, unauthorized actuation prevention and degraded behavior in the integrated lab. |
+| 7I | Portable API, sender, replica, ownership, grouped-worker and recovery boundaries have a threat model and regression record. | Prepare credential lifecycle and configuration checks for deployed identities and network boundaries. | Validate native isolation, approved credentials and scopes, unauthorized actuation prevention and degraded behavior in the integrated lab. |
 | 7J | Produce a standalone Windows acceptance record covering normal operation, serving regressions, local budgets and scoped evidence. | Freeze the integrated evaluation protocol, matched baselines, metrics, manifests and reproduction steps. | Complete integrated native evaluation. Final Stage 7 system acceptance still requires applicable native 7B–7I evidence. |
 
 1. **Next, 7C portable enforcement boundary.** With implementation authorization,
@@ -100,16 +100,15 @@ production hardening. Substages may overlap; the row sum is engineering effort.
 | 7F native remainder | 2–4 | Wireless association evidence, switch fencing and target-rule and meter continuity |
 | 7G native remainder | 1–3 | Review controller-loss policy and qualify deployed switch reconciliation |
 | 7H native remainder | 1–3 | Native process boundaries, capacity envelope and wire budgets |
-| 7I | 2–3 | Authorization and evidence-boundary validation |
+| 7I native remainder | 1–2 | Enrolled identities, credential lifecycle, switch authorization and evidence boundaries |
 | 7J | 2–3 | Matched runs, regression and final evidence packaging |
-| **Remaining estimate** | **14–28** | Planning estimate after portable 7H. Reassess after native 7B qualification. |
+| **Remaining estimate** | **13–27** | Planning estimate after portable 7I. Reassess after native 7B qualification. |
 
-Next, once authorized, start 7I with the [7H isolation and resource evidence](PERFORMANCE_BUDGET.md#stage-7h-portable-scale-and-worker-placement).
-Validate trust boundaries, scoped group admission, fault containment, bounded
-resource exhaustion and lifecycle cleanup without exposing services. Keep the
-7E/7F baselines in the record. The slim entry and warm grouped timing establish
-portable limits, and the larger multi-worker layouts still exceed 32 MiB in
-private resident memory alone.
+Next, once authorized, assemble the Stage 7J portable acceptance record using
+the [7I threat model and validation](../research/STAGE7I_PORTABLE_SECURITY.md)
+and the [7H placement evidence](PERFORMANCE_BUDGET.md#stage-7h-portable-scale-and-worker-placement).
+Keep native acceptance separate. The main-entry cold handover miss and the
+multi-worker private resident memory violations remain part of the record.
 Authenticate deployed principals and define cross-host clock and expiry handling
 before native exposure. The
 [7B host-memory gate](STAGE7B_TESTBED.md#execution-checkpoint) applies when native
