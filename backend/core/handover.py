@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import perf_counter_ns
 from typing import TYPE_CHECKING
 
@@ -22,6 +22,7 @@ class Ownership:
     generation: int
     epoch: int
     rsu: str | None
+    incarnation: object = field(repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,13 +71,17 @@ class HandoverController:
         self._engine = engine
         self._generation = engine.traffic_generation
         self._attempts = {}
+        with engine.lock:
+            if not hasattr(engine, "_ownership_incarnation"):
+                engine._ownership_incarnation = object()
+            self._incarnation = engine._ownership_incarnation
 
     def _ownership(self, subject):
         vehicle = self._engine.vehicles.get(subject)
         if vehicle is None:
             return None
         return Ownership(subject, self._engine.traffic_generation, vehicle.association_epoch,
-                         vehicle.rsu if vehicle.mobility_active else None)
+                         vehicle.rsu if vehicle.mobility_active else None, self._incarnation)
 
     def ownership(self, subject):
         with self._engine.lock:
@@ -227,15 +232,22 @@ class HandoverController:
             if serving_values(engine, owner.subject, owner.rsu, engine.t) != attempt.serving.values:
                 attempt.failure = "INTELLIGENCE_CHANGED"
                 return attempt.failure
-            policies = tuple(engine._policy_plan(packet_for(owner.subject, engine.victim, traffic, 100, owner.rsu))
-                             for traffic in ("TELEMETRY", "UDP_FLOOD", "SAFETY"))
+            policy = modeled_policy(engine, owner)
             ready = perf_counter_ns()
             if receipt is not None and ready >= receipt["readable_until"]:
                 return "EXPIRED_INTELLIGENCE"
-            policy = tuple((plan["packet"]["traffic"], plan["action"], plan["deciding_rule"]) for plan in policies)
             attempt.completion = Completion(handover, attempt.available_ns, ready, perf_counter_ns(), policy,
                                             receipt["application_bytes"] if receipt else 0,
                                             receipt["frame_bytes"] if receipt else 0)
             attempt.future = attempt.link = None
             attempt.cache = None
             return attempt.completion
+
+
+def modeled_policy(engine, owner):
+    """Project current installed policy for a checked scope under the engine lock."""
+    probes = []
+    for traffic in ("TELEMETRY", "UDP_FLOOD", "SAFETY"):
+        plan = engine._policy_plan(packet_for(owner.subject, engine.victim, traffic, 100, owner.rsu))
+        probes.append((traffic, plan["action"], plan["deciding_rule"]))
+    return tuple(probes)

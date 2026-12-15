@@ -10,8 +10,8 @@ was clean and its local `origin/main` reference matched. The authorized Stage
 qualification is temporarily deferred and incomplete. The clone stays powered
 off and untouched while qualification is deferred. Normal MarsNet operation
 remains standalone on Windows, with no dependency on a VM, WSL, Docker, or a
-remote controller. Portable 7C–7F are complete. Native enforcement parity,
-native RSU identity binding and 7G–7J remain separate milestones.
+remote controller. Portable 7C–7G are complete. Native enforcement parity,
+native RSU identity binding and 7H–7J remain separate milestones.
 
 ## Milestones and gates
 
@@ -47,7 +47,7 @@ work that needs the authorized native Linux networking environment.
 | 7D | Versioned scoped snapshots, authorization with fixture principals, bounded cache and ordering, expiry, replay rejection and reconnect/resync. Portable tests use in-process publication. | Keep fixture identities separate from actual association and service identities. Prepare authenticated envelopes and integration for approved identity/scope bindings. | Verify bindings to actual RSU associations, native policy results and the isolated management network. |
 | 7E | Instrument observation, decision, ready, queue, send, receive and authorized read. Verify correlation, clock handling and local timing in Windows processes. | Prepare trace collection and clock-quality checks for the integrated result and receiver path. | Measure actual remote authorized availability and native decision-to-switch and decision-to-receiver latency under the approved topology and workload. |
 | 7F | Test ownership generations, stale-state rejection, alias handling, retention of mitigation deadlines and interrupted handovers with modeled mobility. Windows SUMO is an optional mobility check. | Implement scoped transfer and real association/actuation boundaries using fixtures. | Verify wireless association changes, target-rule and meter continuity, old scope fencing and receiver behavior during actual handover. |
-| 7G | Test loss, delay, reordering, cache exhaustion, timeout, restart and recovery in portable processes with bounded fixtures. | Implement reconciliation with a switch double and a reviewed degraded-policy contract. | Verify outage behavior of installed OVS rules, switch/controller reconnect and safety and delivery during native recovery. |
+| 7G | Portable publication gap, conflict, queue exhaustion, timeout, worker crash, scope revocation and restart fencing are validated with bounded fixtures. | Qualify switch reconciliation with a double after reviewing the degraded-enforcement contract. | Verify outage behavior of installed OVS rules, switch/controller reconnect and safety and delivery during native recovery. |
 | 7H | Measure bounded process proxies for cache growth, CPU, memory, queue depths and loopback latency. Optimize portable bottlenecks against matched Windows baselines. | Prepare load profiles and instrumentation for the approved lab budgets. | Measure supported native scale, wire overhead, packet outcomes and resource limits on the qualified topology. |
 | 7I | Validate access boundaries, stale/replayed/invalid records, integrity handling, least privilege with fixture identities and offline-evidence separation. | Prepare credential lifecycle and configuration checks for deployed identities and network boundaries. | Validate native isolation, approved credentials and scopes, unauthorized actuation prevention and degraded behavior in the integrated lab. |
 | 7J | Produce a standalone Windows acceptance record covering normal operation, serving regressions, local budgets and scoped evidence. | Freeze the integrated evaluation protocol, matched baselines, metrics, manifests and reproduction steps. | Complete integrated native evaluation. Final Stage 7 system acceptance still requires applicable native 7B–7I evidence. |
@@ -98,17 +98,19 @@ production hardening. Substages may overlap; the row sum is engineering effort.
 | 7D integration remainder | 2–4 | Native scope binding, credential and transport integration |
 | 7E native remainder | 1–2 | Cross-host clock quality, network correlation and native instrumentation cost |
 | 7F native remainder | 2–4 | Wireless association evidence, switch fencing and target-rule and meter continuity |
-| 7G | 2–4 | Degraded policy and restart/reconciliation behavior |
+| 7G native remainder | 1–3 | Review controller-loss policy and qualify deployed switch reconciliation |
 | 7H | 2–4 | Capacity envelope, workload limits and bottlenecks |
 | 7I | 2–3 | Authorization and evidence-boundary validation |
 | 7J | 2–3 | Matched runs, regression and final evidence packaging |
-| **Remaining estimate** | **16–30** | Planning estimate after portable 7F. Reassess after native 7B qualification. |
+| **Remaining estimate** | **15–29** | Planning estimate after portable 7G. Reassess after native 7B qualification. |
 
-Next, once authorized, implement 7G portable recovery and reconciliation on the
-[7F ownership and handover contract](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7f-portable-handover).
-Take the cold-worker startup result and the unresolved 7E whole-process
-footprint into 7H. Compare shared-process, grouped-worker and independent-process
-RSU placements with a matched scoped workload and equivalent isolation checks.
+Next, once authorized, start 7H with the recorded [7G recovery baseline](PERFORMANCE_BUDGET.md#stage-7g-portable-recovery).
+Compare shared-process, grouped-worker and independent-process RSUs with a
+matched scoped workload and equivalent authorization and failure isolation.
+The three 7E workers totaled approximately 92 MiB in Windows working sets;
+combined whole-process compliance is still open. The 7F cold handover took
+650.229 ms p99 against 250 ms. Separate process bootstrap and authentication
+from snapshot processing, and keep end-to-end deadlines in the comparison.
 Authenticate deployed principals and define cross-host clock and expiry handling
 before native exposure. The
 [7B host-memory gate](STAGE7B_TESTBED.md#execution-checkpoint) applies when native

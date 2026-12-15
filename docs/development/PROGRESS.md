@@ -225,3 +225,25 @@ completion was 650.229 ms p99, above 250 ms. Full discovery was not repeated
 because forwarding and serving semantics were unchanged. Native Linux and
 physical 250 ms compliance are deferred. The 7E whole-process memory budget
 remains open. The VM was untouched. Stage 7G requires authorization. [Stage 7F measurements](PERFORMANCE_BUDGET.md#stage-7f-portable-handover)
+
+**Stage 7G portable failure recovery (2026-12-15).** Verified clean `86ee4be`,
+the direct successor to `3fe721c` and the local `origin/main` reference. Added
+an optional bounded maintenance supervisor reusing 7D cache admissions, 7E
+loopback authentication and 7F ownership fencing and policy previews. Cold
+transport recovery replaces the worker, stream and session key. Warm repairs
+admit a current snapshot. A controller-incarnation token fences equal-numbered
+run and association stamps after a fresh controller restart. Recovery cannot
+restore pre-crash security history, and native switch/enforcement recovery
+remains deferred. [Architecture](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7g-portable-recovery-and-reconciliation)
+
+Both matched two-RSU outage pairs preserved traffic and safety counters.
+Each 12-subject timing path restored 20/20 scopes. Warm and cold p99 were
+105.014 ms and 719.189 ms end to end, within two seconds locally. The persistent
+startup failure stopped after three attempts without readiness. The test set
+passed 187 targeted Python tests, one Windows SUMO handover test and 31
+dashboard tests. Four deterministic replay fingerprints matched. The normal
+Windows source launch served live state and all seven assets with optional
+distributed and Linux networking imports blocked. Full discovery was skipped
+because serving semantics were unchanged. No VM or Linux qualification was
+performed. Stage 7H awaits authorization. Its input includes the unresolved 7E
+whole-process memory budget and 7F cold handover latency. [Recovery measurements](PERFORMANCE_BUDGET.md#stage-7g-portable-recovery)

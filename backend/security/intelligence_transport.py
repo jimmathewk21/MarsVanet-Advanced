@@ -37,16 +37,21 @@ class ProtocolError(ValueError):
     pass
 
 
+class AuthenticationError(ProtocolError):
+    pass
+
+
 class Channel:
     """An ordered channel with distinct authentication domains in each direction."""
 
-    def __init__(self, sock, key, *, controller):
+    def __init__(self, sock, key, *, controller, io_timeout=IO_TIMEOUT):
         if (sock.family != socket.AF_INET or sock.getsockname()[0] != "127.0.0.1"
                 or sock.getpeername()[0] != "127.0.0.1" or len(key) != TAG_BYTES):
             raise ProtocolError("Expected a keyed IPv4 loopback socket pair")
         self.sock, self.key = sock, key
         self.send_domain, self.receive_domain = (b"C", b"R") if controller else (b"R", b"C")
         self.sent = self.received = 0
+        self.io_timeout = io_timeout
         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
 
     def send(self, payload):
@@ -54,7 +59,7 @@ class Channel:
             raise ProtocolError("Invalid frame size")
         header = HEADER.pack(len(payload), self.sent)
         tag = hmac.digest(self.key, self.send_domain + header + payload, "sha256")
-        self.sock.settimeout(IO_TIMEOUT)
+        self.sock.settimeout(self.io_timeout)
         submitted = perf_counter_ns()
         self.sock.sendall(header + payload + tag)
         self.sent += 1
@@ -84,7 +89,7 @@ class Channel:
                 raise EOFError("Publication peer disconnected")
         else:
             first = b""
-        deadline = monotonic() + IO_TIMEOUT
+        deadline = monotonic() + self.io_timeout
         header = first + self._read(HEADER.size - len(first), deadline)
         size, sequence = HEADER.unpack(header)
         if not 0 < size <= MAX_FRAME or sequence != self.received:
@@ -94,7 +99,7 @@ class Channel:
         payload = bytes(body[:size])
         expected = hmac.digest(self.key, self.receive_domain + header + payload, "sha256")
         if not hmac.compare_digest(expected, body[size:]):
-            raise ProtocolError("Invalid frame authentication")
+            raise AuthenticationError("Invalid frame authentication")
         self.received += 1
         return payload, arrived, perf_counter_ns()
 
@@ -157,7 +162,7 @@ def windows_working_set():
     return None
 
 
-def _worker(sock, key, grant, trace, consume):
+def _worker(sock, key, grant, trace, consume, io_timeout):
     cpu_start = process_time()
     if trace:
         tracemalloc.start()
@@ -168,7 +173,7 @@ def _worker(sock, key, grant, trace, consume):
     cache = RSUIntelligenceCache(scope, reader)
     try:
         with sock:
-            channel = Channel(sock, key, controller=False)
+            channel = Channel(sock, key, controller=False, io_timeout=io_timeout)
             while True:
                 payload, arrived, authenticated = channel.receive(idle=True)
                 if payload == b"C":
@@ -225,9 +230,12 @@ class LoopbackPublisher:
     never waits for network I/O. Use a new worker/key and a snapshot after failure.
     """
 
-    def __init__(self, grant, *, trace=False, capacity=MAX_PENDING, consume=None):
+    def __init__(self, grant, *, trace=False, capacity=MAX_PENDING, consume=None, io_timeout=IO_TIMEOUT):
         if type(capacity) is not int or not 1 <= capacity <= MAX_PENDING:
             raise ValueError("Invalid outbound queue capacity")
+        if not 0 < io_timeout <= IO_TIMEOUT:
+            raise ValueError("Invalid transport timeout")
+        self._io_timeout = io_timeout
         self._queue = Queue(maxsize=capacity)
         self._guard = Lock()
         self._failure = None
@@ -240,12 +248,15 @@ class LoopbackPublisher:
         local, remote = socket.socketpair(socket.AF_INET)
         self._socket = local
         key = secrets.token_bytes(TAG_BYTES)
-        self._process = mp.get_context("spawn").Process(target=_worker, args=(remote, key, grant, trace, consume))
+        self._process = mp.get_context("spawn").Process(target=_worker,
+                                                       args=(remote, key, grant, trace, consume, io_timeout))
         try:
+            self.spawn_started_ns = perf_counter_ns()
             self._process.start()
-            self._channel = Channel(local, key, controller=True)
+            self.spawn_returned_ns = perf_counter_ns()
+            self._channel = Channel(local, key, controller=True, io_timeout=io_timeout)
             self._channel.send(b"C")
-            self._channel.receive()  # authenticate the spawned worker before the clock probe
+            _, _, self.authenticated_ns = self._channel.receive()
             sent = self._channel.send(b"C")
             data, arrived, _ = self._channel.receive()
             self.clock = json.loads(data)
@@ -255,6 +266,7 @@ class LoopbackPublisher:
                     or not sent <= self.clock["clock"] <= arrived):
                 raise ProtocolError("Worker clock is outside the local monotonic bracket")
             self.clock.update(bracket_ns=arrived - sent, local_resolution=info.resolution)
+            self.connected_ns = perf_counter_ns()
         except BaseException:
             local.close()
             if self._process.pid is not None:
@@ -276,6 +288,15 @@ class LoopbackPublisher:
     @property
     def failure(self):
         return self._failure
+
+    @property
+    def worker_exited(self):
+        with self._guard:
+            return self.worker_exitcode is not None or self._process.exitcode is not None
+
+    @property
+    def reaped(self):
+        return self.worker_exitcode is not None and not self._thread.is_alive()
 
     def _fail(self, reason):
         self._failure = reason
@@ -307,8 +328,9 @@ class LoopbackPublisher:
             while self._failure is None:
                 item = self._queue.get()
                 if item is None:
-                    self._channel.send(b"X")
-                    self.stats = json.loads(self._channel.receive()[0])
+                    if self._failure is None:
+                        self._channel.send(b"X")
+                        self.stats = json.loads(self._channel.receive()[0])
                     break
                 message, logical, ready, prepare_started, prepared, sample, future = item
                 started = perf_counter_ns()
@@ -326,14 +348,19 @@ class LoopbackPublisher:
                               rsu=self.rsu, logical=logical)
                 future.set_result(result)
                 future = None
-        except (OSError, EOFError, ValueError, TypeError):
+        except (OSError, EOFError, ValueError, TypeError) as exc:
             with self._guard:
                 if self._failure is None:
-                    self._fail("TRANSPORT_FAILED")
+                    if isinstance(exc, AuthenticationError):
+                        self._fail("AUTHENTICATION_FAILED")
+                    elif isinstance(exc, ProtocolError):
+                        self._fail("PROTOCOL_REJECTED")
+                    else:
+                        self._fail("TRANSPORT_FAILED")
         finally:
             self._socket.close()
             if future is not None:
-                future.set_exception(ProtocolError(self._failure))
+                future.set_exception(ProtocolError(self._failure or "CLOSED"))
             while True:
                 try:
                     item = self._queue.get_nowait()
@@ -343,30 +370,33 @@ class LoopbackPublisher:
                     item[-1].set_exception(ProtocolError(self._failure or "CLOSED"))
 
     def _reap(self):
-        self._process.join(timeout=IO_TIMEOUT)
+        self._process.join(timeout=self._io_timeout)
         if self._process.is_alive():
             self._process.terminate()
-            self._process.join(timeout=IO_TIMEOUT)
-        self.worker_exitcode = self._process.exitcode
-        if self.worker_exitcode is not None:
-            self._process.close()
+            self._process.join(timeout=self._io_timeout)
+        with self._guard:
+            self.worker_exitcode = self._process.exitcode
+            if self.worker_exitcode is not None:
+                self._process.close()
 
-    def close(self):
+    def close(self, *, abort=False):
         with self._guard:
             if self._closing:
                 return
             self._closing = True
-        if self._failure is None:
-            try:
-                self._queue.put(None, timeout=IO_TIMEOUT)
-            except Full:
-                with self._guard:
+            if abort and self._failure is None:
+                self._fail("ABORTED")
+        try:
+            self._queue.put(None, timeout=self._io_timeout)
+        except Full:
+            with self._guard:
+                if self._failure is None:
                     self._fail("CLOSE_TIMEOUT")
-        self._thread.join(timeout=2 * IO_TIMEOUT)
+        self._thread.join(timeout=2 * self._io_timeout)
         if self._thread.is_alive():
             with self._guard:
                 self._fail("CLOSE_TIMEOUT")
-            self._thread.join(timeout=IO_TIMEOUT)
+            self._thread.join(timeout=self._io_timeout)
         self._reap()
 
     def __enter__(self):

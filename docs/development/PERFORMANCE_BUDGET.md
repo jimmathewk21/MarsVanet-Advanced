@@ -1,5 +1,75 @@
 # Stage 5 performance and measurements
 
+## Stage 7G portable recovery
+
+Run `python -B -m scripts.benchmark_stage7g`. On Windows 11 build 26300 with
+CPython 3.12.7, the bounded runs used a 12-subject serving snapshot at one
+modeled RSU. Warm repair omitted one revision and waited for the following
+version to expose the gap. Cold recovery alternated 10 OS terminations of the
+benchmark's own worker and 10 graceful worker disconnections. It created a
+fresh process, private key and stream for each recovery. The remaining worker
+was reaped at shutdown. Warm repair kept the existing authenticated connection.
+
+| Phase from the fault or preceding milestone | Warm p50 / p95 / p99 (ms) | Cold p50 / p95 / p99 (ms) |
+| --- | --- | --- |
+| Fault injection to detection | .651 / 1.025 / 1.464 | 4.153 / 32.353 / 40.792 |
+| Detection to next attempt | 100.538 / 100.815 / 100.816 | 100.565 / 100.850 / 101.575 |
+| Cold attempt to authenticated transport and clock check | — | 538.177 / 600.591 / 612.745 |
+| Spawn return to first authenticated frame | — | 526.586 / 590.544 / 598.641 |
+| Existing connection or cold clock check to snapshot prepared | .283 / .890 / 1.370 | .582 / 1.071 / 1.168 |
+| Prepared snapshot to authorized availability | .783 / 1.526 / 1.925 | .746 / 1.200 / 1.417 |
+| Receiver availability to confirmed modeled readiness | .769 / 1.312 / 1.328 | .543 / 1.155 / 1.192 |
+| Fault injection to confirmed modeled readiness | **103.017 / 105.002 / 105.014** | **667.808 / 714.154 / 719.189** |
+
+Each path restored **20/20** scopes with no timeouts or attempts over two
+seconds. Nearest-rank tails are descriptive at this sample size. End-to-end
+timing includes detection, retry delay, cleanup needed for reconnection,
+process startup, authentication, reconciliation and scope confirmation.
+Per-snapshot MAC verification p99 was .076 ms warm and .030 ms cold. The cold
+authenticated-connect measurement also includes interpreter and worker startup.
+The result is within the provisional two-second target for this Windows
+12-subject fixture. Native 32-subject acceptance needs a qualified network,
+independent switch and receiver confirmation. A separate persistent startup
+failure fixture exhausted three attempts in 301.506 ms and never became
+ready. Targeted tests also forced queue exhaustion and a receipt timeout,
+then restored via a freshly authenticated stream.
+
+| Resource measure | Warm | Cold |
+| --- | ---: | ---: |
+| Controller process CPU across setup and measurement (s) | .063 | .172 |
+| Measured worker serving-loop CPU (s) | Below timer resolution across 1 exit | .016 across 11 graceful exits |
+| Encoded snapshot bytes per restored scope | 3,295–3,645 | 3,295 |
+| Framed socket bytes per restored scope | 3,666–4,016 | 3,666 |
+| Queue high-water mark / workers reaped | 1 / 1 | 1 / 21 |
+
+The snapshot exchange bytes include the authenticated receipt and exclude the
+setup/close probes and TCP/IP headers. The queue exhaustion fixture reached
+all 16 queued entries and then rejected the next offer. Worker CPU excludes
+bootstrap and has no sample for terminated workers. A separate traced run of
+five warm repairs measured 39,203 retained and 83,666 peak Python bytes in
+the controller, with 11,519 retained bytes after closing and releasing the
+session. The worker traced 18,733 retained and 58,849 peak bytes at close.
+Local Windows working sets were 38,699,008 to 38,817,792 bytes for the
+controller and 36,597,760 bytes for the traced worker. These are process
+working sets without private-page attribution.
+
+Each matched traffic pair used seed 14, the combined scenario, and 600 ×
+0.1 simulated-second ticks. Two RSU workers disconnected at tick 180 and
+were recovered at tick 190. Both scopes recovered in each mode. Full status,
+reports, safety and traffic outcomes matched within each pair.
+
+| Mode | Legitimate delivered / offered | Safety delivered / offered | Flood denied / offered | Controller CPU baseline / faulted (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Legacy | 3,549 / 3,584 | 2,503 / 2,525 | 18,795 / 19,200 | .859 / .766 |
+| Adaptive | 3,697 / 3,730 | 2,617 / 2,636 | 18,788 / 19,200 | 1.188 / 1.188 |
+
+Whole-process memory remains open. The three 7E workers' working sets totaled
+about 92 MiB, and 7F's cold handover was 650.229 ms p99 against 250 ms. Stage 7H
+should compare shared-process, grouped-worker and independent-process RSUs
+under equivalent authorization and failure boundaries. Profile startup
+through the first verified frame and keep the full readiness interval in the
+denominator.
+
 ## Stage 7F portable handover
 
 Run `python -B -m scripts.benchmark_stage7f` on Windows. The recorded run used

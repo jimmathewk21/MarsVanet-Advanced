@@ -160,6 +160,31 @@ wireless association, enrolled identity and deployed controller/switch
 fencing, independent meter/expiry continuity, receiver evidence and mapped
 clocks remain pending. [Contract](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7f-portable-handover) · [Measurements](PERFORMANCE_BUDGET.md#stage-7f-portable-handover)
 
-Stage 7G portable recovery can build on these seams after authorization. Stage
-7H should compare shared-process, grouped-worker and independent-process RSUs
-for cold start, healthy latency and the unresolved whole-process memory budget.
+**7G portable recovery.** From a trusted maintenance task, obtain current
+`HandoverController.ownership(subject)` stamps for the intended RSU and pass
+them as a tuple to `RSURecovery(engine, stamps)`. Use `service()` for initial
+reconciliation and health checks, `publish(subject)` on a relevant change or
+at a bounded freshness checkpoint, and `retry_at_ns` to schedule due recovery.
+Check `ready` for a live scope. `last_receipt` records historical timing and
+modeled policy. Release the session with `close()` or its context manager.
+Keep this task outside the packet path. A stale scope or controller incarnation
+requires a new explicit grant. Exhaustion and security rejection require a new
+authorized session, and the previous replica supplies no authority state.
+
+Run `python -B -m unittest tests.unit.test_rsu_recovery tests.unit.test_intelligence_transport tests.unit.test_rsu_intelligence tests.unit.test_handover -q`
+and `python -B -m scripts.benchmark_stage7g`. The benchmark terminates only
+the explicitly created benchmark workers. It measures warm snapshot repair,
+cold authenticated recovery, two-RSU outages, and an injected persistent
+startup failure. The tests also exercise a late handover acknowledgement,
+old stream replay, cache conflict, queue exhaustion, expiry and a receipt
+timeout. Preserve the distinction between publication failure with the
+controller alive and loss of the enforcement controller. Cold controller
+restart has no verified durable policy or evidence recovery. Actual switch
+reconciliation and degraded-enforcement policy need native qualification
+and explicit approval. [Recovery contract](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7g-portable-recovery-and-reconciliation) · [Measurements](PERFORMANCE_BUDGET.md#stage-7g-portable-recovery)
+
+After authorization, Stage 7H should compare shared-process, grouped-worker
+and independent-process RSUs and investigate cold-start costs while keeping
+the two-second recovery and 250 ms handover boundaries distinct. Carry forward
+both the 7E approximately 92 MiB total worker working sets and the 7F
+650.229 ms p99 cold handover.

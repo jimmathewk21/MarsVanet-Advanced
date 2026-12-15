@@ -403,6 +403,59 @@ and uncertainty. Hidden witness coordination can still yield apparently
 independent evidence. Stage 6 supplied no cryptographic guarantee or basis
 for promoting witness safeguards. [Stage 6 closure](../research/STAGE6_CLOSURE.md)
 
+### Stage 7G portable recovery and reconciliation
+
+`RSURecovery` is an optional controller-side supervisor for a fixed set of
+serving subjects at one RSU. The caller supplies current Stage 7F ownership
+stamps, then drives `service()` and `publish(subject)` from a single maintenance
+task. Startup, transport waits, cleanup and retry delays take place outside
+the engine lock and serving path. The supervisor creates no additional polling
+thread. The default standalone application needs neither this supervisor nor
+its loopback worker. Scope uses the existing Stage 7D limit of 128 subject
+keys. Each session retains the latest receipt, per-subject freshness deadlines,
+and at most 24 state transitions. Transport retains the existing 16-item queue.
+
+| State | Entry and progression |
+| --- | --- |
+| Healthy | An authenticated snapshot has confirmed current scope, authorized readability and modeled policy. An ordinary admitted update renews its own subject's freshness. Duplicates and older revisions do not renew freshness. |
+| Degraded | A gap, cache conflict, expiry or controller-side publication failure makes the supervisor withhold readiness. Retry with a fresh authoritative snapshot on the existing authenticated session when it remains usable. |
+| Disconnected | Worker exit, disconnection, queue exhaustion or transport timeout withholds readiness. On retry, retire the worker and create a scoped grant, stream and private transport key. An authenticated connection alone is insufficient. |
+| Reconciling | Verify the live controller scope and build the replacement snapshot from current engine state. Advance into resynchronization only with the complete granted serving scope. |
+| Resynchronizing | Require a Stage 7D cache admission through Stage 7E. Verify all serving rows are readable, their leases are current, and the live authority still agrees with the snapshot and ownership stamps. Project target telemetry, flood and safety policy through the same probes as 7F. |
+| Restored | The scope and modeled policy have been confirmed. Record receiver admission and final controller readiness separately. On the next admitted incremental update the session returns to healthy. |
+| Rejected, exhausted or closed | Retire the session and withhold readiness. Stale ownership, local authentication failure and malformed, unauthorized or incompatible evidence do not trigger implicit retries. Repeated transient failures exhaust the attempt budget. |
+
+The default allows three attempts per recovery episode with 100 ms initial
+retry spacing, then 100 ms times the attempts used, and a 1.5 s bound per
+configured transport wait. The maintenance task uses `retry_at_ns` to schedule
+the next call. Idle worker exit is detected on the next health or service
+check. The two-second replica freshness lease and original summary expiry
+bound cached availability if a peer stops talking. Connection, admissions
+and policy probes are separate. A `RecoveryReceipt` is historical. Check
+`ready` before using it as a current availability signal.
+
+The Stage 7D cache still validates scope, run generation, revision, evidence
+provenance and expiry, and the private Stage 7E channel still checks each
+frame's order and authentication. Warm repair uses the existing session.
+Cold repair replaces both stream and private key. The controller rejects
+obsolete ownership before publishing and after receipt, including an
+acknowledgement that arrives after a handover. One stale subject revokes the
+fixed scope, and a trusted caller can build a new scope from current owners.
+Worker exit without a locally observed authentication error is exposed as
+transport loss. The supervisor cannot infer the peer's reason for closing.
+
+The run generation fences in-process resets. An opaque controller-incarnation
+capability also distinguishes separate simulator instances that restart with
+identical generation and epoch numbers. A restarted authority uses its fresh
+run, ownership and publication streams. It has no durable mechanism for
+restoring pre-crash mitigations, meter state, reputation or evidence from a
+previous controller. Old caches have no action authority or recovery role.
+The scope supervisor covers publication failure while the authority is alive.
+Native switch fencing, controller reconnect and the per-traffic-class policy
+for actual controller loss require isolated qualification and an approved
+policy. The engine's serving rules, original deadlines, token budgets and
+safety exceptions continue independently of publication failures. [Recovery measurements](../development/PERFORMANCE_BUDGET.md#stage-7g-portable-recovery)
+
 ## Native Linux testbed recommendation
 
 7B qualification is deferred. Keep the existing powered-off clone available
