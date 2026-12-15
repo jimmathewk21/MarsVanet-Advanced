@@ -231,6 +231,63 @@ semantics and end-to-end instrumentation. Stage 7F still needs native ownership
 transfer and equivalent handover evidence. M1–M3 have no dependency on a
 publisher, subscriber, resynchronization or an M4 result.
 
+### Stage 7E loopback transport
+
+The opt-in controller supervisor passes one endpoint of a connected IPv4
+loopback TCP pair to each spawned RSU process. It retains the controller
+endpoint. A connected pair provides reliable, ordered delivery and event-driven
+reads with no persistent listening socket. HTTP would add request
+or streaming conventions to this private connection. WebSockets would add
+an upgrade and another framing layer. The TCP pair needs only the standard
+library and runs independently of the standalone application.
+
+Each worker is assigned one Stage 7D grant and a fresh 256-bit process-local
+key through the spawn channel. HMAC-SHA-256 covers the frame length, sequence
+and content with separate controller and RSU domains. Both sides demonstrate
+key possession before data is sent. The receiver verifies scope, stream and
+generation through shared Stage 7D admission, which also handles evidence
+order, expiry, classification, duplicates and snapshot recovery. No secrets
+appear in application payloads, command lines or measurement output. This
+boundary assumes trusted OS process isolation and a trusted launcher. It
+provides integrity and peer key possession on a private socket pair. Native
+identity binding, encryption, deployment credential lifecycle and revocation
+policy remain separate.
+
+The optional sender owns a bounded FIFO of 16 pending messages and one
+in-flight request. An oversized frame, failed authentication, frame deadline
+or queue overflow invalidates the connection. The application can observe the
+failure and the futures fail without an enforcement dependency. Recovery
+after disconnection uses a new worker/key and a scoped snapshot. A publication
+revision gap within a healthy connection withholds cache reads until a
+snapshot. The receiver limits complete frame reads to five seconds after the
+first byte. It can wait for that byte without polling. A frame is limited to
+96 KiB, including a possible complete snapshot, and a routine update body to
+768 bytes. Each frame has a 12-byte length/sequence header and 32-byte MAC.
+Each publication request also has a 17-byte operation/clock header. Receipts
+are separately authenticated and do not grant new policy authority.
+
+The receiver keeps the simulator clock separate from measured wall intervals.
+The controller sends its sampled logical time and host monotonic timestamp.
+The receiver rejects clock samples delayed by more than 250 ms. It advances
+freshness conservatively by elapsed wall time and withholds state after two
+seconds without a fresh sample. The first frame after that silence requires
+snapshot recovery. A scope withdrawal takes effect on receipt.
+This bounded freshness window is not instantaneous cross-process revocation.
+Portable 7F still needs ownership-transfer and native 7F needs the qualified
+physical handover path.
+
+All timings use Python `perf_counter_ns()` on the same Windows host. After
+authentication, startup compares clock implementations and checks a signed worker timestamp lies
+within the controller's send/receipt bracket. Record the bracket and reported
+timer resolution. No clock is compared across hosts. Result readiness is
+stamped after the shared simulator tick for the sampled publishing checkpoint,
+with preparation timed separately per subject. Queue, serialization, send,
+arrival, MAC verification, decode, admission and read timestamps establish
+separate intervals. A successful admission makes authorized state readable
+synchronously. The subsequent read and the controller's receipt time are
+reported separately. The [benchmarks](../development/PERFORMANCE_BUDGET.md#stage-7e-loopback-publication)
+describe Windows loopback and exclude physical network evidence.
+
 ## Mobility and handover
 
 - **Identity.** Use an authorized enrollment/session binding for the first

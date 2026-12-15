@@ -82,19 +82,61 @@ class Publication:
     schema: str = SCHEMA
 
 
-def encode_update(update):
-    """Estimate a single update's encoded size. This is not a wire protocol."""
-    if update.snapshot or len(update.records) != 1:
-        raise ValueError("Expected one incremental update")
-    data = asdict(update)
-    key, record = update.records[0]
-    data["classification"] = CLASSIFICATION[key.kind]
-    if record is not None:
-        data["records"][0][1]["values"] = dict(zip(FIELDS[key.kind], record.values))
+def encode_publication(message):
+    data = asdict(message)
+    for index, (key, record) in enumerate(message.records):
+        if record is not None:
+            data["records"][index][1]["values"] = dict(zip(FIELDS[key.kind], record.values))
+    if not message.snapshot:
+        data["classification"] = CLASSIFICATION[message.records[0][0].kind]
     encoded = json.dumps(data, separators=(",", ":"), allow_nan=False).encode("ascii")
-    if len(encoded) > MAX_RECORD_BYTES:
+    if not message.snapshot and len(encoded) > MAX_RECORD_BYTES:
         raise ValueError("Update exceeds the routine encoding budget")
     return encoded
+
+
+def encode_update(update):
+    """Encode one incremental update with its derived classification."""
+    if update.snapshot or len(update.records) != 1:
+        raise ValueError("Expected one incremental update")
+    return encode_publication(update)
+
+
+def decode_publication(payload):
+    """Reconstruct typed records. Scope and freshness are checked by admission."""
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("Duplicate publication field")
+        return result
+
+    try:
+        data = json.loads(payload, object_pairs_hook=unique)
+        snapshot = data["snapshot"]
+        records = data.pop("records")
+        classification = data.pop("classification", None)
+        if type(records) is not list or len(records) > MAX_SUBJECT_RECORDS + MAX_REGIONS:
+            raise ValueError("Excess publication records")
+        if snapshot is False and (len(payload) > MAX_RECORD_BYTES or len(records) != 1):
+            raise ValueError("Invalid incremental update")
+        rows = []
+        for key_data, record in records:
+            key = IntelligenceKey(**key_data)
+            if not _key(key) or (snapshot is False and classification != CLASSIFICATION[key.kind]):
+                raise ValueError("Invalid publication classification")
+            if record is not None:
+                values = record.pop("values")
+                if type(values) is not dict or set(values) != set(FIELDS[key.kind]):
+                    raise ValueError("Invalid publication fields")
+                record["values"] = tuple(values[name] for name in FIELDS[key.kind])
+                record["evidence"] = ObservationRef(**record["evidence"])
+                record = Summary(**record)
+            rows.append((key, record))
+        if snapshot is True and classification is not None:
+            raise ValueError("Snapshot contains a record classification")
+        return Publication(records=tuple(rows), **data)
+    except (AttributeError, KeyError, TypeError, RecursionError) as exc:
+        raise ValueError("Malformed publication") from exc
 
 
 def _valid_values(kind, values):
@@ -121,16 +163,25 @@ def _valid_values(kind, values):
     return _identifier(values[0])
 
 
-class IntelligencePublisher:
-    """One authoritative revision stream for a fixed consumer grant.
+@dataclass(frozen=True, slots=True)
+class IntelligenceGrant:
+    issuer: str
+    rsu: str
+    generation: int
+    stream_id: str
+    keys: tuple[IntelligenceKey, ...]
+    started_at: float
+    expires_at: float
 
-    Only controller code receives this object. A cache checks its object identity
-    under the trusted-process calling convention, not a claimed wire identity.
-    """
 
-    def __init__(self, issuer, rsu, generation, reader, keys, expires_at, clock, visible, capture):
-        now = clock()
+class IntelligenceScope:
+    """Shared admission rules for the authority and an authenticated replica."""
+
+    def __init__(self, grant, reader, clock, visible):
+        issuer, rsu, generation = grant.issuer, grant.rsu, grant.generation
+        keys, now, expires_at = grant.keys, grant.started_at, grant.expires_at
         if not (_identifier(issuer) and _identifier(rsu) and _version(generation)
+                and _identifier(grant.stream_id)
                 and type(keys) is tuple and 0 < len(keys) <= MAX_SUBJECT_RECORDS + MAX_REGIONS
                 and _number(now) and _number(expires_at)
                 and 0 < expires_at - now <= MAX_LEASE_SECONDS and reader is not None):
@@ -141,20 +192,13 @@ class IntelligencePublisher:
         if len(set(keys)) != len(keys) or regions > MAX_REGIONS or len(keys) - regions > MAX_SUBJECT_RECORDS:
             raise ValueError("Publication grant exceeds its record limits")
         self.issuer, self.rsu, self.generation = issuer, rsu, generation
-        self.stream_id = uuid4().hex
+        self.grant = grant
+        self.stream_id = grant.stream_id
         self._reader, self._expires_at = reader, expires_at
-        self._clock, self._visible, self._capture = clock, visible, capture
+        self._clock, self._visible = clock, visible
         self._started_at = now
         self._keys = frozenset(keys)
-        self._records = {}
-        self._evidence = {}
-        self._version = 0
         self._closed = False
-
-    def close(self):
-        self._closed = True
-        self._records.clear()
-        self._evidence.clear()
 
     def permits(self, reader, key, now):
         return (reader is self._reader and not self._closed and now < self._expires_at
@@ -171,6 +215,23 @@ class IntelligencePublisher:
                 and issued_at < record.expires_at and _valid_values(key.kind, record.values)
                 and (key.kind != "serving" or record.values[4] is None
                      or record.expires_at <= record.values[4]))
+
+
+class IntelligencePublisher(IntelligenceScope):
+    """One authoritative revision stream for a fixed consumer grant."""
+
+    def __init__(self, issuer, rsu, generation, reader, keys, expires_at, clock, visible, capture):
+        grant = IntelligenceGrant(issuer, rsu, generation, uuid4().hex, keys, clock(), expires_at)
+        super().__init__(grant, reader, clock, visible)
+        self._capture = capture
+        self._records = {}
+        self._evidence = {}
+        self._version = 0
+
+    def close(self):
+        self._closed = True
+        self._records.clear()
+        self._evidence.clear()
 
     def _message(self, now, snapshot, records):
         return Publication(self.issuer, self.rsu, self.stream_id, self.generation,
@@ -231,6 +292,10 @@ class RSUIntelligenceCache:
         self._records.clear()
         self._last = None
         self.needs_snapshot = True
+
+    def invalidate(self):
+        """Hide disconnected or stale state until the next scoped snapshot."""
+        self._gap(self._version)
 
     def admit(self, issuer, message):
         publisher = self._publisher

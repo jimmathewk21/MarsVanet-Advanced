@@ -123,7 +123,23 @@ authoritative snapshot, and deliver record replacements or withdrawals to
 require explicit classification. No worker, polling endpoint or browser
 control was added. Run `python -B -m unittest tests.unit.test_rsu_intelligence -q`
 and `python -B -m scripts.benchmark_stage7d` for the portable contract and
-local costs. 7E, when authorized, can use issuer, scope, stream, generation
-and revision as correlation keys. Agree transport authentication, clock/expiry
-mapping and revocation before deployment. Inter-process and native latency
-remain open.
+local costs.
+
+**7E loopback publication.** Use
+`python -B -m unittest tests.unit.test_intelligence_transport tests.unit.test_rsu_intelligence -q`
+and `python -B -m scripts.benchmark_stage7e`. `LoopbackPublisher` takes a
+controller-issued grant and spawns one private loopback RSU worker. The optional
+picklable consumer runs in the child after an authorized read. Submit a prepared
+scoped snapshot during initialization, then complete incremental updates.
+Check `submit` for a refusal and inspect the returned future for receipt or
+transport failure. Use an authoritative snapshot after a reported gap. On
+disconnect or queue exhaustion, close the worker and use a fresh worker/key
+and snapshot under an authorized grant. Keep this facility outside normal
+standalone startup. The [performance record](PERFORMANCE_BUDGET.md#stage-7e-loopback-publication)
+contains the loopback results and process footprint.
+
+After authorization, 7F can use the scoped stream and monotonic measurement
+boundaries for portable ownership, handover and fencing. Define how controller
+ownership changes revoke the previous RSU scope. Native work still requires
+authenticated deployed identities, live association and physical receiver
+evidence, measurement clock correlation and the approved testbed.

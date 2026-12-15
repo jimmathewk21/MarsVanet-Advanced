@@ -10,8 +10,8 @@ was clean and its local `origin/main` reference matched. The authorized Stage
 qualification is temporarily deferred and incomplete. The clone stays powered
 off and untouched during this planning milestone. Normal MarsNet operation
 remains standalone on Windows, with no dependency on a VM, WSL, Docker, or a
-remote controller. Portable 7C and 7D are complete. Native enforcement parity,
-native RSU identity binding and 7E–7J remain separate milestones.
+remote controller. Portable 7C–7E are complete. Native enforcement parity,
+native RSU identity binding and 7F–7J remain separate milestones.
 
 ## Milestones and gates
 
@@ -96,19 +96,18 @@ production hardening. Substages may overlap; the row sum is engineering effort.
 | 7B | 1–2 | Guest, kernel/wireless and Ryu package compatibility |
 | 7C native remainder | 2–4 | OpenFlow match, independent meter and timeout equivalence |
 | 7D integration remainder | 2–4 | Native scope binding, credential and transport integration |
-| 7E | 2–3 | Correlation, clock quality and instrumentation cost |
+| 7E native remainder | 1–2 | Cross-host clock quality, network correlation and native instrumentation cost |
 | 7F | 3–5 | Native association, state fencing and meter continuity |
 | 7G | 2–4 | Degraded policy and restart/reconciliation behavior |
 | 7H | 2–4 | Capacity envelope, workload limits and bottlenecks |
 | 7I | 2–3 | Authorization and evidence-boundary validation |
 | 7J | 2–3 | Matched runs, regression and final evidence packaging |
-| **Remaining estimate** | **18–32** | Planning estimate after portable 7D. Reassess after native 7B qualification. |
+| **Remaining estimate** | **17–31** | Planning estimate after portable 7E. Reassess after native 7B qualification. |
 
-Next, once authorized, implement 7E inter-process availability instrumentation.
-Use the [7D envelope](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7d-portable-publication)
-identities to correlate prepare, send, receive and authorized read. Start on
-Windows loopback with an explicit test harness. Authenticate deployed principals
-and define clock, expiry and replay handling before native exposure. The
+Next, once authorized, implement portable 7F ownership, fencing and handover
+tests. Reuse the [7E transport and measurement boundaries](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7e-loopback-transport)
+for revocation and availability. Authenticate deployed principals and define
+cross-host clock and expiry handling before native exposure. The
 [7B host-memory gate](STAGE7B_TESTBED.md#execution-checkpoint) applies when native
 qualification resumes.
 Stage 6 stays conditionally closed. Its research, candidate promotion and

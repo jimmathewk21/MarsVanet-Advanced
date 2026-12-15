@@ -1,5 +1,88 @@
 # Stage 5 performance and measurements
 
+## Stage 7E loopback publication
+
+Run `python -B -m scripts.benchmark_stage7e`. Windows 11 build 26300, CPython
+3.12.7 UCRT, 16 logical processors, one controller and three spawned RSU
+workers. Each seed-14 combined case ran 600 × 0.1 simulated seconds, sampled
+the 12 initially authorized subjects once per modeled second, and did not
+pace wall time to match simulated time. Steady waits per frame, burst
+enqueues each scope batch and deliberately repeats selected updates, and
+recovery omits updates at selected checkpoints before requesting a snapshot.
+All forwarding counters matched the transport-off run. A nearby one-second
+host sample saw 19.4% CPU busy and 0.99 GiB of 15.69 GiB physical RAM
+available. These are bounded local runs under observed host load.
+
+| Mode | Eligible availability samples | Ready → authorized availability p50/p95/p99 (ms) | Controller CPU / RSU CPU (s) | Publication exchanges / duplicates / detected gaps |
+| --- | ---: | --- | --- | --- |
+| Steady | 331 | 1.805 / 3.957 / 4.723 | 1.219 / .063 | 343 / 0 / 0 |
+| Burst | 331 | 1.692 / 4.092 / 5.597 | 1.172 / .125 | 409 / 66 / 0 |
+| Recovery | 279 | 1.538 / 3.653 / 4.376 | 1.172 / .078 | 326 / 0 / 18 |
+
+Steady, burst and recovery combined process CPU was 1.281, 1.297 and
+1.250 seconds, respectively, versus 1.063 controller-only. This run remained
+below the 25% matched incremental CPU allowance even when adding worker CPU.
+CPU covers the controller workload with framing and diagnostic samples and
+the worker serving loop. Worker process bootstrap is outside that interval.
+The 18 snapshot repairs measured .513 / 1.064 / 1.064 ms from gap detection
+to availability after snapshot admission. The small repair sample makes its
+p99 the largest observed value. Outbound queue occupancy sampled at submission
+peaked at 1, 12 and 6, within the 16-entry cap.
+
+| Steady stage | p50 / p95 / p99 (µs) |
+| --- | --- |
+| Preparation | 21.5 / 49.7 / 69.8 |
+| Queue wait | 35.8 / 85.5 / 129.9 |
+| Serialization | 45.1 / 75.5 / 97.9 |
+| Submission through complete receiver frame | 72.6 / 168.5 / 214.9 |
+| Frame authentication | 11.6 / 25.4 / 31.1 |
+| Publication decoding | 56.7 / 92.4 / 99.7 |
+| Publication validation and cache admission | 24.6 / 38.3 / 47.8 |
+| Availability to authorized read | 4.4 / 7.1 / 8.4 |
+| Availability to acknowledgement arrival | 71.2 / 139.1 / 188.2 |
+
+The primary denominator includes newly available, authorized routine records.
+Initial or recovery snapshots, withdrawals, gaps and duplicates are recorded
+separately. The driver stamps readiness after the simulator step at each
+sampled checkpoint. Time to that record's preparation includes controller
+sequencing behind earlier records. Stage percentiles are calculated separately.
+The 7D in-process baseline p99 was 65.1 µs preparation, 34.9 µs admission and
+7.6 µs read. It has no separate-process transport. The first Windows clock
+probe showed 15.625 ms resolution with `monotonic_ns()`. Final measurements
+used `perf_counter_ns()` backed by QueryPerformanceCounter with 0.1 µs reported
+resolution in every process. The signed startup clock bracket was 111–271 µs,
+a comparison sanity check rather than an error correction. These were
+same-host intervals. [Python clock documentation](https://docs.python.org/3.12/library/time.html#time.perf_counter)
+
+Routine encoded updates peaked at **545 bytes**, within the 768-byte budget.
+Steady, burst and recovery publication bodies consumed 178,276 / 212,302 /
+178,835 bytes. Receipt bodies consumed 79,233 / 93,819 / 75,018 bytes.
+Application-level framing and MAC overhead, including the clock headers, was
+36,015 / 42,945 / 34,230 bytes. The resulting framed socket-byte totals were
+293,524 / 349,066 / 288,083, excluding setup and shutdown probes. Peak modeled
+two-second volume was 12,940 framed bytes at one RSU. Native wire-rate and
+packet-level budgets still require network measurement.
+
+Separate traced runs measured 667,678 → 738,841 retained Python bytes in the
+controller and 20,595 / 16,314 / 5,726 retained bytes in the worker scopes.
+This is roughly 114 KB added in tracked allocations, within the bounded
+cache/queue/replay budget. Per-process Windows working sets were about
+31–34 MiB, including each interpreter. The three standalone worker working
+sets summed to about 92 MiB. Whole-process residency would exceed a 32 MiB
+increment if counted by that sum. The local measurement has no private-page
+breakdown, so it does not certify a combined OS-memory budget. Loopback
+availability met the provisional 50 ms p99 target in all three runs. Native
+latency, wire overhead, and production resource limits remain unqualified.
+
+The repeat with the two-second idle freshness lease recorded the same sample,
+duplicate and gap counts. Ready-to-availability p99 was 5.048 ms steady,
+6.271 ms burst and 5.145 ms recovery, with .977 ms snapshot-repair p99.
+Matched controller-only CPU was 1.234 s and combined process CPU was
+1.391 / 1.406 / 1.344 s. Retained Python allocations increased by about
+114 KB across the controller and three workers. These repetitions preserve
+the local latency and incremental CPU conclusions without qualifying the
+whole-process memory or native wire budgets.
+
 ## Stage 7D portable RSU intelligence
 
 Run `python -B -m scripts.benchmark_stage7d` on Windows. The matched seed-14

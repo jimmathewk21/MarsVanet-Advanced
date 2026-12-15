@@ -186,3 +186,20 @@ separate Windows SUMO handover test, isolating the earlier filtered-wrapper
 discrepancy. The 31 dashboard tests passed. No full regression was rerun.
 See [local benchmarks](PERFORMANCE_BUDGET.md#stage-7d-portable-rsu-intelligence).
 7B and native 7C/7D acceptance are pending. Stage 7E awaits authorization.
+
+**Stage 7E portable inter-process publication.** Verified clean `1e0f806`,
+the direct successor to `f5e9c4a`. Added private, authenticated TCP socket pairs
+with bounded controller queues and spawned Windows RSU consumers. The
+receiver uses Stage 7D cache admission for all publication and snapshot
+operations. Unavailable consumers and queue exhaustion require a fresh
+session and snapshot, independently of serving enforcement. Startup verifies
+a shared same-host performance counter before measuring availability.
+
+The compatibility suite passed 113 Python tests, the direct Windows SUMO
+handover test passed, and 31 dashboard tests passed. Launching the normal
+Windows service served live state and seven dashboard assets with Linux
+networking imports and the new transport blocked. All four replay hashes
+and matched benchmark enforcement counters were unchanged. Full discovery
+and native Linux qualification were skipped. The [performance record](PERFORMANCE_BUDGET.md#stage-7e-loopback-publication)
+records local budget results and process-memory observations. The testbed
+remains powered off and untouched. Stage 7F was not started.
