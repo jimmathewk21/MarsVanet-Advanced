@@ -55,7 +55,8 @@ class RSURecovery:
     once. A fresh explicit scope is required after revocation or exhaustion.
     """
 
-    def __init__(self, engine, owners, *, max_attempts=3, retry_seconds=.1, io_timeout=1.5, trace=False):
+    def __init__(self, engine, owners, *, max_attempts=3, retry_seconds=.1, io_timeout=1.5, trace=False,
+                 worker_group=None):
         if (type(owners) is not tuple or not 1 <= len(owners) <= MAX_SUBJECT_RECORDS
                 or any(type(owner) is not Ownership or owner.rsu is None for owner in owners)
                 or len({owner.subject for owner in owners}) != len(owners)
@@ -64,6 +65,8 @@ class RSURecovery:
         if (type(max_attempts) is not int or not 1 <= max_attempts <= 5
                 or not .05 <= retry_seconds <= 2. or not .1 <= io_timeout <= 5.):
             raise ValueError("Invalid retry limits")
+        if trace and worker_group is not None:
+            raise ValueError("Trace the worker group instead of its recovery session")
         self._engine = engine
         self._controller = HandoverController(engine)
         self._owners = owners
@@ -75,8 +78,9 @@ class RSURecovery:
         self._retry_ns = int(retry_seconds * 1e9)
         self._io_timeout = io_timeout
         self._trace = trace
+        self._worker_group = worker_group
         self._episode_attempts = self.attempts = self.timeouts = 0
-        self.reaped_workers = self.peak_queue = 0
+        self.retired_sessions = self.reaped_workers = self.peak_queue = 0
         self.last_transport_stats = None
         self.last_receipt = None
         self.retry_at_ns = 0
@@ -128,7 +132,9 @@ class RSURecovery:
         self.last_transport_stats = link.stats
         if not link.reaped:
             return False
-        self.reaped_workers += 1
+        self.retired_sessions += 1
+        if self._worker_group is None:
+            self.reaped_workers += 1
         self._link = None
         return True
 
@@ -219,7 +225,8 @@ class RSURecovery:
             if not current:
                 return self._reject("STALE_OWNERSHIP")
             try:
-                self._link = LoopbackPublisher(self._publisher.grant, io_timeout=self._io_timeout, trace=self._trace)
+                self._link = LoopbackPublisher(self._publisher.grant, io_timeout=self._io_timeout, trace=self._trace,
+                                               group=self._worker_group)
             except (OSError, EOFError, ValueError) as exc:
                 return self._transport_error(exc)
         try:
@@ -268,8 +275,9 @@ class RSURecovery:
                     self._fresh = {key: (record.expires_at, deadline) for key, record in message.records}
                     if self._fresh_now():
                         self.last_receipt = RecoveryReceipt(
-                            "cold" if cold else "warm", len(self._keys), detected, started,
-                            link.spawn_returned_ns if cold else None, link.authenticated_ns if cold else None,
+                            self._path(cold), len(self._keys), detected, started,
+                            link.spawn_returned_ns if cold and self._worker_group is None else None,
+                            link.authenticated_ns if cold else None,
                             link.connected_ns if cold else None, reconciled,
                             receipt["authenticated"] - receipt["arrived"], receipt["available"], perf_counter_ns(),
                             receipt["application_bytes"], receipt["frame_bytes"], policy)
@@ -282,6 +290,11 @@ class RSURecovery:
         if not agrees:
             return self._defer("INTELLIGENCE_CHANGED", cold=False)
         return self._defer("INTELLIGENCE_EXPIRED", cold=True)
+
+    def _path(self, new_connection):
+        if not new_connection:
+            return "warm"
+        return "rebind" if self._worker_group is not None else "cold"
 
     def publish(self, subject):
         """Refresh one authorized summary on change or at a freshness checkpoint."""

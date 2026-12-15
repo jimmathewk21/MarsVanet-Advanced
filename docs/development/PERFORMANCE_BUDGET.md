@@ -1,5 +1,157 @@
 # Stage 5 performance and measurements
 
+## Stage 7H portable scale and worker placement
+
+The Windows 11 build 26300 host ran CPython 3.12.7 on 16 logical Intel CPUs
+with 15.69 GiB RAM. Available memory was 2.54 GiB at the start and 2.14 GiB
+at the end of the main benchmark. The driver checks a 512 MiB availability
+floor before a cohort and bounds its workload to 24 checkpoints and 45 seconds.
+Short-window host CPU busy was 11–41% in the initial two transport cases.
+These batches run unpaced. CPU time at sub-tick duration and tail differences
+under host contention are descriptive.
+
+```powershell
+python -B -m scripts.benchmark_stage7h
+python -B -c "from scripts.benchmark_stage7h import main; main(['--timing-only'])"
+python -B -c "from scripts.benchmark_stage7h import main; main(['--checks-only'])"
+```
+
+The main entry imports the benchmark driver in each spawned process. The
+lightweight command imports the driver in the parent only. Both use the same
+worker, scope, socket, eligibility and policy code. The 12-subject/three-RSU
+publication comparison used the same modeled changes for all placements. At
+one checkpoint per simulated second, each enabled placement admitted 288
+updates and rejected nine deliberate repeats as duplicates. At four checks
+per simulated second there were 72 updates and 216 suppressed refreshes. The
+fixture has no actual motion or packet routing during those scope sweeps.
+
+| Placement, 12 subjects and 3 RSUs | Ready to admitted p50 / p95 / p99 (ms) | At four checks/s p99 (ms) | Controller / worker CPU (s) | Queue peak | Incremental private commit (MiB), main / lightweight |
+| --- | --- | ---: | --- | ---: | --- |
+| Shared process | .030 / .039 / .049 | .119 | <.016 / 0 | 0 | 0.00 / 0.00 |
+| One grouped worker | .613 / 1.135 / 1.627 | .490 | .063 / .031 | 4 | 24.71 / 15.25 |
+| Three independent workers | .785 / 1.804 / 2.292 | .807 | .047 / .109 | 4 | 73.64 / 44.55 |
+
+CPU is the main checkpoint run's controller time and the worker session time.
+The worker interval includes setup and excludes interpreter bootstrap.
+Preparation/admission/authorized-read p99 was 31/18/4 µs shared, 56/34/8 µs
+grouped and 77/67/14 µs independent. At 12 subjects, the main grouped and
+independent fixtures admitted about 3,140 and 2,390 updates per wall second.
+These are short synthetic bursts with queue setup outside the throughput window.
+
+| Subjects / RSUs | Placement | Admitted / suppressed | Availability p99 (ms) | Controller / worker CPU (s) | Incremental private commit (MiB) |
+| --- | --- | ---: | ---: | --- | ---: |
+| 50 / 3 | Shared | 300 / 900 | .070 | .031 / 0 | .04 |
+| 50 / 5 | Shared | 300 / 900 | .042 | .016 / 0 | .13 |
+| 50 / 5 | Two grouped workers | 300 / 900 | 1.378 | .078 / .063 | 48.88 |
+| 100 / 10 | Shared | 600 / 1,800 | .040 | .047 / 0 | .27 |
+| 250 / 25 | Shared | 1,500 / 4,500 | .055 | .109 / 0 | .46 |
+
+The shared proxy reached about 12,200 admitted updates per wall second at
+250/25, using roughly 73 µs CPU per admitted update including suppressed checks
+and duplicate probes. The separate 50-subject/3-versus-5-RSU sweep and
+checkpoint-rate sweep help distinguish scope count from publication rate.
+Full packet validation used 12 vehicles. Larger proxies apply snapshot and
+incremental scope workloads only. Independent scaling stopped at 12/3 for
+memory and grouped scaling stopped at 50/5; its private working sets alone
+were about 42.8 MiB. Shared testing stopped at 250/25 after covering growth
+and change suppression. A 500+ cohort or a larger mobility workload would
+need a new bounded workload with a corresponding research question.
+
+The two transported 12/3 placements sent identical bytes. The 288 newly
+admitted update values used 31,536 bytes as compact JSON. Including nine
+deliberate repeats they sent 144,750 encoded publication bytes and 254,442
+framed bytes. Each RSU accounted for 84,814 framed bytes, or about 3.45 KiB
+per simulated second. The single grouped worker carried all three scopes;
+each independent worker carried one. The initial three snapshots added 4,800
+framed bytes. The largest routine encoded message was 489 bytes. Loopback
+frame totals include receipts and MAC framing, with setup probes and TCP/IP
+headers outside the denominator. Shared mode has no encoded transport.
+
+### Cold and prestarted handover
+
+Each launch form ran 12 actual simulator association changes per placement.
+Times are from the association trigger to confirmed modeled policy and
+authorized availability, including process start where it occurs.
+
+| Path | Main launch p50 / p95 / p99 (ms) | Lightweight launch p50 / p95 / p99 (ms) |
+| --- | --- | --- |
+| Shared cache | .279 / .445 / .445 | .157 / .298 / .298 |
+| Prestarted group, authenticated new binding | 4.801 / 14.211 / 14.211 | 5.020 / 15.640 / 15.640 |
+| Cold independent worker | 584.658 / 709.920 / 709.920 | 159.253 / 177.632 / 177.632 |
+
+The prestarted group itself took **584.6 ms** to start with the main entry
+and **176.8 ms** with the lightweight entry. The lightweight idle worker
+measured 24.10 MiB working set, 12.52 MiB private working set and 14.79 MiB
+private commit before binding. The main cold worker spent 12.7 ms p99 in the
+parent's spawn call and 705.1 ms from launch to worker entry. The lightweight
+run measured 14.6 ms and 174.0 ms, respectively. Those spans overlap and should
+not be summed. The latter includes process creation, Python initialization,
+imports and scheduling. A separate `-X importtime` sample attributed 589 ms
+cumulative to the benchmark driver, including 439 ms in `backend.core.engine`
+and 17 ms in the transport import subtree. It is a diagnostic run, independent
+of the wall-percentile intervals. Cold worker initialization was at most .124
+ms p99 and the final authenticated clock check at most .478 ms p99. The
+connection-to-snapshot-admission interval was at most 1.139 ms p99 on the cold
+path, with at most 1.329 ms more to modeled readiness. The data place the
+dominant cost before worker entry. The heavy cold Stage 7F baseline of
+650.229 ms p99 and the pre-edit repeat of 789.008 ms p99 remain recorded.
+
+The warmed group restored a **32-subject** scope after a channel abort in
+107.373 / 109.543 / 109.543 ms across 12 cases, including the retry delay,
+fresh authentication and policy reconciliation. Each replacement snapshot
+exchange consumed 8,826 framed bytes. The supervisor retired 13 channels
+including the final close, and reaped the host process. A group process loss
+takes all of its channels offline and needs a replacement group. The 7G cold
+recovery result of 719.189 ms p99 remains the separate cold baseline.
+
+### Memory accounting and budget decisions
+
+Windows extended PSAPI counters give resident working set, private resident
+working set, private committed bytes and shared commit. Shared commit tracks
+commit, not unique physical ownership. Summing working sets counts shared
+mappings repeatedly and serves as an upper bound for these measurements.
+Compute incremental private commit from the same warmed controller in each
+cohort plus its workers. The main three independent workers summed to about
+103.3 MiB working set and 64.8 MiB private working set. The lightweight three
+summed to 73.4 MiB working set and 37.8 MiB private working set. Both exceed
+32 MiB using private residence alone. The main single group measured 34.4 MiB
+working set and 21.5 MiB private working set. The lightweight single group's
+working set plus controller increase was 24.9 MiB, below the 32 MiB cap even
+at that conservative bound. Under tracing at 12/3, retained controller
+Python allocations were 22,546 bytes with distribution off and 44,189 shared,
+103,984 grouped or 107,094 independent. The grouped worker retained 377,596
+traced bytes and peaked at 417,678. All workers were reaped. The main
+independent controller returned from 27.58 to 27.44 MiB private commit after
+cleanup. [Windows memory counter definitions](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex2)
+
+The explicit encoder preserved the measured wire bytes. Over 600 alternating
+trials, p99 fell from 28.6 to 14.1 µs for an incremental update and 214.1 to
+88.6 µs for a 12-row snapshot. A follow-up measured 70.7 to 31.9 µs and 334.2
+to 142.9 µs under different host conditions. A dedicated idle process per RSU
+was rejected as the default lifecycle because it would retain multiple
+interpreter heaps. Existing freshness checks and change suppression remain
+in use. No raw evidence forwarding or cache validity shortcut was introduced.
+
+Matched packet runs were seed 14, 600 × .1 simulated seconds, legacy and
+adaptive. Grouped handover completed 18 and 14 scoped synchronizations.
+Legitimate delivery was 3,549/3,584 and 3,697/3,730, with safety delivery
+2,503/2,525 and 2,617/2,636. Flood denial was 18,795/19,200 and 18,788/19,200.
+Status, full report and counters equaled the distribution-off baselines.
+Across two pairs per mode, the grouped incremental combined CPU point
+estimates were +9.6–12.2% legacy and +1.1–14.3% adaptive. Combined CPU per
+wall second ranged from .96 to 1.02 vCPU on the unpaced mixed workloads.
+
+| Provisional target | Result in the recorded environment |
+| --- | --- |
+| Routine evidence ≤1 ms p99 | **Passed** for source-bound M3 safety admission through ready check result, .146/.082 ms legacy/adaptive p99 over 600 observations each. Full native evidence pipeline unqualified. |
+| Authorized availability ≤50 ms p99 | **Passed** on Windows loopback in the measured 12/3 and 50/5 cases. Native management-link timing remains unmeasured. |
+| Healthy handover ≤250 ms p99 | **Passed** for shared, prestarted grouped and lightweight cold portable cases. **Failed** for the main-entry cold independent case. Physical handover is outside the fixture. |
+| Scope resynchronization ≤2 s p99 | **Passed** for a 32-subject replacement channel on a healthy group. Native 32-subject recovery remains unmeasured. |
+| Incremental CPU ≤25%, healthy pilot ≤1 vCPU | **Passed** the incremental point estimates in matched Windows packet pairs. **Inconclusive** for healthy pilot CPU, given unpaced runs and a 1.02-vCPU point estimate. |
+| Incremental retained memory ≤32 MiB | **Passed** for shared and one lightweight group in the local fixture. **Failed** for three independent workers and two main-entry groups on private residence alone. Main-entry single-group unique residence is **inconclusive**. |
+| Encoded routine record ≤768 B and mean framed communication ≤32 KiB/s per RSU | **Passed** the modeled routine proxy. Rolling two-second burst and physical wire budgets remain **inconclusive** on this fixture. |
+| Native switch mitigation timing and receiver treatment | **Not applicable** to the portable test fixtures. |
+
 ## Stage 7G portable recovery
 
 Run `python -B -m scripts.benchmark_stage7g`. On Windows 11 build 26300 with

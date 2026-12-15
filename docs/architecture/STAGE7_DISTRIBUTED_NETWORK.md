@@ -456,6 +456,33 @@ for actual controller loss require isolated qualification and an approved
 policy. The engine's serving rules, original deadlines, token budgets and
 safety exceptions continue independently of publication failures. [Recovery measurements](../development/PERFORMANCE_BUDGET.md#stage-7g-portable-recovery)
 
+### Stage 7H portable RSU placement
+
+| Placement | Authority and isolation | Recommended use |
+| --- | --- | --- |
+| Shared process | Use the Stage 7D publisher and a separate `RSUIntelligenceCache` per RSU capability. All scopes and the authoritative engine share a process and its failure boundary. | Standalone and scaled simulation where the experiment does not require an inter-process boundary. Normal startup continues to run without optional publication workers. |
+| Grouped worker | `RSUWorkerGroup` hosts up to eight authenticated loopback channels. Each channel has its own controller binding, grant, stream, key, cache, expiry, sequence and 16-entry outgoing queue. A channel can fail independently. A group process failure loses all its channels. | Scoped loopback experiments that can share the worker's failure and address-space boundary. Begin with one prestarted group with the default four channel slots. Allow space for a fresh handover binding. |
+| Independent workers | Each session has its own process and the unchanged Stage 7E private loopback contract. Each restarted session gets a fresh key and stream. | Small isolation studies that need separate process failures. The three-worker memory fixture exceeds the proposed service budget. |
+
+Trusted controller code starts and owns each optional group. The group can
+receive a private socket and its grant over the supervisor's process pipe.
+It opens no listening service. The existing authenticated `Channel` and Stage
+7D admission checks still determine what can enter each cache. A full group
+refuses a new binding and leaves its current channels in place. Scope expiry,
+authority incarnation, ownership fencing and policy readiness still come from
+the Stage 7F/7G contracts. `RSURecovery` can rebind inside a healthy group.
+An owning maintenance task must replace a failed group and authorize fresh
+sessions for its affected scopes. No worker issues serving policy or learns
+another channel's state through the publication interface.
+
+The explicit JSON encoder preserves the existing publication bytes, limits
+and validation rules while avoiding recursive copying of typed records.
+Cold measurements include interpreter bootstrap, imports and authenticated
+connection establishment. Keep heavy controller imports behind a main guard
+when launching bounded worker research on Windows. The slim benchmark entry
+and prestarted groups have distinct startup, idle memory and failure costs.
+[Stage 7H measurements](../development/PERFORMANCE_BUDGET.md#stage-7h-portable-scale-and-worker-placement)
+
 ## Native Linux testbed recommendation
 
 7B qualification is deferred. Keep the existing powered-off clone available

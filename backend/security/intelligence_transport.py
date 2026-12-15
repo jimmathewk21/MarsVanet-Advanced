@@ -15,7 +15,7 @@ import socket
 from struct import Struct
 import sys
 from threading import Lock, Thread
-from time import get_clock_info, monotonic, perf_counter_ns, process_time
+from time import get_clock_info, monotonic, perf_counter_ns, process_time, thread_time
 import tracemalloc
 
 from .intelligence import (
@@ -139,7 +139,7 @@ def _memory():
     return tracemalloc.get_traced_memory()
 
 
-def windows_working_set():
+def windows_process_memory():
     if sys.platform != "win32":
         return None
     import ctypes as c
@@ -152,18 +152,37 @@ def windows_working_set():
              "pool_peak_nonpaged", "pool_nonpaged", "pagefile", "pagefile_peak")
         ]
 
+    class Extended(Counters):
+        _fields_ = [("private_commit", c.c_size_t), ("private_working_set", c.c_size_t),
+                    ("shared_commit", c.c_uint64)]
+
+    class PrivateCommit(Counters):
+        _fields_ = [("private_commit", c.c_size_t)]
+
     kernel = c.WinDLL("kernel32", use_last_error=True)
     kernel.GetCurrentProcess.restype = w.HANDLE
-    counters = Counters(size=c.sizeof(Counters))
     query = c.WinDLL("psapi", use_last_error=True).GetProcessMemoryInfo
-    query.argtypes = (w.HANDLE, c.POINTER(Counters), w.DWORD)
-    if query(kernel.GetCurrentProcess(), c.byref(counters), counters.size):
-        return [counters.current, counters.peak]
-    return None
+    query.argtypes = (w.HANDLE, c.c_void_p, w.DWORD)
+    query.restype = w.BOOL
+    for layout in (Extended, PrivateCommit, Counters):
+        counters = layout(size=c.sizeof(layout))
+        if query(kernel.GetCurrentProcess(), c.byref(counters), counters.size):
+            return dict(working_set=counters.current, peak_working_set=counters.peak,
+                        private_working_set=getattr(counters, "private_working_set", None),
+                        private_commit=getattr(counters, "private_commit", None),
+                        peak_private_commit=counters.pagefile_peak,
+                        shared_commit=getattr(counters, "shared_commit", None))
 
 
-def _worker(sock, key, grant, trace, consume, io_timeout):
-    cpu_start = process_time()
+def windows_working_set():
+    memory = windows_process_memory()
+    return [memory["working_set"], memory["peak_working_set"]] if memory else None
+
+
+def _worker(sock, key, grant, trace, consume, io_timeout, grouped=False):
+    entry_ns = perf_counter_ns()
+    cpu_clock = thread_time if grouped else process_time
+    cpu_start = cpu_clock()
     if trace:
         tracemalloc.start()
         memory_start = _memory()[0]
@@ -174,17 +193,21 @@ def _worker(sock, key, grant, trace, consume, io_timeout):
     try:
         with sock:
             channel = Channel(sock, key, controller=False, io_timeout=io_timeout)
+            initialized_ns = perf_counter_ns()
             while True:
                 payload, arrived, authenticated = channel.receive(idle=True)
                 if payload == b"C":
                     info = get_clock_info("perf_counter")
                     report = {"clock": perf_counter_ns(), "implementation": info.implementation,
-                              "resolution": info.resolution}
+                              "resolution": info.resolution, "worker_entry_ns": entry_ns,
+                              "worker_initialized_ns": initialized_ns}
                 elif payload == b"X":
-                    report = {"cpu_seconds": process_time() - cpu_start,
+                    memory = windows_process_memory()
+                    report = {"cpu_seconds": cpu_clock() - cpu_start,
                               "memory": _memory() if trace else None,
                               "memory_start": memory_start if trace else None,
-                              "working_set": windows_working_set()}
+                              "process_memory": memory,
+                              "working_set": [memory["working_set"], memory["peak_working_set"]] if memory else None}
                 elif payload[:1] == b"P" and len(payload) > 1 + SAMPLE.size:
                     if clock.sample(*SAMPLE.unpack_from(payload, 1)):
                         cache.invalidate()
@@ -224,17 +247,20 @@ def _worker(sock, key, grant, trace, consume, io_timeout):
 
 
 class LoopbackPublisher:
-    """Bounded controller-side sender with one optional RSU worker process.
+    """Bounded controller-side sender for one private RSU session.
 
     The caller prepares publication under its usual Stage 7D rules. Enqueueing
-    never waits for network I/O. Use a new worker/key and a snapshot after failure.
+    never waits for network I/O. The sender can own a worker or bind to an
+    explicitly provided worker group. Recovery uses a new key and snapshot.
     """
 
-    def __init__(self, grant, *, trace=False, capacity=MAX_PENDING, consume=None, io_timeout=IO_TIMEOUT):
+    def __init__(self, grant, *, trace=False, capacity=MAX_PENDING, consume=None, io_timeout=IO_TIMEOUT, group=None):
         if type(capacity) is not int or not 1 <= capacity <= MAX_PENDING:
             raise ValueError("Invalid outbound queue capacity")
         if not 0 < io_timeout <= IO_TIMEOUT:
             raise ValueError("Invalid transport timeout")
+        if group is not None and (trace or consume is not None):
+            raise ValueError("Use group diagnostics for a grouped session")
         self._io_timeout = io_timeout
         self._queue = Queue(maxsize=capacity)
         self._guard = Lock()
@@ -243,16 +269,21 @@ class LoopbackPublisher:
         self.high_water = 0
         self.stats = None
         self.worker_exitcode = None
+        self._group = group
         self._grant = grant
         self.rsu = grant.rsu
         local, remote = socket.socketpair(socket.AF_INET)
         self._socket = local
         key = secrets.token_bytes(TAG_BYTES)
-        self._process = mp.get_context("spawn").Process(target=_worker,
-                                                       args=(remote, key, grant, trace, consume, io_timeout))
+        self._process = None
         try:
             self.spawn_started_ns = perf_counter_ns()
-            self._process.start()
+            if group is None:
+                self._process = mp.get_context("spawn").Process(target=_worker,
+                                                               args=(remote, key, grant, trace, consume, io_timeout))
+                self._process.start()
+            else:
+                group._bind(remote, key, grant, io_timeout)
             self.spawn_returned_ns = perf_counter_ns()
             self._channel = Channel(local, key, controller=True, io_timeout=io_timeout)
             self._channel.send(b"C")
@@ -269,7 +300,7 @@ class LoopbackPublisher:
             self.connected_ns = perf_counter_ns()
         except BaseException:
             local.close()
-            if self._process.pid is not None:
+            if self._process is not None and self._process.pid is not None:
                 self._reap()
             raise
         finally:
@@ -291,12 +322,14 @@ class LoopbackPublisher:
 
     @property
     def worker_exited(self):
+        if self._group is not None:
+            return self._group.exited
         with self._guard:
             return self.worker_exitcode is not None or self._process.exitcode is not None
 
     @property
     def reaped(self):
-        return self.worker_exitcode is not None and not self._thread.is_alive()
+        return (self._group is not None or self.worker_exitcode is not None) and not self._thread.is_alive()
 
     def _fail(self, reason):
         self._failure = reason
@@ -397,7 +430,8 @@ class LoopbackPublisher:
             with self._guard:
                 self._fail("CLOSE_TIMEOUT")
             self._thread.join(timeout=self._io_timeout)
-        self._reap()
+        if self._process is not None:
+            self._reap()
 
     def __enter__(self):
         return self

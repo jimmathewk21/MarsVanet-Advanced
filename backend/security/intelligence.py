@@ -4,7 +4,7 @@ The application owns the issuer object and assigns opaque reader capabilities.
 Callers serialize stream operations in one clock domain. No transport is exposed.
 """
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, replace
 import json
 import re
 from uuid import uuid4
@@ -83,16 +83,26 @@ class Publication:
 
 
 def encode_publication(message):
-    data = asdict(message)
-    for index, (key, record) in enumerate(message.records):
-        if record is not None:
-            data["records"][index][1]["values"] = dict(zip(FIELDS[key.kind], record.values))
+    records = [({"subject": key.subject, "kind": key.kind}, _encode_summary(key.kind, record))
+               for key, record in message.records]
+    data = dict(issuer=message.issuer, rsu=message.rsu, stream_id=message.stream_id,
+                generation=message.generation, version=message.version, issued_at=message.issued_at,
+                snapshot=message.snapshot, records=records, schema=message.schema)
     if not message.snapshot:
         data["classification"] = CLASSIFICATION[message.records[0][0].kind]
     encoded = json.dumps(data, separators=(",", ":"), allow_nan=False).encode("ascii")
     if not message.snapshot and len(encoded) > MAX_RECORD_BYTES:
         raise ValueError("Update exceeds the routine encoding budget")
     return encoded
+
+
+def _encode_summary(kind, record):
+    if record is None:
+        return None
+    ref = record.evidence
+    return dict(evidence=dict(producer=ref.producer, generation=ref.generation, sequence=ref.sequence,
+                              observed_at=ref.observed_at),
+                expires_at=record.expires_at, values=dict(zip(FIELDS[kind], record.values)))
 
 
 def encode_update(update):

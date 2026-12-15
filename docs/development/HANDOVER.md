@@ -183,8 +183,28 @@ restart has no verified durable policy or evidence recovery. Actual switch
 reconciliation and degraded-enforcement policy need native qualification
 and explicit approval. [Recovery contract](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7g-portable-recovery-and-reconciliation) · [Measurements](PERFORMANCE_BUDGET.md#stage-7g-portable-recovery)
 
-After authorization, Stage 7H should compare shared-process, grouped-worker
-and independent-process RSUs and investigate cold-start costs while keeping
-the two-second recovery and 250 ms handover boundaries distinct. Carry forward
-both the 7E approximately 92 MiB total worker working sets and the 7F
-650.229 ms p99 cold handover.
+**7H portable scale and placement.** The existing standalone simulator remains
+the default. Use Stage 7D in-process caches for large simulation studies where
+a client process is unnecessary. For scoped loopback studies, own the worker
+with `with RSUWorkerGroup(capacity=4) as group`, then bind separately authorized
+grants via `LoopbackPublisher(grant, group=group)` or use
+`RSURecovery(engine, stamps, worker_group=group)`. Close individual channels
+before retiring the group. Warm rebinding opens a new socket, key, grant and
+cache. Group failure invalidates all hosted channels and requires a replacement
+group and fresh synchronization. Use independent processes for explicit
+process-level fault isolation and budget their memory before increasing scope.
+
+Run `python -B -m unittest tests.unit.test_rsu_worker_group tests.unit.test_rsu_recovery tests.unit.test_intelligence_transport -q`
+and `python -B -m scripts.benchmark_stage7h`. Use
+`python -B -c "from scripts.benchmark_stage7h import main; main(['--timing-only'])"`
+to reproduce the lightweight cold comparison, and `--checks-only` through
+the same launcher for paired traffic, routine evidence, serialization and
+memory. Keep heavy driver imports behind the launcher guard for cold-start
+experiments. The recorded evidence distinguishes host bootstrap, warm socket
+binding, and snapshot availability. [Placement contract](../architecture/STAGE7_DISTRIBUTED_NETWORK.md#stage-7h-portable-rsu-placement) · [Measurements](PERFORMANCE_BUDGET.md#stage-7h-portable-scale-and-worker-placement)
+
+Stage 7I requires authorization. Start with the updated group boundary and
+verify scope isolation on every channel, lifecycle, bounds and fail-closed
+readiness after group loss. Native process, wireless, switch and wire claims
+still depend on qualified isolated evidence. The prestarted 250 ms handover
+result and two-second scope recovery result use portable fixtures.

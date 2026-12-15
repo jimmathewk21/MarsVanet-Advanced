@@ -247,3 +247,25 @@ distributed and Linux networking imports blocked. Full discovery was skipped
 because serving semantics were unchanged. No VM or Linux qualification was
 performed. Stage 7H awaits authorization. Its input includes the unresolved 7E
 whole-process memory budget and 7F cold handover latency. [Recovery measurements](PERFORMANCE_BUDGET.md#stage-7g-portable-recovery)
+
+**Stage 7H portable scalability (2026-12-15).** Verified clean `f552fda`,
+the direct successor to `86ee4be` and the local `origin/main` reference.
+Compared shared caches, authenticated grouped workers and independent workers.
+Added an optional bounded prestarted worker group and a byte-identical encoder
+that avoids recursive copies. Matched packet runs retained forwarding and
+security behavior. Passing tested caps were 250 subjects/25 scopes in a shared
+publication proxy and a single lightweight group at 12/3. The 50/5 grouped
+proxy completed but its private resident memory exceeded the 32 MiB budget.
+The three-worker independent case exceeded that budget with either launcher.
+
+Shared and prestarted-group handover measured at most .445 and 15.640 ms p99.
+The main-entry cold case missed 250 ms at 709.920 ms p99, while the lightweight
+launcher passed the modeled fixture at 177.632 ms p99. The 32-subject channel
+rebind measured 109.543 ms p99. The historical 7E memory and 7F/7G timing
+records are retained. Windows validation passed 190 targeted Python tests, one
+SUMO handover test and 31 dashboard tests. All four replay fingerprints
+matched. Standalone startup served live legacy state without optional worker
+or Linux imports. Full discovery was skipped because serving paths were
+unchanged. Graphify regeneration was unavailable on this host. Native Linux
+qualification remains deferred. The VM was untouched. Stage 7I awaits
+authorization. [Stage 7H measurements](PERFORMANCE_BUDGET.md#stage-7h-portable-scale-and-worker-placement)
