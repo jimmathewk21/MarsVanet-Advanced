@@ -1,5 +1,19 @@
 # Stage 5 performance and measurements
 
+## Stage 7J integrated portable decision
+
+Run `python -B -c "from scripts.evaluate_stage7j import main; main()"` for
+the matched service, interruption and handover scenarios. Run
+`python -B -c "from scripts.benchmark_stage7i import main; main()"` for
+the independent timing fixture. The Stage 7J grouped p99 results were
+0.361 ms for authorized routine availability (120 records), 6.693 ms for
+modeled handover (12 moves), and 107.475 ms for a 32-subject channel rebind
+(12 cycles). The benchmark began with about 1.13 GiB of available host memory.
+Combined grouped CPU in the traffic pairs rose about 13.6% legacy and 4.3%
+adaptive. The existing cold-start, multi-worker memory and native network
+limitations still apply. The release matrix preserves distinct clocks,
+workloads and compliance states. [Stage 7J budget decisions](STAGE7J_PORTABLE_ACCEPTANCE.md#performance-acceptance)
+
 ## Stage 7I portable security overhead
 
 Run `python -B -c "from scripts.benchmark_stage7i import main; main()"`.

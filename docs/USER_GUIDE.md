@@ -14,11 +14,10 @@ From the repository root, double-click `START_WINDOWS.bat` or run it in PowerShe
 
 The browser should open automatically at **http://127.0.0.1:8765**. If it does not, copy that address into Edge/Chrome. Keep the console running; close it with **Ctrl+C** when finished.
 
-The launcher checks for a working Python 3.10+ interpreter. On this Windows
-checkout, `py` is unavailable and the Windows Store `python` alias can fail;
-the launcher also checks the already installed
-`C:\msys64\ucrt64\bin\python.exe`. You can launch it directly with
-`& "C:\msys64\ucrt64\bin\python.exe" main.py`.
+The launcher checks for a working Python 3.10+ interpreter. It also checks
+the MSYS2 UCRT interpreter on Windows when available. If the Windows Store
+alias does not resolve to an installed interpreter, use the launcher or run
+`python main.py` with the installed interpreter on PATH.
 
 Use Python **3.10 or newer**. For a server without automatically opening a tab:
 
@@ -27,11 +26,12 @@ Use Python **3.10 or newer**. For a server without automatically opening a tab:
 ```
 
 `START_WINDOWS.bat --no-browser --port 8766` forwards the same options. The
-server listens only on `127.0.0.1`; Ctrl+C stops its simulation worker and closes
+server listens on `127.0.0.1`. Ctrl+C stops its simulation worker and closes
 its optional SUMO connection. A busy port produces a clear startup error.
 The browser assets use local files and system fonts; built-in mode works offline.
 
-See the [application structure](architecture/PROJECT_STRUCTURE.md) for the repository layout.
+See the [application structure](architecture/PROJECT_STRUCTURE.md) for the repository layout
+and the [portable acceptance record](development/STAGE7J_PORTABLE_ACCEPTANCE.md) for tested workflows.
 
 ## 2 — What is visualized
 

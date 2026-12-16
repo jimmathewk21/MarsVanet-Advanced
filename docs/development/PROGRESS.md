@@ -288,3 +288,21 @@ check was inconclusive after the Chrome rendering failure and browser helper
 timeout. Graphify and dependency advisory scanners were unavailable. The VM
 was untouched, native qualification is deferred and Stage 7J awaits approval.
 [Performance evidence](PERFORMANCE_BUDGET.md#stage-7i-portable-security-overhead)
+
+**Stage 7J portable release acceptance (2026-12-16).** Verified clean
+`0e02245`, the direct successor to `d3f9c08` and the local `origin/main`
+reference. The supported Windows standalone release passed portable
+acceptance. Matched legacy and adaptive traffic survived two worker
+interruptions per mode without changing outcomes. Grouped handovers,
+Windows SUMO and M4 advisory verification passed the targeted integration
+checks. The 107 targeted Python tests included three Windows SUMO cases.
+The 31 dashboard tests and four replay fingerprints passed. The unchanged
+Stage 7I application retains its overlapping 421-test full-suite evidence.
+The live browser visual result was inconclusive. Graphify was unavailable.
+
+Current p99 was 0.361 ms for routine authorized availability, 6.693 ms for
+prestarted grouped handover and 107.475 ms for 32-subject group rebind.
+The standard-launch cold and multi-worker memory budget misses remain
+recorded, and full traffic scope is 12 vehicles. Stage 6 remains conditionally
+closed. The VM was untouched. Native Stage 7 qualification and integrated
+acceptance await separate direction. [Acceptance and remaining work](STAGE7J_PORTABLE_ACCEPTANCE.md)

@@ -8,7 +8,7 @@ Vehicular Ad Hoc Networks (SDN-VANETs).
 The project extends the original MarsVanet academic baseline into a
 standalone, modular simulation and research platform, incorporating
 advanced vehicle mobility, programmable SDN policies, adaptive regional
-trust, and future machine learning and semantic verification capabilities.
+trust, opt-in semantic verification and offline trust research.
 
 The GUI uses software-modeled networking. Optional native SUMO supplies vehicle
 motion through TraCI. The original Ryu and Mininet-WiFi baselines and evidence
@@ -17,7 +17,8 @@ are separate research workflows.
 ## Installation and startup
 
 Use a full checkout and Python 3.10 or newer. The application and Python tests
-use the standard library. Node.js is optional and only needed for frontend
+use the standard library, so standalone operation requires no package installation.
+Node.js is optional and only needed for frontend
 tests. SUMO and its bundled TraCI tools are optional for native motion.
 No browser frontend build is required.
 
@@ -135,6 +136,8 @@ python -m unittest discover -s research/baselines/Methodology3 -p 'test*.py' -v
 ```
 
 For Windows benchmark planning see the [benchmark guide](research/benchmarks/README.md).
-The native Ryu and Mininet-WiFi workflows require their separate Linux
-environment. See the [historical research overview](docs/research/ORIGINAL_REPOSITORY.md)
+The [Stage 7J acceptance record](docs/development/STAGE7J_PORTABLE_ACCEPTANCE.md)
+documents the supported Windows configuration, integrated experiments and
+outstanding native requirements. The native Ryu and Mininet-WiFi workflows
+require their separate Linux environment. See the [historical research overview](docs/research/ORIGINAL_REPOSITORY.md)
 and the [archived 90-run simulator study](research/archived_studies/study-v1/REPORT.md).

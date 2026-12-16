@@ -500,6 +500,17 @@ Native least-privilege deployment, authenticated infrastructure identities,
 controller-loss policy, and independent switch and receiver observations
 require separate evidence. [Portable threat model and validation](../research/STAGE7I_PORTABLE_SECURITY.md)
 
+### Stage 7J integrated acceptance
+
+The supported Windows shared-process simulator passed portable acceptance.
+Integrated traffic replay, scoped publication outages and grouped handovers
+preserved packet outcomes under the tested workloads. Windows SUMO confirms
+mobility, modeled handover and M4 continuity. It supplies no physical
+switch, meter or radio observations. The release record lists the failed
+cold and memory configurations, the supported 12-vehicle traffic scope,
+research limits and separate prerequisites for native acceptance.
+[Portable acceptance matrix](../development/STAGE7J_PORTABLE_ACCEPTANCE.md)
+
 ## Native Linux testbed recommendation
 
 7B qualification is deferred. Keep the existing powered-off clone available

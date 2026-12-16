@@ -217,6 +217,16 @@ Run `python -B -m unittest discover -v`, `node --test tests/frontend/test_dashbo
 `python -B -c "from scripts.benchmark_stage7i import main; main()"`. Set
 `$env:RUN_NATIVE_SUMO='1'` for installed Windows SUMO. The smoke test launches
 the real Windows server with optional worker and native networking modules
-blocked. Stage 7J portable evaluation requires authorization. Keep native
+blocked. Keep native
 actuation, deployed credentials, physical timing and actual controller-loss
 enforcement open until independently qualified. [Overhead record](PERFORMANCE_BUDGET.md#stage-7i-portable-security-overhead)
+
+**7J portable release acceptance.** Start with the [acceptance report](STAGE7J_PORTABLE_ACCEPTANCE.md)
+for the supported Windows configuration, requirements matrix, performance
+limits and the native remainder. For a quick integrated rerun, use
+`python -B -c "from scripts.evaluate_stage7j import main; main()"`. The
+report supplies the remaining workload and test commands with expected
+replay and serving results. The default source startup needs only Python.
+The live visual observation is inconclusive. The VM and physical network
+acceptance remain pending. Resume any further development after direction
+and apply the existing native resource and isolation gates when relevant.
